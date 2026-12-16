@@ -64,7 +64,8 @@ const prefs={
   colombia:['Expresiones colombianas',['Sí','No']],
   emoji:['Emojis',['No','Sí']],
   length:['Longitud',['Normal','Breve','Detallada']],
-  delay:['Espera inicial en segundos','number'],
+  replyMode:['Respuesta de AlegrIA',['Al enviar','Por turnos']],
+  delay:['Espera en segundos (por turnos)','number'],
 }
 export function profileUI(s,session,{commit,request,notice,refresh,source}) {
   const info=el('info'), settings=el('preferences'), security=el('security')

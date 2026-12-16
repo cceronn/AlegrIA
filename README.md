@@ -1,4 +1,12 @@
-# AlegrIA · 0.10.0
+# AlegrIA · 0.11.0
+
+## Conversar con AlegrIA
+
+En Chat, escribe y pulsa Enter para recibir una respuesta de Llama 3.3 70B en Workers AI. Para enviar varios mensajes antes de recibir respuesta, elige Perfil → Respuesta de AlegrIA → Por turnos y guarda. «Responder ahora» permite pedir la respuesta o reintentar si falla.
+
+Para usar el servidor local, instala las dependencias con `npm ci` y usa `npx wrangler login` si no tienes sesión de Cloudflare. Ejecuta `node server.mjs` y abre la dirección que muestra. Si el puerto está ocupado, usa `$env:PORT=4174` en PowerShell antes de arrancar. Con varias cuentas de Cloudflare define CLOUDFLARE_ACCOUNT_ID.
+
+El servidor usa la sesión de Wrangler sin enviar el token al navegador. Requiere internet. Además del contexto del chat, Workers AI recibe el apodo o primer nombre y títulos y fechas de hasta ocho metas. El límite de solicitudes es independiente en cada base de datos. Las pruebas reales también consumen cuota.
 
 Consulta el [historial de versiones](CHANGELOG.md).
 
@@ -60,7 +68,7 @@ La memoria dura mientras conserves el historial. Excluye mensajes marcados como 
 
 Workers AI responde al cerrar el turno y estima el ánimo a partir de la conversación. Puede preguntar si necesita contexto. Las declaraciones explícitas también se reconocen localmente. Las emociones son orientativas y se pueden consultar con sus fuentes. En Evolución se conserva la última reflexión y se revisa al abrir la app o terminar un turno si hay mensajes nuevos y no se ha actualizado ese día. «Actualizar ahora» permite pedir una revisión en cualquier momento. No hay tareas en segundo plano con la app cerrada.
 
-El modelo recibe hasta 20 mensajes del hilo para conversar o 40 del historial para reflexionar, con hasta 800 caracteres por mensaje y referencias breves a las citas. Se respetan las exclusiones guardadas. La reflexión anterior se conserva si no hay cambios. La demo limita a 40 solicitudes por día UTC entre todas las cuentas para controlar el consumo. El servidor local no ejecuta Workers AI. Comprueba las cuotas del plan de Cloudflare.
+El modelo recibe hasta 20 mensajes del hilo para conversar o 40 del historial para reflexionar, con hasta 800 caracteres por mensaje y referencias breves a las citas. Se respetan las exclusiones guardadas. La reflexión anterior se conserva si no hay cambios. La demo limita a 40 solicitudes por día UTC entre todas las cuentas para controlar el consumo. El servidor local consulta Workers AI por HTTPS. Comprueba las cuotas del plan de Cloudflare.
 
 El perfil extrae datos explícitos como «Me llamo Ana» y respeta las ediciones manuales. La ubicación se selecciona desde un catálogo local. Para Colombia se usa [DIVIPOLA de Datos Abiertos](https://www.datos.gov.co/d/gdxc-w37w) con nombres normalizados y agrupados por departamento o distrito. Para otros países y territorios se utiliza [GeoNames cities500](https://download.geonames.org/export/dump/) bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), filtrando localidades y agrupando nombres únicos por código de país. El catálogo no incluye todas las localidades del mundo.
 
@@ -84,7 +92,7 @@ Con «Recordar usuario» la sesión dura el plazo elegido (7 días por defecto) 
 4. En Control de código fuente revisa los cambios y haz un commit por función. Una vez conectado GitHub, sincroniza después de cada commit. Si trabajas desde otro equipo, descarga los cambios antes de editar.
 5. Detén el servidor con Mayús+F5 o Ctrl+C según cómo lo iniciaste.
 
-Se probó con Node 26. El servidor local funciona sin paquetes externos. Para las pruebas y el Worker se usa @noble/hashes. En una copia nueva ejecuta `npm ci` una vez antes de probar. Cloudflare instala la dependencia desde el archivo de bloqueo. Para agregar archivos web hay que incluirlos en la lista de server.mjs.
+Se probó con Node 26. El servidor local usa Wrangler para autenticar las consultas. Para las pruebas y el Worker se usa @noble/hashes. En una copia nueva ejecuta `npm ci` una vez antes de probar. Cloudflare instala la dependencia desde el archivo de bloqueo. Para agregar archivos web hay que incluirlos en la lista de server.mjs.
 
 ## Cloudflare Workers
 

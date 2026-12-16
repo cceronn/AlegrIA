@@ -1,13 +1,16 @@
+import {workersAI} from './local-ai.mjs'
 import {DatabaseSync} from 'node:sqlite'
 import {mkdirSync} from 'node:fs'
 import {createApi} from './accounts.mjs'
 
 mkdirSync(new URL('./privado/',import.meta.url),{recursive:true})
 const db = new DatabaseSync(new URL('./privado/local.sqlite',import.meta.url))
-const handle = createApi((sql,...args)=>db.prepare(sql).all(...args))
+const handle = createApi((sql,...args)=>db.prepare(sql).all(...args),undefined,workersAI)
 import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 
+const port=Number(process.env.PORT||4173)
+const origin='http://127.0.0.1:'+port
 const files = new Map([
   ['/initiative.mjs','text/javascript'],
   ['/decisions.mjs','text/javascript'],
@@ -23,7 +26,7 @@ createServer(async (req, res) => {
     try {
       const chunks = []
       for await (const chunk of req) chunks.push(chunk)
-      const response = await handle(new Request('http://127.0.0.1:4173'+url,{
+      const response = await handle(new Request(origin+url,{
         method:req.method,headers:req.headers,body:req.method==='POST'?Buffer.concat(chunks):undefined
       }))
       res.writeHead(response.status,Object.fromEntries(response.headers)).end(await response.text())
@@ -42,4 +45,4 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(500).end()
   }
-}).listen(4173, '127.0.0.1', () => console.log('Local http://127.0.0.1:4173'))
+}).listen(port, '127.0.0.1', () => console.log('Local '+origin))

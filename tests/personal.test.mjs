@@ -43,7 +43,7 @@ test('Cambio de credenciales, revocación, análisis aislado y eliminación',asy
   assert.equal(devices.length,2)
   await call('revoke',{...meta,device:devices.find(x=>!x.current).id},a)
   assert.equal((await call('session',{},b)).status,401)
-  const state={pending:2,messages:[{mine:true,text:'hoy',at:100},{mine:true,text:'privado',excluded:true,at:100}],profile:{email:'personal'}}
+  const state={pending:2,messages:[{mine:true,text:'hoy',at:100},{mine:true,text:'privado',excluded:true,at:100}],profile:{email:'personal',nick:'Ana'},goals:[{title:'Leer',due:'2027-01-01',notes:'privado'}]}
   assert.equal((await call('save',{...meta,state},a)).status,200)
   meta.version++
   assert.equal((await call('reflection',meta,a)).status,200)
@@ -51,6 +51,9 @@ test('Cambio de credenciales, revocación, análisis aislado y eliminación',asy
   assert.doesNotMatch(input,/personal|privado/)
   const response=await (await call('dialogue',meta,a)).json()
   assert.equal(response.text,'Te leo')
+  assert.equal(JSON.parse(input).nombre,'Ana')
+  assert.deepEqual(JSON.parse(input).metas,[{title:'Leer',due:'2027-01-01'}])
+  assert.doesNotMatch(input,/personal/)
   assert.equal(response.mood.label,'alegre')
   assert.doesNotMatch(input,/privado/)
   state.messages.push(...Array.from({length:45},()=>({mine:true,text:'hola',thread:'nuevo'})))

@@ -587,7 +587,8 @@ document.querySelector('#chat form').onsubmit = async event => {
   sayGoodbye(state)
   learn(state); refresh(); fillProfile(); change()
   render()
-  input.focus()
+  if(state.pending && state.prefs?.replyMode!=='Por turnos')el('finish').click()
+  else input.focus()
 }
 el('finish').onclick = async () => {
   if(busy||attachment||!state.pending||state.draft.trim())return
@@ -601,6 +602,7 @@ el('finish').onclick = async () => {
   rollover()
   finish(state,response.text)
   change();render();refresh()
+  if(!el('chat').hidden)input.focus()
   evolution.rethink()
 }
 el('clear').onclick = () => {

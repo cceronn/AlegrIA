@@ -1,5 +1,8 @@
 {
   "dependencies": {
     "@noble/hashes": "2.5.0"
+  },
+  "devDependencies": {
+    "wrangler": "4.173.1"
   }
 }
