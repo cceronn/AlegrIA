@@ -20,6 +20,17 @@ function rememberUser() {
 el('remember').onchange = () => {
   if (!el('remember').checked) rememberUser()
 }
+function showPassword(visible) {
+  const field = el('password')
+  const button = el('reveal')
+  field.type = visible ? 'text' : 'password'
+  button.title = visible ? 'Ocultar contraseña' : 'Mostrar contraseña'
+  button.setAttribute('aria-label',button.title)
+}
+el('reveal').onclick = () => {
+  showPassword(el('password').type === 'password')
+  el('password').focus()
+}
 let registering = false
 let state, name, version, timer, expiry, saving, dirty = false
 async function api(path, body={}) {
@@ -38,7 +49,8 @@ async function api(path, body={}) {
 }
 el('switch').onclick = () => {
   registering = !registering
-  el('welcome').textContent = registering ? 'Crear cuenta' : 'Iniciar sesión'
+  showPassword(false)
+  el('greeting').textContent = registering ? 'Crea tu cuenta' : 'Te damos la bienvenida'
   el('enter').textContent = registering ? 'Crear mi cuenta →' : 'Entrar →'
   el('switch').textContent = registering ? 'Ya tengo cuenta' : 'Crear cuenta'
   auth.elements.password.autocomplete = registering ? 'new-password' : 'current-password'
@@ -54,7 +66,8 @@ auth.onsubmit = async event => {
   event.preventDefault()
   el('enter').disabled = el('switch').disabled = true
   try {
-    await api(registering?'register':'login',{name:auth.elements.username.value,password:auth.elements.password.value})
+    showPassword(false)
+    await api(registering?'register':'login',{name:auth.elements.username.value,password:auth.elements.password.value,remember:el('remember').checked})
     rememberUser()
     auth.reset()
     history.replaceState(null,'',location.pathname)
@@ -77,7 +90,7 @@ function save() {
       try {
         const data = await api('save',{name,version,state})
         version = data.version
-        expireAt(Date.now()+96*3600000)
+
       } catch(e) {
         dirty = true
         el('status').textContent = 'Sin guardar. '+e.message

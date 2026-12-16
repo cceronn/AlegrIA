@@ -6,17 +6,25 @@
 <link rel="stylesheet" href="/style.css">
 <script type="module" src="/app.mjs"></script>
 <div id="access">
-  <h1 id="welcome">Iniciar sesión</h1>
-  <p class="greeting">Te damos la bienvenida a Alegr<span>IA</span></p>
+  <h1 id="welcome">Alegr<span>IA</span></h1>
+  <p class="greeting" id="greeting">Te damos la bienvenida</p>
   <form id="auth" method="post">
     <div class="login-bar">
       <img src="/alegria.png" alt="AlegrIA" width="172" height="172">
       <div class="credentials">
         <input aria-label="Usuario" placeholder="Usuario" name="username" autocomplete="username" required pattern="[a-zA-Z0-9_]{3,30}" maxlength="30" aria-describedby="hint">
-        <input aria-label="Contraseña" placeholder="Contraseña" name="password" type="password" autocomplete="current-password" maxlength="128" aria-describedby="hint" required>
+        <div class="password-field">
+          <input id="password" aria-label="Contraseña" placeholder="Contraseña" name="password" type="password" autocomplete="current-password" maxlength="128" aria-describedby="hint" required>
+          <button type="button" id="reveal" aria-controls="password" aria-label="Mostrar contraseña" title="Mostrar contraseña">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>
+              <path class="slash" d="M3 3L21 21"/>
+            </svg>
+          </button>
+        </div>
       </div>
       <div class="login-actions">
-        <label><input type="checkbox" id="remember"> Recordar usuario</label>
+        <label><input type="checkbox" id="remember"> <span>Recordar usuario<small>Durante 7 días</small></span></label>
         <button id="enter" disabled>Entrar <span aria-hidden="true">→</span></button>
       </div>
     </div>
@@ -54,7 +62,7 @@
   </div>
   <div id="perfil" class="panel" hidden>
     <small>Mi cuenta</small><h1 class="username"></h1>
-    <p>Tus mensajes y borradores se guardan en tu cuenta. La sesión vence tras 96 horas de inactividad.</p>
+    <p>Tus mensajes y borradores se guardan en tu cuenta. Si marcaste «Recordar usuario», la sesión dura 7 días desde el ingreso. Usa «Salir» para cerrarla antes.</p>
     <button id="clear">Borrar conversación</button>
   </div>
   <section id="chat" aria-label="Chat" hidden>

@@ -1,7 +1,7 @@
 import {Buffer} from 'node:buffer'
 import {randomBytes, createHash, pbkdf2Sync, timingSafeEqual} from 'node:crypto'
 
-const ttl = 96 * 3600
+const ttl = 7 * 24 * 3600
 const token = () => randomBytes(32).toString('hex')
 const digest = value => createHash('sha256').update(value).digest('hex')
 const derive = (password,salt) => pbkdf2Sync(password,salt,600000,32,'sha256')
@@ -13,6 +13,9 @@ const error = (message,status) => result({message},status)
 export function createApi(run, derivePassword = derive) {
   run('CREATE TABLE IF NOT EXISTS users (name TEXT PRIMARY KEY, salt TEXT, verifier TEXT, chat TEXT, version INTEGER DEFAULT 0, activity INTEGER)')
   run('CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, name TEXT)')
+  if (!run('PRAGMA table_info(sessions)').some(column => column.name === 'expires')) {
+    run('ALTER TABLE sessions ADD COLUMN expires INTEGER NOT NULL DEFAULT 0')
+  }
   run('CREATE TABLE IF NOT EXISTS attempts (ip TEXT PRIMARY KEY, untilTime INTEGER, hits INTEGER)')
   return async request => {
     const url = new URL(request.url)
@@ -22,10 +25,11 @@ export function createApi(run, derivePassword = derive) {
     const body = await request.json().catch(()=>null)
     if (!body || typeof body !== 'object') return error('Datos inválidos.',400)
     const now = Date.now()
-    const cutoff = now - ttl*1000
+
     const secure = url.protocol === 'https:'
     const key = secure ? '__Host-alegria' : 'alegria'
-    const cookie = value => key+'='+value+'; HttpOnly; Path=/; SameSite=Lax; Max-Age='+(value?31536000:0)+(secure?'; Secure':'')
+    const cookie = value => key+'='+value+'; HttpOnly; Path=/; SameSite=Lax'+
+      (!value ? '; Max-Age=0' : body.remember === true ? '; Max-Age='+ttl : '')+(secure?'; Secure':'')
     const id = digest(request.headers.get('cookie')?.split(/; */).find(x=>x.startsWith(key+'='))?.slice(key.length+1) || '')
     const path = url.pathname
     if (path === '/api/logout') {
@@ -52,16 +56,16 @@ export function createApi(run, derivePassword = derive) {
       } else if (!user || !timingSafeEqual(hash,Buffer.from(user.verifier,'hex'))) {
         return error('Usuario o contraseña incorrectos.',401)
       }
-      run('DELETE FROM sessions WHERE id=? OR name IN (SELECT name FROM users WHERE activity<=?)',id,cutoff)
+      run('DELETE FROM sessions WHERE id=? OR expires<=?',id,now)
       run('UPDATE users SET activity=? WHERE name=?',now,name)
       const raw = token()
-      run('INSERT INTO sessions VALUES(?,?)',digest(raw),name)
+      run('INSERT INTO sessions(id,name,expires) VALUES(?,?,?)',digest(raw),name,now+ttl*1000)
       return result({name},200,cookie(raw))
     }
-    const [user] = run('SELECT users.* FROM users JOIN sessions USING(name) WHERE id=? AND activity>?',id,cutoff)
+    const [user] = run('SELECT users.*,sessions.expires FROM users JOIN sessions USING(name) WHERE id=? AND expires>?',id,now)
     if (!user) return error('Inicia sesión de nuevo.',401)
     const {name,version,chat} = user
-    if (path === '/api/session') return result({name,version,state:JSON.parse(chat),expires:user.activity+ttl*1000})
+    if (path === '/api/session') return result({name,version,state:JSON.parse(chat),expires:user.expires})
     if (body.name !== name || body.version !== version) return error('Sesión o historial actualizado. Recarga la página.',409)
     if (path === '/api/save') {
       const data = JSON.stringify(body.state)

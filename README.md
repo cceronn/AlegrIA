@@ -1,4 +1,4 @@
-# AlegrIA · 0.2.3
+# AlegrIA · 0.2.4
 
 Consulta el [historial de versiones](CHANGELOG.md).
 
@@ -10,7 +10,7 @@ Usa datos ficticios. El chat sigue dando respuestas simuladas. Crea un usuario y
 
 Tras publicar en main, comprueba el registro, el cierre y el reingreso bajo Cloudflare Access. Después desactiva la regla del Worker en Workers & Pages → alegria → Access para mostrar directamente el acceso de AlegrIA. Esto abre el registro a cualquier visitante. Prueba en incógnito.
 
-Las sesiones caducan tras 96 horas desde el último inicio de sesión o guardado de la cuenta. Leer el chat no renueva el plazo. Usa una pestaña por cuenta. Si otro dispositivo modifica el historial, recarga antes de seguir. El guardado admite hasta 480 000 bytes por historial. No hay cifrado de extremo a extremo.
+Con «Recordar usuario» la sesión dura 7 días desde el ingreso. Sin marcarla se usa una cookie temporal que caduca al terminar la sesión del navegador, con un máximo de 7 días. Algunos navegadores restauran las sesiones al reabrir. En dispositivos compartidos usa «Salir». Usa una pestaña por cuenta. Si otro dispositivo modifica el historial, recarga antes de seguir. El guardado admite hasta 480 000 bytes por historial. No hay cifrado de extremo a extremo.
 
 ## Trabajo diario
 

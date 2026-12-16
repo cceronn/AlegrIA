@@ -73,15 +73,15 @@ body:has(#access:not([hidden])) {
 #access:not([hidden]) ~ footer {color:#abc9dd;font-size:13px}
 #access {width:min(100%,680px);margin:auto;text-align:center;padding:48px 0}
 #welcome {
-  font:300 clamp(32px,4vw,54px)/1.2 "Segoe UI Light","Segoe UI",sans-serif;
-  text-transform:uppercase;letter-spacing:.16em;margin:0;padding-left:.16em
+  font:600 clamp(56px,7vw,84px)/1.1 "Segoe UI",sans-serif;
+  letter-spacing:-.055em;margin:0
 }
 .greeting {
   color:#c2ddef;font-size:18px;font-weight:300;letter-spacing:.04em;
   margin:10px auto 60px;width:fit-content;padding:0 12px 12px;
   border-bottom:1px solid #77ccf477
 }
-.greeting span {color:#77ccf4;font-weight:600}
+#welcome span {color:#77ccf4;font-weight:750}
 #auth {padding:0;border:0}
 .login-bar {
   display:grid;align-items:center;grid-template-columns:154px minmax(0,1fr) 164px;gap:22px;
@@ -113,10 +113,18 @@ body:has(#access:not([hidden])) {
 #notice:not(:empty) + #switch {margin-top:12px}
 @media(max-width:720px){
   #access {max-width:370px;padding:30px 0}
-  #welcome {font-size:clamp(22px,6.5vw,32px);letter-spacing:.1em}
+
   .greeting {font-size:15px;margin-bottom:84px}
   .login-bar {display:block;padding:76px 24px 22px;border-radius:36px}
   .login-bar img {width:120px;height:120px;top:0;left:50%;transform:translate(-50%,-50%)}
   .login-actions {gap:4px;margin-top:4px}
   #switch,#hint,#notice:not(:empty) {margin-top:20px}
 }
+.password-field {position:relative;min-width:0}
+#password {height:100%;padding-right:46px}
+#password::-ms-reveal {display:none}
+#reveal {position:absolute;right:0;top:0;width:44px;height:44px;display:grid;place-items:center;border-radius:8px}
+#reveal:hover {background:#dceefa}
+#auth #reveal:focus-visible {outline:2px solid #16577e;outline-offset:-4px}
+#password[type=password] + #reveal .slash {display:none}
+.login-actions small {display:block;color:#cceafa;font-size:12px;letter-spacing:0;text-transform:none;text-align:left}

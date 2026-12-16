@@ -1,5 +1,11 @@
 # Historial de AlegrIA
 
+## v0.2.4 · 2026-12-16
+
+AlegrIA encabeza el acceso y el registro. El botón del ojo muestra u oculta la contraseña. «Recordar usuario» permite conservar el acceso durante siete días desde el ingreso. Las sesiones anteriores a esta versión requieren volver a entrar.
+
+Commit sugerido — AlegrIA v0.2.4 - Destaca la marca, añade visibilidad de contraseña y sesiones opcionales de 7 días
+
 ## v0.2.3 · 2026-12-16
 
 Pantalla de acceso y registro en azul tinta y celeste con retrato circular y disposición adaptable. La opción «Recordar usuario» guarda únicamente el nombre en este navegador.
