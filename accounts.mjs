@@ -171,7 +171,7 @@ export function createApi(run, derivePassword = derive, ai) {
       const provider=dialogue||answering?{
         run:(...args)=>once(JSON.stringify([name,path,version]),()=>ai.run(...args))
       }:ai
-      const model=contextualAI(provider,s,JSON.stringify(query||[]),used,dependencies)
+      const model=contextualAI(provider,s,JSON.stringify(query||[]),used,dependencies,path==='/api/decision'?decision:undefined)
       function quotaExceeded(){
         const today=Math.floor(now/86400000)
         run('DELETE FROM ai_usage WHERE day<?',today)

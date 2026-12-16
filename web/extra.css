@@ -1,3 +1,8 @@
+#lessons details, #lessons select, .decisionCard fieldset {margin-block:.8rem}
+#lessons summary, .decisionCard summary {cursor:pointer;overflow-wrap:anywhere}
+.decisionCard fieldset {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.7rem;min-width:0;border:1px solid currentColor;border-radius:1rem}
+.decisionCard fieldset input {width:100%;min-width:0}
+#lessons {overflow-wrap:anywhere}
 .workspace {max-width:850px;margin:auto}
 .sheet {background:white;box-shadow:var(--shadow);padding:clamp(18px,3vw,30px);border-radius:26px;margin-bottom:18px;overflow-wrap:anywhere}
 .sheet summary {cursor:pointer;font-weight:650;font-size:18px;letter-spacing:-.03em}

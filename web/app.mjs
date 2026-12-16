@@ -1,3 +1,4 @@
+import {drawLessons,hints,lessons} from './learning.mjs'
 import {action} from './personal.mjs'
 import {moodSources,emotion,events,adjustEvent,resolutions} from './follow.mjs'
 import {corrected,drawKnowledge,trace,sentences,invalidate} from './knowledge.mjs'
@@ -10,7 +11,7 @@ import {mirrorUI} from './mirror.mjs'
 let drawMirror
 let decisions
 let drawGoals
-import {chatSummary,revise} from './chat.mjs'
+import {chatSummary,revise,resetLearning} from './chat.mjs'
 import {evolutionUI} from './evolution.mjs'
 let fillProfile, evolution, noticeTimer
 function notice(text) {
@@ -37,6 +38,7 @@ function refresh() {
   document.querySelectorAll('.username').forEach(node=>node.textContent=state.profile.nick||state.profile.full||name)
   dashboard()
   evolution?.draw()
+  if(location.hash==='#evolucion')drawLessons(state,refresh,commit)
   drawMirror?.()
 }
 import {initial, send, finish, insights, waitTime, restartPrompt,dayKey,prepareDays} from './chat.mjs'
@@ -201,6 +203,7 @@ el('newChat').onclick=()=>create(false)
 el('newPrivate').onclick=()=>create(true)
 function updateNote(item,m,note){
   if(busy)return notice('Espera a que termine el envío.')
+  if(!note?.confirmed)resetLearning(item.origin==='Chat'?state.messages:state.mirror,item.index)
   delete m.resolution
   delete m.follow
   if(note){
@@ -703,6 +706,7 @@ function navigate() {
     else link.removeAttribute('aria-current')
   }
   if (state) {
+    if(current.id==='evolucion')drawLessons(state,refresh,commit)
     if(current.id==='perfil')drawMemory()
     if(current.id==='espejo')drawMirror?.()
     if(current.id==='objetivos')drawGoals?.()
@@ -781,6 +785,7 @@ function drawFollow(){
   const box=el('follow')
   box.replaceChildren()
   const rows=events(state).reverse().filter(r=>r.status!=='Silenciado')
+  const experiences=rows.length?lessons(state):[]
   const pending=rows.filter(r=>!['Cancelado','Resuelto'].includes(r.status))
   el('pendingTitle').textContent='Asuntos pendientes · '+pending.length
   if(!pending.length)box.append('Sin asuntos pendientes.')
@@ -789,8 +794,7 @@ function drawFollow(){
     function changeEvent(changes){
       adjustEvent(r,changes)
       if(changes.status==='Silenciado'){
-        delete state.reflection
-        state.revision=(state.revision||0)+1
+        invalidate(state,[r.m])
       }
       if(state.invitations)delete state.invitations.active
       refresh()
@@ -813,6 +817,7 @@ function drawFollow(){
       action('Cancelar evento',()=>changeEvent({status:'Cancelado'})))
     p.append(action('No volver a hablar',()=>changeEvent({status:'Silenciado'})))
     box.append(p)
+    hints(box,state,r.title,r.m,experiences)
   }
 }
 

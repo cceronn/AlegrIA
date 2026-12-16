@@ -34,7 +34,7 @@ test('La respuesta requiere todas las dimensiones para cada opción',async()=>{
   const ai=payload=>({run:async()=>({response:payload})})
   const data=await analyzeDecision(ai(JSON.stringify(response)),d)
   assert.equal(data.rows[1].emocion,'emocion Quedarme')
-  assert.equal(Object.keys(data.rows[0]).length,8)
+  assert.equal(Object.keys(data.rows[0]).length,Object.keys(dimensions).length)
   await assert.rejects(analyzeDecision(ai({...response,opciones:[response.opciones[0]]}),d))
   await assert.rejects(analyzeDecision(ai({...response,opciones:[{},{}]}),d))
   const s={decisions:[{...past,analysis:data}]}

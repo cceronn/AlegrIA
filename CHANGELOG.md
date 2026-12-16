@@ -1,5 +1,12 @@
 # Historial de AlegrIA
 
+## v0.16.0 · 2026-12-16
+
+- Evolución incorpora Mis aprendizajes con seis vistas, fuentes y revisión de propuestas generadas desde conversaciones y decisiones.
+- Chat, El Espejo, Objetivos, hábitos, seguimiento y Decisiones reutilizan la selección central de experiencias. Se aplican exclusiones y se invalidan conclusiones dependientes al corregir fuentes.
+- Decisiones añade ocho dimensiones, comparación ponderada editable y un registro previo para revisar las razones sin sesgo por el desenlace.
+- Se mantienen el esquema de cuenta y las cuotas. La extracción local evita llamadas adicionales. Se agregan pruebas de selección, privacidad, trazabilidad, recurrencias, razonamiento y ponderación.
+
 ## v0.15.0 · 2026-12-16
 
 - «Finalizar tema» archiva El Espejo en Chat con icono propio y conserva las relaciones entre mensajes para poder revisar el contexto sin reiniciar la discusión.

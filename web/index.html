@@ -125,6 +125,12 @@
         <h2 id="reviewHeading"></h2>
         <label>¿Qué decidiste?<input list="alternatives" name="choice" maxlength="180" placeholder="Elige una opción o escribe otra"></label>
         <datalist id="alternatives"></datalist>
+        <details id="reasons"><summary>¿Qué sabes al decidir? · Opcional</summary>
+          <label>¿Qué quieres lograr?<input name="goal" maxlength="240"></label>
+          <label>¿Por qué esta opción y con qué evidencia?<textarea name="why" maxlength="500"></textarea></label>
+          <label>¿Qué esperas que pase?<input name="expected" maxlength="240"></label>
+          <label>¿Qué riesgo o supuesto te haría cambiar?<input name="risk" maxlength="240"></label>
+        </details>
         <label>¿Cómo resultó?<textarea name="outcome" rows="4" maxlength="800" placeholder="Puedes dejarlo en blanco hasta saber cómo te fue"></textarea></label>
         <label>Próxima revisión<input name="review" type="date" required></label>
         <div class="actions"><button class="primary">Guardar</button><button id="cancelReview" type="button">Cancelar</button></div>
@@ -145,6 +151,7 @@
   </div>
   <div id="evolucion" class="workspace" hidden>
     <small>Tu historia</small><h1>Evolución</h1>
+    <section id="lessons" class="sheet"></section>
 
     <div class="sheet reflection">
       <h2>Lo que pienso de ti</h2>

@@ -1,4 +1,20 @@
-# AlegrIA · 0.15.0
+# AlegrIA · 0.16.0
+
+## Aprendizaje personal
+
+En **Evolución → Mis aprendizajes** puedes filtrar los relatos más recientes, estrategias que funcionaron o tuvieron dificultades, posibles errores recurrentes, experiencias superadas y conclusiones por comprobar. Abre una propuesta para ver su fuente, ajustar el balance y confirmar o corregir el texto. También puedes rechazarla o eliminarla. En ambos casos se conserva una marca en la fuente para evitar que vuelva a proponerse. El relato original sigue disponible para la memoria general hasta que lo edites o elimines.
+
+Prueba a contar «Intenté adoptar cinco hábitos simultáneamente y terminé abandonándolos». Cierra el turno. Cuando vuelvas a hablar de hábitos, AlegrIA podrá recuperar ese intento y sugerir comenzar con uno. Revisa «Contexto enviado a AlegrIA» para saber qué recibió el modelo. Objetivos, hábitos, asuntos de seguimiento y decisiones incluyen un desplegable de experiencias similares cuando hay coincidencias.
+
+La selección se calcula en `web/learning.mjs` sobre el estado de cada cuenta. Reconoce expresiones en primera persona en Chat, diario y El Espejo, y decisiones con elección y resultado. Puede enlazar una elección y un desenlace en dos mensajes consecutivos del mismo hilo separados por menos de diez minutos. Extrae situación, objetivo, elección, motivos, expectativa, resultado, efectos positivos y negativos, emoción, lección y próximo intento cuando se expresan. Omite mensajes privados, excluidos, silenciados, abiertos, protegidos por aclaraciones o archivo y mensajes con adjuntos.
+
+Las reglas de español y las coincidencias de palabras pueden perder matices, confundir citas o unir situaciones distintas. Las recurrencias son hipótesis a partir de dos relatos distintos con dos términos compartidos. La vista de revisión incluye propuestas sin confirmar, balances dudosos, resultados contrapuestos y registros de más de 90 días. Las conclusiones se recalculan al consultar. Las confirmaciones y correcciones se guardan con su fuente. No se entrena un modelo ni se añaden servicios, llamadas de IA o dependencias. Se mantienen las cuotas existentes.
+
+## Comparar y revisar decisiones
+
+Abre «Comparar opciones → Comparación ponderada». Puedes añadir, quitar o renombrar factores, asignar pesos de 0 a 5 y valorar cada alternativa de 1 a 5. Un valor alto siempre indica mayor conveniencia. El promedio ponderado queda sin definir si todos los pesos son cero. Cambiar las alternativas reinicia la tabla. Las preguntas y la tabla funcionan sin proveedor. El análisis de IA amplía las perspectivas a tres plazos, recursos, costo de oportunidad, posibilidad de esperar, supuestos y prioridades inmediatas y futuras.
+
+Al guardar una elección antes del desenlace, «¿Qué sabes al decidir?» permite dejar razones, objetivo, expectativa y riesgos. La evaluación orientativa usa ese registro inicial, conserva las opciones de entonces y presenta el desenlace aparte. Señala lagunas y posibles indicios de azar. No verifica la veracidad de las razones. Si la decisión se carga junto con el desenlace o cambia la elección, se indica que falta evidencia previa para evaluarla.
 
 ## Seguimiento emocional y asuntos pendientes
 
@@ -84,7 +100,7 @@ Los hilos anteriores se agrupan por su identificador original. Se conservan los 
 
 ## Contexto compartido y memoria
 
-Chat, El Espejo, Decisiones y Evolución consultan el historial de la sesión autenticada. El servidor selecciona campos por tema, por ejemplo ocupación, estudios y ubicación. El correo requiere una consulta específica. Combina hasta 12 fragmentos anteriores, seis recuerdos clasificados, cuatro metas con seis pasos cada una, tres decisiones, cuatro eventos y siete registros de ánimo con el contexto propio de cada función. La búsqueda local por frases y palabras puede omitir relaciones indirectas. No hay llamadas adicionales para clasificar recuerdos o generar títulos.
+Chat, El Espejo, Decisiones y Evolución consultan el historial de la sesión autenticada. El servidor selecciona campos por tema, por ejemplo ocupación, estudios y ubicación. El correo requiere una consulta específica. Combina hasta 12 fragmentos anteriores, seis recuerdos clasificados, cuatro metas con seis pasos cada una, tres decisiones, hasta tres aprendizajes, cuatro eventos y siete registros de ánimo con el contexto propio de cada función. La búsqueda local por frases y palabras puede omitir relaciones indirectas. No hay llamadas adicionales para clasificar recuerdos o generar títulos.
 
 En Perfil → Lo que AlegrIA sabe de mí, revisa frases de Chat y El Espejo por categoría, fuente, fecha, tipo y certeza. Editar corrige el recuerdo para consultas posteriores. Confirmar registra tu aprobación. Olvidar elimina la frase original tras pedir confirmación. Si era todo el mensaje, también se elimina el adjunto. Los análisis vinculados se descartan y las respuestas de Chat afectadas quedan fuera de futuras consultas aunque sigan visibles en el historial. Cuando faltan referencias o hay datos agregados, pueden descartarse análisis adicionales. Los registros manuales y otras menciones independientes se conservan.
 

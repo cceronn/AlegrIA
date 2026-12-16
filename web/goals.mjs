@@ -1,3 +1,4 @@
+import {hints,lessons} from './learning.mjs'
 import {dayKey,fold} from './chat.mjs'
 import {action} from './personal.mjs'
 import {forgetAnalyses} from './decisions.mjs'
@@ -208,6 +209,7 @@ export function goalsUI(s,{commit,source}){
     box.append(head,bar)
     if(goal.due)box.append(node('small','Fecha límite · '+dateLabel(goal.due)))
     if(result.advice)box.append(node('p',result.advice,'advice'))
+    hints(box,s,goal.title,null,experiences)
     if(result.direct.source)box.append(source('Objetivo registrado desde el chat',result.direct.source.index))
     for(const status of result.steps){
       const {item,done}=status
@@ -217,6 +219,7 @@ export function goalsUI(s,{commit,source}){
       if(item.kind===2){
         info.append(node('b',item.title))
         showHabit(info,status,today)
+        hints(info,s,item.title,null,experiences)
       }else{
         const check=action((done?'✓  ':'○  ')+item.title,()=>toggle(status,today))
         check.setAttribute('aria-pressed',String(done))
@@ -236,6 +239,7 @@ export function goalsUI(s,{commit,source}){
     box.append(tools)
     return box
   }
+  let experiences
   function draw(){
     const today=dayKey(Date.now())
     const {facts,proposals}=history(s.messages,today)
@@ -244,6 +248,7 @@ export function goalsUI(s,{commit,source}){
     el('goalHint').hidden=!pending.length
     el('goalHint').textContent=pending.length?'¿Convertimos «'+pending[0].title+'» en un objetivo? →':''
     if(el('objetivos').hidden)return
+    experiences=lessons(s)
     const entries=goals.map(goal=>({goal,result:evaluate(goal,facts,today)}))
     const count=entries.filter(e=>e.result.percent===100).length
     el('goalStats').textContent=goals.length?(goals.length-count)+' en curso · '+count+' logrados':'Tu plan personal'
