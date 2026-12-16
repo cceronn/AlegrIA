@@ -1,5 +1,11 @@
 # Historial de AlegrIA
 
+## v0.5.0 · 2026-12-16
+
+Chats por día con continuidad, respuesta de Workers AI y estimación de ánimo. Reflexión diaria persistente y actualización manual. Ubicación por catálogo con departamento y municipio en Colombia. Se retiraron los informes, dimensiones de vida, foto de perfil, descanso y administración de recuerdos.
+
+Commit sugerido — AlegrIA v0.5.0 - Organiza chats diarios, conecta la IA y simplifica Evolución y Perfil
+
 ## v0.4.0 · 2026-12-16
 
 Evolución con análisis opcional de Workers AI, informes descargables, calendario, gráfica emocional y radar de ocho dimensiones. Perfil automático y editable con foto, recuerdos, preferencias, exportación, control de sesiones y eliminación de cuenta. Se conserva la apariencia existente.

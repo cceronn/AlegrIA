@@ -8,29 +8,16 @@ export function initial() {
 export function send(state) {
   const text = state.draft.trim()
   if (!text) return
-  state.messages.push({text, mine: true, quote: state.quote, at: Date.now()})
+  state.messages.push({text, mine: true, quote: state.quote, at: Date.now(),day:dayKey(Date.now()),thread:state.thread||'original'})
   state.pending++
   restartPrompt(state)
   state.draft = ''
   state.quote = null
 }
 
-export function finish(state) {
+export function finish(state,answer='¿Cómo te sientes con esto?') {
   if (!state.pending || state.draft.trim()) return
-  const turn = state.messages.slice(-state.pending)
-  const decision = turn.some(m => /decid|elegir|opci[oó]n|duda/i.test(m.text))
-  const p=state.prefs||{}
-  const brief=decision?'¿Qué opción prefieres?':'¿Qué te preocupa más?'
-  let text=p.length==='Breve'?brief:decision
-    ? '¿Qué ganarías y qué tendrías que dejar de lado con cada opción?'
-    : '¿Qué parte de lo que me cuentas te gustaría explorar primero?'
-  if(p.length==='Detallada') text+=' Podemos separar lo que pasó, lo que sentiste y lo que quieres cambiar.'
-  if(p.trust==='Muy cercana' && state.profile?.nick) text=state.profile.nick+', '+text
-  if(p.colombia==='Sí' && p.trust!=='Formal') text='Listo, te leo. '+text
-  const casual=turn.some(m=>/^(hola|qué más|buenas|jaja)[!. ]*$/iu.test(m.text))
-  if(casual && p.humor && p.humor!=='Sin bromas') text=p.humor==='Frecuente'?'¡Hola! Traje preguntas y dejé el interrogatorio en casa. ¿Cómo vas?':'¡Hola! ¿Qué se cuenta por ahí?'
-  if(p.emoji==='Sí') text+=' 💙'
-  state.messages.push({text,at:Date.now()})
+  state.messages.push({text:answer,at:Date.now(),day:dayKey(Date.now()),thread:state.thread||'original'})
   state.pending = 0
   state.deferrals = 0
   state.askAt = null
@@ -54,7 +41,7 @@ export function waitTime(state, now = Date.now()) {
 // Solo declaraciones directas. Cada resultado conserva su mensaje de origen.
 export const mood = /^(?:hoy )?(?:estoy|me siento|ando) (?:muy |algo |un poco )?(feliz|alegre|content[oa]|motivad[oa]|emocionad[oa]|tranquil[oa]|bien|mal|triste|cansad[oa]|estresad[oa]|preocupad[oa]|ansios[oa]|agotad[oa]|frustrad[oa]|nervios[oa]|en calma|regular)(?=$|[.,!]| (?:por|porque|con) )/iu
 const trait = /^(?:(?:yo )?soy|me considero) (?:una persona )?(?:muy )?(creativ[oa]|curios[oa]|responsable|paciente|organizad[oa]|disciplinad[oa]|sociable|reservad[oa]|perseverante|optimista|sensible|empátic[oa]|introvertid[oa]|extrovertid[oa]|analític[oa]|independiente|puntual|perfeccionista|tranquil[oa]|tímid[oa]|amistos[oa]|amable)(?=$|[.,!])/iu
-const dayKey = date => new Date(date).toLocaleDateString('sv-SE')
+export const dayKey = date => new Date(date).toLocaleDateString('sv-SE')
 
 export function insights(messages, now = new Date()) {
   const days = Array.from({length:7},(_,i)=>{
@@ -72,6 +59,7 @@ export function insights(messages, now = new Date()) {
       const text = line.trim()
       const feeling = text.match(mood)
       if (day && feeling) day.mood = {label:feeling[1],index}
+      if(day && m.feeling) day.mood={label:m.feeling.label,index}
       const quality = text.match(trait)
       if (quality) traits.set(quality[1].toLowerCase(),index)
       const denial = text.match(/^(?:ya )?no (?:soy|me considero) (?:una persona )?([\p{L}]+)/iu)
@@ -81,4 +69,37 @@ export function insights(messages, now = new Date()) {
     }
   })
   return {days,traits:[...traits].reverse().slice(0,5),important}
+}
+
+export function prepareDays(state,today=dayKey(Date.now())) {
+  let prior='legacy'
+  for (const [i,m] of state.messages.entries()){
+    if(!m.day) {
+      if(m.at) m.day=dayKey(m.at)
+      else if(!i && !m.mine) {
+        const next=state.messages[1]
+        m.day=next?(next.at?dayKey(next.at):'legacy'):today
+      } else m.day=prior
+    }
+    m.thread??='original'
+    prior=m.day
+  }
+  const previous=state.messages.at(-1)
+  state.thread??=previous?.thread||'original'
+  if(state.activeDay===today)return
+  state.activeDay=today
+  state.chooseThread=!!(previous && previous.day!==today && state.messages.some(m=>m.mine)
+    && !state.pending && !state.draft?.trim() && state.quote==null)
+}
+export function chooseThread(state,index) {
+  state.thread=index==null?state.activeDay:state.messages[index].thread
+  state.chooseThread=false
+}
+export function dailyChats(state) {
+  const days=new Map([[state.activeDay,[]]])
+  state.messages.forEach((m,i)=>{
+    if(!days.has(m.day)) days.set(m.day,[])
+    days.get(m.day).push(i)
+  })
+  return [...days].sort(([a],[b])=>a==='legacy'?1:b==='legacy'?-1:b.localeCompare(a))
 }

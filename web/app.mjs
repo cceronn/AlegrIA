@@ -1,16 +1,16 @@
 import {learn,profileUI} from './personal.mjs'
-import {reportUI} from './report.mjs'
-let fillProfile, drawReport, noticeTimer
+import {evolutionUI} from './evolution.mjs'
+let fillProfile, evolution, noticeTimer
 function notice(text) {
   clearTimeout(noticeTimer)
   el('feedback').textContent=text
   el('feedback').hidden=false
   noticeTimer=setTimeout(()=>{el('feedback').hidden=true},5500)
 }
-async function commit() {
+async function commit(silent=false) {
   dirty=true
   await save()
-  if(!dirty) notice('Cambios guardados')
+  if(!dirty && !silent) notice('Cambios guardados')
 }
 async function request(path,body={}) {
   await save()
@@ -21,9 +21,9 @@ async function request(path,body={}) {
 function refresh() {
   document.querySelectorAll('.username').forEach(node=>node.textContent=state.profile.nick||state.profile.full||name)
   dashboard()
-  drawReport?.()
+  evolution?.draw()
 }
-import {initial, send, finish, insights, waitTime, restartPrompt, defer} from './chat.mjs'
+import {initial, send, finish, insights, waitTime, restartPrompt, defer,dayKey,prepareDays,chooseThread,dailyChats} from './chat.mjs'
 
 const el = id => document.getElementById(id)
 const input = document.querySelector('textarea')
@@ -151,17 +151,91 @@ document.addEventListener('visibilitychange',async()=>{
     const current = await api('session')
     if (current.name !== name || (!dirty && !saving && current.version !== version)) return location.reload()
     el('private').hidden = false
-    schedulePrompt(); dashboard()
+    rollover(); schedulePrompt(); dashboard()
   } catch { location.reload() }
 })
+let selected=null, busy=false
+function dateTitle(day){
+  if(day==='legacy')return 'Sin fecha'
+  const date=new Date(day+'T12:00:00')
+  return (day===state.activeDay?'Hoy · ':'')+date.toLocaleDateString('es-CO',{day:'numeric',month:'short',year:'numeric'})
+}
+function openDay(day) {
+  selected=day
+  render()
+}
+function resumeFrom(i){
+  if(state.pending)return
+  chooseThread(state,i)
+  change()
+}
+function drawList(){
+  const list=el('threads')
+  list.replaceChildren()
+  for(const [day,indexes] of dailyChats(state)){
+    const last=state.messages[indexes.at(-1)]
+    const item=document.createElement('button')
+    const title=document.createElement('b')
+    const preview=document.createElement('span')
+    const icon=document.createElement('i')
+    icon.textContent=day==='legacy'?'…':day.slice(-2)
+    title.textContent=dateTitle(day)
+    preview.textContent=last?.text||'Abrir conversación'
+    item.append(icon,title,preview)
+    item.onclick=()=>openDay(day)
+    if(selected===day)item.setAttribute('aria-current','true')
+    list.append(item)
+  }
+  const today=selected===state.activeDay
+  el('conversation').hidden=!selected
+  el('chatDay').textContent=selected?dateTitle(selected):''
+  el('carry').hidden=!today||!state.chooseThread
+  el('continueToday').hidden=today
+  document.querySelector('#chat form').hidden=!today||state.chooseThread
+  const last=state.messages.findLast(m=>m.day!==state.activeDay)
+  if(today && !state.chooseThread && last && !state.messages.some(m=>m.day===state.activeDay)){
+    const prior=state.messages.findLast(m=>m.day!==state.activeDay && m.thread===state.thread)
+    if(prior){
+      const continuation=document.createElement('button')
+      continuation.className='contextLink'
+      continuation.textContent='Continuando '+dateTitle(prior.day)+' · '+prior.text.slice(0,85)
+      continuation.onclick=()=>openDay(prior.day)
+      el('history').prepend(continuation)
+    }
+  }
+  if(!el('history').childElementCount && today){
+    const note=document.createElement('p')
+    note.className='note'
+    note.textContent=state.pending?'Tu turno sigue abierto. Puedes terminar de escribir.':state.chooseThread?'Tu conversación anterior está disponible.':'¿Cómo te sientes hoy?'
+    el('history').append(note)
+  }
+}
+function rollover(){
+  if(!state || state.activeDay===dayKey(Date.now()))return
+  const follow=selected===state.activeDay
+  prepareDays(state)
+  if(follow) selected=state.activeDay
+  change();render();refresh();evolution.rethink()
+}
+setInterval(()=>{if(!document.hidden)rollover()},30000)
+el('talk').onclick=()=>openDay(state.activeDay)
+el('back').onclick=()=>openDay(null)
+el('resume').onclick=()=>{resumeFrom(state.messages.length-1);render();input.focus()}
+el('fresh').onclick=()=>{resumeFrom(null);render();input.focus()}
+el('continueToday').onclick=()=>{
+  const index=state.messages.findLastIndex(m=>m.day===selected)
+  if(!state.pending && !state.messages.some(m=>m.day===state.activeDay&&m.mine))resumeFrom(index)
+  else state.quote=index
+  openDay(state.activeDay)
+  input.focus()
+}
+document.querySelector('nav a[href="#chat"]').onclick=()=>openDay(null)
 let promptTimer
 function schedulePrompt() {
   clearTimeout(promptTimer)
   el('ask').hidden = true
   if (!state || document.hidden || el('chat').hidden) return
-  const now=new Date().toTimeString().slice(0,5)
-  const {sleep,wake}=state.prefs
-  if (sleep && wake && (sleep<wake ? now>=sleep && now<wake : now>=sleep || now<wake)) return
+  if (busy || selected!==state.activeDay || el('conversation').hidden) return
   const delay = waitTime(state)
   if (delay == null) return
   promptTimer = setTimeout(()=>{
@@ -175,6 +249,7 @@ function source(label,index) {
   button.textContent = label
   button.title = 'Ver mensaje original'
   button.onclick = ()=>{
+    openDay(state.messages[index].day)
     location.hash = 'chat'
     requestAnimationFrame(()=> {
       navigate()
@@ -184,7 +259,7 @@ function source(label,index) {
   return button
 }
 function highlight(index) {
-  const row = el('history').children[index]
+  const row = el('history').querySelector('[data-index="'+index+'"]')
   if (!row) return
   row.scrollIntoView({block:'center'})
   row.querySelector('article').animate([{outline:'3px solid #2196d9'},{outline:'3px solid transparent'}],1600)
@@ -195,11 +270,11 @@ function dashboard() {
   const today = days.at(-1).mood
   const previous = days.slice(0,-1).findLast(day=>day.mood)
   el('feeling').replaceChildren(today ? source(today.label,today.index) : '¿Cómo estás?')
-  el('summary').textContent = today ? 'Lo último que me contaste hoy.' : 'Cuéntame en el chat, por ejemplo, «Hoy me siento bien».'
-  if (previous) {
+  el('summary').textContent = today ? 'Según lo que me contaste hoy.' : 'Hablemos de cómo va tu día.'
+  if (previous && !today) {
     const when = previous.date.toLocaleDateString('es-CO',{weekday:'long'})
     el('summary').replaceChildren('El '+when+' dijiste que te sentías ',source(previous.mood.label,previous.mood.index),'.')
-    if (!today) el('summary').append(' ¿Cómo te sientes hoy?')
+    el('summary').append(' ¿Cómo te sientes hoy?')
   }
   el('talk').textContent = state.pending ? 'Continuar mi turno →' : 'Hablar con AlegrIA →'
   el('traits').replaceChildren(...(traits.length ? traits.map(([label,index])=>source(label,index)) :
@@ -225,9 +300,10 @@ function dashboard() {
   }
 }
 function update() {
-  el('send').disabled = !state.draft.trim()
-  el('finish').disabled = !state.pending || !!state.draft.trim()
-  el('status').textContent = state.draft.trim() ? 'Mensaje por enviar'
+  input.disabled=busy || state.chooseThread
+  el('send').disabled = input.disabled || !state.draft.trim()
+  el('finish').disabled = busy || !state.pending || !!state.draft.trim()
+  el('status').textContent = busy?'AlegrIA está escribiendo…':state.draft.trim() ? 'Mensaje por enviar'
     : state.pending ? state.deferrals===2 ? 'Avísame al terminar' : 'Te leo…' : 'Tu turno'
   input.style.height = 'auto'
   input.style.height = Math.min(120,input.scrollHeight || 42)+'px'
@@ -237,14 +313,16 @@ function render() {
   const log = el('history')
   log.replaceChildren()
   state.messages.forEach((message, index) => {
+    if(message.day!==selected)return
     const bubble = document.createElement('article')
     const row = document.createElement('div')
+    row.dataset.index=index
     row.className = message.mine ? 'message mine' : 'message'
     if (message.quote != null) {
       const link = document.createElement('button')
       link.className = 'reference'
       link.textContent = '↳ ' + state.messages[message.quote].text
-      link.onclick = () => highlight(message.quote)
+      link.onclick = () => {openDay(state.messages[message.quote].day);highlight(message.quote)}
       bubble.append(link)
     }
     const cite = document.createElement('button')
@@ -253,6 +331,7 @@ function render() {
     cite.setAttribute('aria-label',cite.title)
     cite.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5-7 6 7 6v-4c5 0 8 1 11 6-1-8-4-10-11-10Z"/></svg>'
     cite.onclick = () => {
+      if (selected!==state.activeDay) { if(state.chooseThread)resumeFrom(index);openDay(state.activeDay) }
       state.quote = index
       showQuote()
       update(); change()
@@ -262,6 +341,7 @@ function render() {
     row.append(bubble,cite)
     log.append(row)
   })
+  drawList()
   input.value = state.draft
   showQuote()
   const count = state.messages.filter(m => m.mine).length
@@ -294,15 +374,31 @@ el('later').onclick = () => {
 el('yes').onclick = () => el('finish').click()
 document.querySelector('#chat form').onsubmit = event => {
   event.preventDefault()
+  rollover()
+  if(busy || state.chooseThread || selected!==state.activeDay)return
   send(state); learn(state); refresh(); fillProfile(); change()
   render()
   input.focus()
 }
-el('finish').onclick = () => { finish(state); change(); render() }
+el('finish').onclick = async () => {
+  if(busy||!state.pending||state.draft.trim())return
+  busy=true;update()
+  const original=state.messages.at(-1)
+  const response=await request('dialogue')
+  busy=false
+  if(original!==state.messages.at(-1))return render()
+  if(!response) { state.deferrals=2; update();return }
+  if(response.mood)state.messages[response.mood.index].feeling=response.mood
+  rollover()
+  finish(state,response.text)
+  change();render();refresh()
+  evolution.rethink()
+}
 el('clear').onclick = () => {
   if (confirm('¿Borrar el historial, el borrador y los datos y recuerdos extraídos del chat? Se conservan los datos manuales.')) {
     Object.assign(state,initial(),{learned:1,deferrals:0,askAt:null})
-    state.memory=state.memory.filter(x=>x.source==null)
+    delete state.reflection; delete state.activeDay; delete state.thread; delete state.memory
+    prepareDays(state);selected=null
     for (const key of Object.keys(state.origins)) if(state.origins[key]>=0) {
       delete state.origins[key];delete state.profile[key]
     }
@@ -319,7 +415,7 @@ function navigate() {
     else link.removeAttribute('aria-current')
   }
   if (state) {
-    if (current.id === 'chat') { update(); el('history').scrollTop = el('history').scrollHeight }
+    if (current.id === 'chat') {rollover();render()}
     else { schedulePrompt(); dashboard() }
   }
   window.scrollTo(0, 0)
@@ -331,15 +427,18 @@ try {
   name = session.name
   version = session.version
   state = session.state ?? initial()
+  const migrated=!state.activeDay
+  prepareDays(state)
   const learned=learn(state)
   const tools={commit,request,notice,refresh,source}
   fillProfile=profileUI(state,session,tools)
-  drawReport=reportUI(state,tools)
+  evolution=evolutionUI(state,tools)
   refresh()
-  if(learned) change()
+  if(learned || migrated) change()
   el('access').hidden = true
   el('private').hidden = false
   expireAt(session.expires)
+  evolution.rethink()
   navigate()
   render()
 } catch(e) {

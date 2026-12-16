@@ -2,7 +2,7 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AlegrIA · Demo</title>
+<title>AlegrIA</title>
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/extra.css">
 <script type="module" src="/app.mjs"></script>
@@ -79,16 +79,11 @@
   </div>
   <div id="evolucion" class="workspace" hidden>
     <small>Tu historia</small><h1>Evolución</h1>
-    <div class="sheet range">
-      <label>Informe<select id="period"><option value="7">Semanal</option><option value="1">Diario</option><option value="30" selected>30 días</option><option value="365">Anual</option><option value="custom">Personalizado</option></select></label>
-      <label>Desde<input type="date" id="from"></label><label>Hasta<input type="date" id="to"></label>
-      <button id="downloadReport">Descargar informe ↓</button>
-    </div>
     <div class="sheet reflection">
-      <h2>Lo que pienso de ti</h2><p id="recent"></p>
-      <div id="analysis" aria-live="polite"></div>
-      <button id="analyze" class="primary">Pedir análisis a AlegrIA</button>
-      <p>Envía a Workers AI hasta 30 mensajes tuyos del período, con un máximo de 400 caracteres por mensaje. La interpretación puede equivocarse.</p>
+      <h2>Lo que pienso de ti</h2>
+      <p id="recent"></p><div id="analysis" aria-live="polite"></div>
+      <button id="analyze" class="primary">Actualizar ahora</button>
+      <p>AlegrIA revisa tus conversaciones una vez al día al entrar. Si nada cambia, mantiene su opinión.</p>
     </div>
     <div class="sheet"><h2>Progreso personal</h2><div id="progress"></div></div>
     <div class="sheet"><h2>Estado de ánimo</h2><p id="moodInfo"></p><div id="curve"></div>
@@ -96,16 +91,6 @@
       <div id="calendar"></div><p id="dayInfo" role="status"></p><div id="changes"></div>
     </div>
     <div class="sheet"><h2>Personalidad y hábitos</h2><div id="personality"></div></div>
-    <div class="sheet"><h2>Dimensiones de tu vida</h2>
-      <p>Del 1 al 100. Tu última valoración del período tiene prioridad. Si falta, se estima el balance del chat desde 50, sumando 10 por avance y restando 10 por retroceso. Es una referencia, no una evaluación objetiva. Sin datos queda vacío.</p>
-      <div class="dimensions"><div id="radar"></div><div id="scores"></div></div>
-      <form id="rating" class="fields">
-        <label>Área<select name="area"></select></label><label>Tu puntuación<input type="number" min="1" max="100" name="value" required></label>
-        <label class="full">¿Por qué te das esa puntuación?<input name="why" required maxlength="240"></label>
-        <button class="primary">Registrar hoy</button>
-      </form>
-      <div id="ratings"></div>
-    </div>
     <details class="sheet"><summary>Actividad de la cuenta</summary><h3>Últimos 7 días</h3><div id="daily"></div>
       <div class="stats"><div><b id="count"></b>Mensajes tuyos</div><div><b id="turns"></b>Turnos cerrados</div></div></details>
   </div>
@@ -113,8 +98,8 @@
     <small>Mi cuenta</small><h1 class="username"></h1>
     <details open class="sheet"><summary>Información personal</summary>
       <p>Los campos son opcionales. AlegrIA los completa a partir de frases directas del chat. Puedes corregirlos aquí.</p>
-      <div class="portrait"><img id="avatar" alt="Foto de perfil" hidden><label>Foto de perfil<input id="photo" type="file" accept="image/jpeg,image/png,image/webp"></label><button id="removePhoto">Quitar foto</button></div>
       <form id="info" class="fields"></form>
+      <small>Ubicaciones de <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0) y <a href="https://www.datos.gov.co/d/gdxc-w37w">Datos Abiertos Colombia</a>.</small>
     </details>
     <details class="sheet"><summary>Cuenta y seguridad</summary>
       <p>Los cambios de acceso cierran todas las sesiones. La nueva duración aplica al volver a entrar con «Recordar usuario».</p>
@@ -132,20 +117,16 @@
       </details>
     </details>
     <details class="sheet"><summary>Personalizar a AlegrIA</summary><form id="preferences" class="fields"></form></details>
-    <details class="sheet"><summary>Lo que AlegrIA sabe de mí</summary>
-      <p>Los recuerdos automáticos provienen de lo que escribes. Olvidar excluye el mensaje completo de futuros análisis y conserva el original en el chat.</p>
-      <form id="memory" class="fields"><label>Categoría<select name="category"></select></label><label>Recuerdo<input name="text" maxlength="350" required></label><button class="primary">Añadir recuerdo</button></form>
-      <div id="memories"></div>
-      <details><summary>Información que debe olvidar</summary><p>Selecciona un mensaje para quitarlo del análisis, del perfil automático y de los recuerdos. El texto original permanece en tu chat.</p>
-        <label>Mensaje<select id="excludeMessage"></select></label><button id="exclude">Excluir mensaje</button></details><button id="forgetAll" class="danger">Olvidar todos los recuerdos</button>
-    </details>
     <details class="sheet"><summary>Privacidad y datos</summary>
       <p>Los archivos descargados contienen datos privados sin cifrar. El correo es de contacto, sin verificación ni recuperación de contraseña.</p>
       <div class="actions"><button id="export">Exportar mis datos</button><button id="transcript">Descargar chat</button><button id="clear">Borrar historial</button></div>
     </details>
   </div>
-  <section id="chat" aria-label="Chat" hidden>
-    <h2><img src="/alegria.png" alt="">AlegrIA <small>Demo</small></h2>
+  <div id="chat" hidden>
+    <aside id="inbox" class="sheet"><h2>Chats</h2><div id="threads"></div></aside>
+    <section id="conversation" hidden>
+    <h2><button id="back" aria-label="Volver a los chats">‹</button><img src="/alegria.png" alt="">AlegrIA <small id="chatDay"></small></h2>
+    <div id="carry" hidden>¿Seguimos con la conversación anterior? <button id="resume">Sí, sigamos</button> <button id="fresh">Empezar otra</button></div>
     <div id="history" role="log"></div>
     <div id="ask" hidden role="group" aria-label="Respuesta de AlegrIA">
       <span aria-live="polite">¿Ya te respondo?</span>
@@ -160,7 +141,8 @@
       <div class="row"><span id="status" role="status"></span>
       <button type="button" id="finish">Ya terminé</button></div>
     </form>
-  </section>
+    <button id="continueToday" hidden>Retomar este chat hoy →</button>
+  </section></div>
 </main></div>
-<footer>Respuestas simuladas · Usa datos ficticios. Demo en pruebas.</footer>
+<footer>AlegrIA usa Workers AI para conversar y reflexionar. Puede equivocarse.</footer>
 </html>

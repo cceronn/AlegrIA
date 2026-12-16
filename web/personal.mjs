@@ -4,24 +4,14 @@ const fields = {
   nick:['Apodo preferido',/^(?:llámame|mi apodo es|prefiero que me digas) (.{1,35})$/iu],
   birth:['Fecha de nacimiento',/^nací el (\d{4}-\d\d-\d\d)$/iu,'date'],
   gender:['Género',/^mi género es (.+)$/iu],
-  country:['País',/^mi país es (.+)$/iu],
-  city:['Ciudad',/^(?:mi ciudad es|vivo en la ciudad de) (.+)$/iu],
   job:['Ocupación',/^(?:trabajo como|mi ocupación es) (.+)$/iu],
   email:['Correo electrónico',/^mi correo es (\S+@\S+\.\S+)$/iu,'email']
 }
-const categories = {
-  'Personas importantes':/^(?:mi (?:madre|padre|herman[oa]|pareja|mejor amig[oa])|una persona importante)/iu,
-  'Gustos y preferencias':/^(?:me gusta|prefiero |me encanta)/iu,
-  'Miedos e inseguridades':/^(?:me da miedo|temo |me preocupa|me asusta)/iu,
-  'Experiencias significativas':/^(?:hoy logré|logré|recuerdo que|viví |me pasó)/iu,
-  'Metas y sueños':/^(?:mi meta es|mi sueño es|quiero lograr|mi prioridad es)/iu,
-  'Recuerdos guardados':/^(?:recuerda que|soy |me considero)/iu
-}
 export function learn(s) {
   s.profile ??= {}
+  // Las preferencias de descanso de versiones antiguas ya no afectan al chat.
   s.prefs ??= {}
-  s.memory ??= []
-  s.ratings ??= []
+  delete s.prefs.sleep; delete s.prefs.wake
   s.origins ??= {}
   const start = s.learned ?? 0
   for (let i=start;i<s.messages.length;i++) {
@@ -36,8 +26,6 @@ export function learn(s) {
           s.origins[key]=i
         }
       }
-      const category=Object.keys(categories).find(k=>categories[k].test(line))
-      if (category && !s.memory.some(x=>x.text===line)) s.memory.push({category,text:line.slice(0,350),source:i})
     }
   }
   s.learned=s.messages.length
@@ -77,7 +65,6 @@ const prefs={
   emoji:['Emojis',['No','Sí']],
   length:['Longitud',['Normal','Breve','Detallada']],
   delay:['Espera inicial en segundos','number'],
-  sleep:['Inicio del descanso','time'], wake:['Fin del descanso','time']
 }
 export function profileUI(s,session,{commit,request,notice,refresh,source}) {
   const info=el('info'), settings=el('preferences'), security=el('security')
@@ -94,11 +81,8 @@ export function profileUI(s,session,{commit,request,notice,refresh,source}) {
       if (type==='date') input.max=new Date().toLocaleDateString('sv-SE')
       if (s.origins[key]>=0) input.parentNode.append(source('Del chat',s.origins[key]))
     }
+    locationFields(info,s.profile,notice)
     submit(info,'Guardar perfil')
-    el('avatar').hidden=el('removePhoto').hidden=!s.photo
-    if (s.photo) el('avatar').src=s.photo
-    else el('avatar').removeAttribute('src')
-    memories()
   }
   info.onsubmit=e=>{
     e.preventDefault()
@@ -107,26 +91,7 @@ export function profileUI(s,session,{commit,request,notice,refresh,source}) {
     }
     commit(); refresh(); fill()
   }
-  el('photo').onchange=async e=>{
-    const file=e.target.files[0]
-    if (!file) return
-    try {
-      if (file.size>8000000 || !['image/png','image/jpeg','image/webp'].includes(file.type)) throw Error()
-      const img=await createImageBitmap(file)
-      const canvas=document.createElement('canvas')
-      canvas.width=canvas.height=192
-      const size=Math.min(img.width,img.height)
-      canvas.getContext('2d').drawImage(img,(img.width-size)/2,(img.height-size)/2,size,size,0,0,192,192)
-      img.close()
-      s.photo=canvas.toDataURL('image/jpeg',0.78)
-      el('avatar').src=s.photo
-      el('avatar').hidden=el('removePhoto').hidden=false
-      commit()
-    } catch {notice('Elige una foto JPG, PNG o WebP de hasta 8 MB.')}
-    e.target.value=''
-  }
-  el('removePhoto').onclick=()=>{delete s.photo; fill(); commit()}
-  const defaults={delay:5,sleep:'',wake:'',honesty:'Máxima'}
+  const defaults={delay:5,honesty:'Máxima'}
   for (const [key,[label,options]] of Object.entries(prefs)) {
     const f=field(settings,key,label,s.prefs[key]??defaults[key],options)
     if (key==='delay') {f.min=1;f.max=120;f.required=true}
@@ -135,7 +100,6 @@ export function profileUI(s,session,{commit,request,notice,refresh,source}) {
   settings.onsubmit=e=>{
     e.preventDefault()
     const p=Object.fromEntries(new FormData(settings))
-    if (!!p.sleep!==!!p.wake) return notice('Completa las dos horas de descanso.')
     s.prefs=p
     commit()
   }
@@ -170,67 +134,65 @@ export function profileUI(s,session,{commit,request,notice,refresh,source}) {
   }
   security.parentNode.ontoggle=()=>{if(security.parentNode.open) devices()}
   el('revoke').onclick=()=>revoke('all')
-  const form=el('memory')
-  for (const cat of Object.keys(categories)) form.elements.category.add(new Option(cat,cat))
-  form.onsubmit=e=>{
-    e.preventDefault()
-    const data=Object.fromEntries(new FormData(form))
-    if(!data.text.trim()) return
-    s.memory.push({...data,confirmed:true})
-    form.reset(); memories(); commit()
-  }
-  function forget(item) {
-    if (item.source!=null) {
-      s.messages[item.source].excluded=true
-      for(const k of Object.keys(s.origins)) if(s.origins[k]===item.source) {
-        delete s.profile[k]; delete s.origins[k]
-      }
-    }
-    s.memory=s.memory.filter(x=>x!==item && (item.source==null || x.source!==item.source))
-  }
-  el('exclude').onclick=()=>{
-    const choice=el('excludeMessage')
-    if(!choice.value || !confirm('¿Excluir este mensaje y olvidar sus datos?'))return
-    forget({source:Number(choice.value)})
-    fill();commit();refresh()
-  }
-  function memories() {
-    const choice=el('excludeMessage')
-    choice.replaceChildren(new Option('Selecciona un mensaje',''))
-    for(let i=s.messages.length-1;i>=0;i--){
-      const m=s.messages[i]
-      if(m.mine && !m.excluded)choice.add(new Option(m.text.slice(0,100),String(i)))
-    }
-    el('memories').replaceChildren()
-    for (const item of s.memory) {
-      const row=document.createElement('div')
-      const title=document.createElement('small')
-      title.textContent=item.category+(item.confirmed?' · Confirmado':' · Del chat')
-      const text=document.createElement('p')
-      text.textContent=item.text
-      row.append(title,text)
-      if (item.source!=null) row.append(source('Origen',item.source))
-      const update=()=>{memories();commit();refresh()}
-      row.append(action('Editar',()=>{
-        const value=prompt('Editar recuerdo',item.text)?.trim()
-        if(value) {item.text=value.slice(0,350);item.confirmed=true;update()}
-      }))
-      if(!item.confirmed) row.append(action('Confirmar',()=>{item.confirmed=true;update()}))
-      row.append(action('Olvidar',()=>{
-        if(!confirm('¿Olvidar este recuerdo y excluir su mensaje de origen del análisis?')) return
-        forget(item); fill(); commit();refresh()
-      }))
-      el('memories').append(row)
-    }
-    if(!s.memory.length) el('memories').textContent='Aún no hay recuerdos guardados.'
-  }
-  el('forgetAll').onclick=()=>{
-    if(!confirm('¿Olvidar todos los recuerdos y excluir sus mensajes de origen?')) return
-    for (const item of [...s.memory]) forget(item)
-    fill();commit();refresh()
-  }
   el('export').onclick=()=>download('AlegrIA.json',JSON.stringify({usuario:session.name,duracion:session.duration,...s},null,2))
   el('transcript').onclick=()=>download('Chat.txt',s.messages.map(m=>(m.at?new Date(m.at).toLocaleString()+' ':'')+(m.mine?session.name:'AlegrIA')+' — '+m.text).join('\n\n'))
   fill()
   return fill
+}
+
+let catalog
+const names=new Intl.DisplayNames(['es'],{type:'region'})
+const norm=x=>(x||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
+export function citiesFor(places,code,dept) {
+  return (code==='CO'?places.CO[dept]:places[code]) || []
+}
+function locationFields(form,profile,notice) {
+  const country=field(form,'country','País','',[])
+  const dept=field(form,'department','Departamento o distrito','',[])
+  const city=field(form,'city','Ciudad o municipio','',[])
+  const controls=[country,dept,city]
+  controls.forEach(c=>{c.disabled=true;c.add(new Option('Cargando…',''))})
+  dept.parentNode.hidden=true
+  async function load(){
+    try{
+      catalog??=fetch('/places.json').then(r=>r.json())
+      const places=await catalog
+      if(!country.isConnected)return
+      const codes=Object.keys(places).sort((a,b)=>names.of(a).localeCompare(names.of(b),'es'))
+      function options(select,values,saved,translate=x=>x) {
+        const nodes=[new Option('Selecciona…','')]
+        for (const v of values) nodes.push(new Option(translate(v),v))
+        select.replaceChildren(...nodes)
+        select.value=values.find(x=>norm(x)===norm(saved)||norm(translate(x))===norm(saved))||''
+        select.disabled=false
+      }
+      options(country,codes,profile.country,c=>names.of(c))
+      function updateCities(saved){
+        const towns=citiesFor(places,country.value,dept.value)
+        options(city,towns,saved)
+        city.required=!!country.value
+      }
+      function updateCountry(saved){
+        const co=country.value==='CO'
+        dept.parentNode.hidden=!co
+        dept.required=co
+        options(dept,co?Object.keys(places.CO).sort((a,b)=>a.localeCompare(b,'es')):[],saved?.department)
+        updateCities(saved?.city)
+      }
+      country.onchange=()=>updateCountry()
+      dept.onchange=()=>updateCities()
+      updateCountry(profile)
+    } catch {
+      catalog=null
+      notice('No se pudo cargar el catálogo de ciudades. Recarga para intentar de nuevo.')
+    }
+  }
+  if(!el('perfil').hidden)load()
+  else {
+    const observer=new MutationObserver(()=>{
+      if(!country.isConnected) observer.disconnect()
+      else if(!el('perfil').hidden){observer.disconnect();load()}
+    })
+    observer.observe(el('perfil'),{attributes:true,attributeFilter:['hidden']})
+  }
 }

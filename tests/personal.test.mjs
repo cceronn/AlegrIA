@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import {DatabaseSync} from 'node:sqlite'
 import {createApi} from '../accounts.mjs'
 import {learn} from '../web/personal.mjs'
-import {summarize,estimate} from '../web/report.mjs'
+import {evolutionData} from '../web/evolution.mjs'
 
-test('Perfil automático, preferencias manuales y exclusiones del informe',()=>{
+test('Perfil automático, preferencias manuales y exclusiones del análisis',()=>{
   const s={messages:[
     {mine:true,text:'Me llamo Ana. Me gusta nadar. Me siento feliz.',at:10},
     {mine:true,text:'Me preocupa mañana.',at:12,excluded:true},
@@ -14,24 +14,22 @@ test('Perfil automático, preferencias manuales y exclusiones del informe',()=>{
   ]}
   learn(s)
   assert.equal(s.profile.full,'Ana')
-  assert.equal(s.memory.length,1)
   s.origins.full=-1;s.profile.full='Ana María'
   s.messages.push({mine:true,text:'Me llamo Ana.',at:14})
   learn(s)
   assert.equal(s.profile.full,'Ana María')
-  assert.equal(s.memory.length,1)
-  const report=summarize(s,10,14)
-  assert.equal(report.lines.length,2)
-  assert.equal(report.groups[0].length,0)
-  assert.equal(report.groups[1].length,1)
-  assert.equal(report.days.size,1)
+  const reflection=evolutionData(s,10,14)
+  assert.equal(reflection.lines.length,2)
+  assert.equal(reflection.groups[0].length,0)
+  assert.equal(reflection.groups[1].length,1)
+  assert.equal(reflection.days.size,1)
 })
 
-test('Cambio de credenciales, revocación, informe aislado y eliminación',async()=>{
+test('Cambio de credenciales, revocación, análisis aislado y eliminación',async()=>{
   const db=new DatabaseSync(':memory:')
   let input
   const handle=createApi((sql,...args)=>db.prepare(sql).all(...args),undefined,{
-    run:async(model,payload)=>{input=payload.messages[1].content;return {response:'prueba'}}
+    run:async(model,payload)=>{input=payload.messages[1].content;return {response:payload.response_format?{reply:'Te leo',mood:'alegre',level:4,index:0}:'prueba'}}
   })
   const origin='https://demo.example'
   const call=(path,body,cookie='')=>handle(new Request(origin+'/api/'+path,{method:'POST',
@@ -45,12 +43,16 @@ test('Cambio de credenciales, revocación, informe aislado y eliminación',async
   assert.equal(devices.length,2)
   await call('revoke',{...meta,device:devices.find(x=>!x.current).id},a)
   assert.equal((await call('session',{},b)).status,401)
-  const state={messages:[{mine:true,text:'hoy',at:100},{mine:true,text:'privado',excluded:true,at:100}],profile:{email:'personal'}}
+  const state={pending:2,messages:[{mine:true,text:'hoy',at:100},{mine:true,text:'privado',excluded:true,at:100}],profile:{email:'personal'}}
   assert.equal((await call('save',{...meta,state},a)).status,200)
   meta.version++
-  assert.equal((await call('report',{...meta,from:1,to:110},a)).status,200)
+  assert.equal((await call('reflection',meta,a)).status,200)
   assert.match(input,/hoy/)
   assert.doesNotMatch(input,/personal|privado/)
+  const response=await (await call('dialogue',meta,a)).json()
+  assert.equal(response.text,'Te leo')
+  assert.equal(response.mood.label,'alegre')
+  assert.doesNotMatch(input,/privado/)
   const change={...meta,username:'anita',duration:3,password:'otraClave8'}
   assert.equal((await call('account',{...change,current:'incorrecta'},a)).status,403)
   assert.equal((await call('account',{...change,current:login.password},a)).status,200)
@@ -65,11 +67,29 @@ test('Cambio de credenciales, revocación, informe aislado y eliminación',async
   assert.equal(db.prepare('SELECT count(*) AS n FROM users').get().n,0)
   db.close()
 })
+import {readFileSync} from 'node:fs'
+import {citiesFor} from '../web/personal.mjs'
+import {prepareDays,chooseThread,dailyChats} from '../web/chat.mjs'
 
-test('El radar cuenta avances y retrocesos y no asigna valores sin datos',()=>{
-  const s={messages:['Logré estudiar a diario.','No pude ahorrar este mes.'].map(text=>({text,at:1,mine:true})),ratings:[]}
-  const {groups}=summarize(s,0,2)
-  assert.equal(estimate(groups,1).value,60)
-  assert.equal(estimate(groups,3).value,40)
-  assert.equal(estimate(groups,4),null)
+test('Cada fecha se agrupa sin cambiar las referencias y el turno abierto continúa',()=>{
+  const s={pending:1,messages:[{day:'2026-12-14',text:'Hola'},{day:'2026-12-15',mine:true,text:'Sí',quote:0}]}
+  prepareDays(s,'2026-12-16')
+  assert.equal(s.chooseThread,false)
+  assert.equal(s.thread,s.messages[1].thread)
+  assert.deepEqual(dailyChats(s).map(([day])=>day),['2026-12-16','2026-12-15','2026-12-14'])
+  assert.equal(s.messages[1].quote,0)
+  s.pending=0
+  prepareDays(s,'2026-12-17')
+  assert.equal(s.chooseThread,true)
+  chooseThread(s,1)
+  assert.equal(s.thread,'original')
+  chooseThread(s,null)
+  assert.equal(s.thread,'2026-12-17')
+})
+test('El selector de Colombia separa municipios por departamento',()=>{
+  const places=JSON.parse(readFileSync(new URL('../web/places.json',import.meta.url)))
+  assert.equal(Object.keys(places.CO).length,33)
+  assert.ok(citiesFor(places,'CO','Antioquia').includes('Medellín'))
+  assert.ok(!citiesFor(places,'CO','Caldas').includes('Medellín'))
+  assert.ok(citiesFor(places,'ES').includes('Madrid'))
 })
