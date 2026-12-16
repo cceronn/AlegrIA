@@ -1,5 +1,11 @@
 # Historial de AlegrIA
 
+## v0.6.0 · 2026-12-16
+
+El chat y las reflexiones recuperan antecedentes de la cuenta entre días y temas, sin sección visual ni solicitudes adicionales de IA.
+
+Commit sugerido — AlegrIA v0.6.0 - Añade memoria interna al chat y las reflexiones
+
 ## v0.5.0 · 2026-12-16
 
 Chats por día con continuidad, respuesta de Workers AI y estimación de ánimo. Reflexión diaria persistente y actualización manual. Ubicación por catálogo con departamento y municipio en Colombia. Se retiraron los informes, dimensiones de vida, foto de perfil, descanso y administración de recuerdos.

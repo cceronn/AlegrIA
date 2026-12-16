@@ -53,6 +53,16 @@ test('Cambio de credenciales, revocación, análisis aislado y eliminación',asy
   assert.equal(response.text,'Te leo')
   assert.equal(response.mood.label,'alegre')
   assert.doesNotMatch(input,/privado/)
+  state.messages.push(...Array.from({length:45},()=>({mine:true,text:'hola',thread:'nuevo'})))
+  state.messages[0].text='Mi mamá se llama Clara'
+  state.thread='nuevo'
+  assert.equal((await call('save',{...meta,state},a)).status,200)
+  meta.version++
+  for(const path of ['dialogue','reflection']){
+    assert.equal((await call(path,meta,a)).status,200)
+    assert.deepEqual(JSON.parse(input).recuerdos,[{i:0,date:null,text:'Mi mamá se llama Clara'}])
+    assert.doesNotMatch(input,/privado/)
+  }
   const change={...meta,username:'anita',duration:3,password:'otraClave8'}
   assert.equal((await call('account',{...change,current:'incorrecta'},a)).status,403)
   assert.equal((await call('account',{...change,current:login.password},a)).status,200)
@@ -62,7 +72,7 @@ test('Cambio de credenciales, revocación, análisis aislado y eliminación',asy
   assert.match(r.headers.get('set-cookie'),/Max-Age=259200/)
   const c=key(r)
   assert.deepEqual((await (await call('session',{},c)).json()).state,state)
-  assert.equal((await call('delete',{name:'anita',version:2,current:current.password},c)).status,200)
+  assert.equal((await call('delete',{name:'anita',version:3,current:current.password},c)).status,200)
   assert.equal((await call('session',{},c)).status,401)
   assert.equal(db.prepare('SELECT count(*) AS n FROM users').get().n,0)
   db.close()

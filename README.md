@@ -1,4 +1,4 @@
-# AlegrIA · 0.5.0
+# AlegrIA · 0.6.0
 
 Consulta el [historial de versiones](CHANGELOG.md).
 
@@ -7,6 +7,12 @@ Consulta el [historial de versiones](CHANGELOG.md).
 Cada conversación se agrupa según la fecha local del dispositivo. Al abrir un día nuevo se conserva el hilo si quedaba un turno, un borrador o una respuesta pendiente. Si el turno estaba cerrado, puedes continuar o empezar otro tema. Los mensajes históricos sin fecha se conservan juntos. Las citas apuntan al original incluso entre días.
 
 Enter envía, Mayús + Enter añade una línea. La flecha al lado de cada burbuja permite responder. La espera inicial es configurable. «Todavía no» aplaza el aviso 30 segundos. Una segunda negativa lo silencia hasta cerrar el turno.
+
+## Memoria interna
+
+El chat y las reflexiones pueden recuperar hasta 12 fragmentos adicionales de tus mensajes guardados en la cuenta, incluso de otros días y temas. La selección usa palabras compartidas y expresiones en español sobre personas, experiencias, gustos, temores, decisiones y consecuencias, compromisos y cambios personales. Puede pasar por alto referencias indirectas. Workers AI recibe los fragmentos en orden cronológico junto con la conversación.
+
+La memoria dura mientras conserves el historial. Excluye mensajes marcados como excluidos y respuestas de AlegrIA. Borrar el historial elimina la fuente de los recuerdos. No se guarda una copia separada ni se hacen solicitudes adicionales.
 
 ## Evolución y perfil
 
