@@ -3,6 +3,23 @@ import {initial, send, finish} from './chat.mjs'
 const el = id => document.getElementById(id)
 const input = document.querySelector('textarea')
 const auth = el('auth')
+const rememberedUser = 'alegria.rememberedUser'
+try {
+  const saved = localStorage.getItem(rememberedUser)
+  if (saved) {
+    auth.elements.username.value = saved
+    el('remember').checked = true
+  }
+} catch { /* El acceso funciona también sin almacenamiento local. */ }
+function rememberUser() {
+  try {
+    if (el('remember').checked) localStorage.setItem(rememberedUser,auth.elements.username.value.trim())
+    else localStorage.removeItem(rememberedUser)
+  } catch { /* Guardar el usuario es opcional. */ }
+}
+el('remember').onchange = () => {
+  if (!el('remember').checked) rememberUser()
+}
 let registering = false
 let state, name, version, timer, expiry, saving, dirty = false
 async function api(path, body={}) {
@@ -22,7 +39,7 @@ async function api(path, body={}) {
 el('switch').onclick = () => {
   registering = !registering
   el('welcome').textContent = registering ? 'Crear cuenta' : 'Iniciar sesión'
-  el('enter').textContent = registering ? 'Crear mi cuenta' : 'Entrar'
+  el('enter').textContent = registering ? 'Crear mi cuenta →' : 'Entrar →'
   el('switch').textContent = registering ? 'Ya tengo cuenta' : 'Crear cuenta'
   auth.elements.password.autocomplete = registering ? 'new-password' : 'current-password'
   el('hint').hidden = !registering
@@ -38,6 +55,7 @@ auth.onsubmit = async event => {
   el('enter').disabled = el('switch').disabled = true
   try {
     await api(registering?'register':'login',{name:auth.elements.username.value,password:auth.elements.password.value})
+    rememberUser()
     auth.reset()
     history.replaceState(null,'',location.pathname)
     location.reload()

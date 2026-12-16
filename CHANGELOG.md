@@ -1,5 +1,11 @@
 # Historial de AlegrIA
 
+## v0.2.3 · 2026-12-16
+
+Pantalla de acceso y registro en azul tinta y celeste con retrato circular y disposición adaptable. La opción «Recordar usuario» guarda únicamente el nombre en este navegador.
+
+Commit sugerido — AlegrIA v0.2.3 - Rediseña el inicio de sesión y el registro
+
 ## v0.2.2 · 2026-12-16
 
 El Worker usa una implementación alternativa de PBKDF2 con los mismos parámetros. Los errores del servicio incluyen una referencia de diagnóstico. Pendiente de validar en producción.

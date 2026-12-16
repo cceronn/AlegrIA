@@ -60,18 +60,63 @@ section,.panel:not(.hero) {max-width:760px;margin:auto}
   section {height:72dvh}
   .row+.row {flex-wrap:wrap}
 }
-#access {max-width:920px;margin:7vh auto 0}
-#access strong {justify-content:flex-start}
-#access form {border:0;padding:0}
-#access label {display:block;font-size:15px;font-weight:600;margin-top:14px}
-#access input {display:block;width:100%;border:1px solid #a6bfd0;border-radius:12px;padding:12px;font:16px "Segoe UI",sans-serif;margin-top:5px}
-#access .primary {width:100%;margin-bottom:6px}
-#access p,#notice {font-size:14px}
-#notice {color:#96312c}
 .username {overflow-wrap:anywhere}
-@media(max-width:800px){
-  #access {margin:16px auto;max-width:450px}
-  #access strong {justify-content:center}
-  #access form {text-align:left}
-  #access img {width:100px;height:100px}
+
+/* Acceso */
+body:has(#access:not([hidden])) {
+  background:radial-gradient(ellipse at 50% 43%,#1b466a,#102b46 68%);
+  color:#f3f8fc;
+  min-height:100svh;
+  display:grid;
+  grid-template-rows:1fr auto;
+}
+#access:not([hidden]) ~ footer {color:#abc9dd;font-size:13px}
+#access {width:min(100%,680px);margin:auto;text-align:center;padding:48px 0}
+#welcome {
+  font:300 clamp(32px,4vw,54px)/1.2 "Segoe UI Light","Segoe UI",sans-serif;
+  text-transform:uppercase;letter-spacing:.16em;margin:0;padding-left:.16em
+}
+.greeting {
+  color:#c2ddef;font-size:18px;font-weight:300;letter-spacing:.04em;
+  margin:10px auto 60px;width:fit-content;padding:0 12px 12px;
+  border-bottom:1px solid #77ccf477
+}
+.greeting span {color:#77ccf4;font-weight:600}
+#auth {padding:0;border:0}
+.login-bar {
+  display:grid;align-items:center;grid-template-columns:154px minmax(0,1fr) 164px;gap:22px;
+  padding:20px 34px 20px 0;border-radius:100px;position:relative;
+  background:linear-gradient(100deg,#254b6d,#315d80 70%,#3d7298);
+  box-shadow:inset 0 1px 1px #ffffff42,0 14px 34px #061b3099
+}
+.login-bar img {
+  position:absolute;left:0;top:50%;transform:translateY(-50%);border-radius:50%;
+  border:4px solid #9cdaf8;box-shadow:6px 6px 18px #031a328c
+}
+.credentials,.login-actions {display:grid;gap:12px;grid-template-rows:44px 44px}
+.credentials {grid-column:2}
+.credentials input {
+  min-width:0;width:100%;border:0;border-radius:8px;padding:0 15px;
+  font:16px "Segoe UI",sans-serif;background:#f3f8fc;color:#102b46
+}
+.credentials input::placeholder {color:#496580;letter-spacing:.055em}
+.login-actions label {display:flex;justify-content:center;align-items:center;gap:8px;font-size:14px;cursor:pointer}
+#remember {margin:0;width:17px;height:17px;accent-color:#77ccf4}
+#enter {background:#77ccf4;border-radius:24px;color:#102b46;font-size:16px;letter-spacing:.035em}
+#enter:hover {background:#a3e3ff;text-decoration:none}
+#auth :focus-visible {outline:3px solid #a3e3ff;outline-offset:4px}
+#hint,#notice:not(:empty) {font-size:15px;max-width:490px;margin:38px auto 0;color:#e2f3ff}
+#notice:not(:empty) {color:#ffe3cc}
+#hint:not([hidden]) + #notice {margin-top:10px}
+#switch {margin-top:48px;color:#d2ebfa;font-size:17px;font-weight:400;letter-spacing:.055em;padding:8px 32px;border-bottom:1px solid #77ccf488}
+#switch:hover {color:white;text-decoration:none;border-color:white}
+#notice:not(:empty) + #switch {margin-top:12px}
+@media(max-width:720px){
+  #access {max-width:370px;padding:30px 0}
+  #welcome {font-size:clamp(22px,6.5vw,32px);letter-spacing:.1em}
+  .greeting {font-size:15px;margin-bottom:84px}
+  .login-bar {display:block;padding:76px 24px 22px;border-radius:36px}
+  .login-bar img {width:120px;height:120px;top:0;left:50%;transform:translate(-50%,-50%)}
+  .login-actions {gap:4px;margin-top:4px}
+  #switch,#hint,#notice:not(:empty) {margin-top:20px}
 }

@@ -5,20 +5,25 @@
 <title>AlegrIA · Demo</title>
 <link rel="stylesheet" href="/style.css">
 <script type="module" src="/app.mjs"></script>
-<div id="access" class="panel hero">
-  <div>
-    <strong>Alegr<span>IA</span></strong>
-    <h1 id="welcome">Iniciar sesión</h1>
-    <form id="auth" method="post">
-      <label>Usuario<input name="username" autocomplete="username" required pattern="[a-zA-Z0-9_]{3,30}" maxlength="30" aria-describedby="hint"></label>
-      <label>Contraseña<input name="password" type="password" autocomplete="current-password" maxlength="128" aria-describedby="hint" required></label>
-      <p id="hint" hidden>Usuario de 3 a 30 caracteres (letras sin tildes, números o guion bajo). Contraseña de 8 a 128 caracteres con al menos una letra y un número.</p>
-      <div id="notice" role="alert"></div>
-      <button class="primary" id="enter" disabled>Entrar</button>
-      <button type="button" id="switch">Crear cuenta</button>
-    </form>
-  </div>
-  <img src="/alegria.png" alt="AlegrIA">
+<div id="access">
+  <h1 id="welcome">Iniciar sesión</h1>
+  <p class="greeting">Te damos la bienvenida a Alegr<span>IA</span></p>
+  <form id="auth" method="post">
+    <div class="login-bar">
+      <img src="/alegria.png" alt="AlegrIA" width="172" height="172">
+      <div class="credentials">
+        <input aria-label="Usuario" placeholder="Usuario" name="username" autocomplete="username" required pattern="[a-zA-Z0-9_]{3,30}" maxlength="30" aria-describedby="hint">
+        <input aria-label="Contraseña" placeholder="Contraseña" name="password" type="password" autocomplete="current-password" maxlength="128" aria-describedby="hint" required>
+      </div>
+      <div class="login-actions">
+        <label><input type="checkbox" id="remember"> Recordar usuario</label>
+        <button id="enter" disabled>Entrar <span aria-hidden="true">→</span></button>
+      </div>
+    </div>
+    <p id="hint" hidden>Usuario de 3 a 30 caracteres (letras sin tildes, números o guion bajo). Contraseña de 8 a 128 caracteres con al menos una letra y un número.</p>
+    <div id="notice" role="alert"></div>
+    <button type="button" id="switch">Crear cuenta</button>
+  </form>
 </div>
 <div id="private" hidden>
 <header><strong>Alegr<span>IA</span></strong>

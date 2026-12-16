@@ -1,4 +1,4 @@
-# AlegrIA · 0.2.2
+# AlegrIA · 0.2.3
 
 Consulta el [historial de versiones](CHANGELOG.md).
 
