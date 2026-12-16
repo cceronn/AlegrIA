@@ -1,3 +1,28 @@
+import {learn,profileUI} from './personal.mjs'
+import {reportUI} from './report.mjs'
+let fillProfile, drawReport, noticeTimer
+function notice(text) {
+  clearTimeout(noticeTimer)
+  el('feedback').textContent=text
+  el('feedback').hidden=false
+  noticeTimer=setTimeout(()=>{el('feedback').hidden=true},5500)
+}
+async function commit() {
+  dirty=true
+  await save()
+  if(!dirty) notice('Cambios guardados')
+}
+async function request(path,body={}) {
+  await save()
+  if(dirty) return notice('Hay cambios sin guardar. Revisa la conexión.')
+  try { return await api(path,{...body,name,version}) }
+  catch(e) { notice(e.message) }
+}
+function refresh() {
+  document.querySelectorAll('.username').forEach(node=>node.textContent=state.profile.nick||state.profile.full||name)
+  dashboard()
+  drawReport?.()
+}
 import {initial, send, finish, insights, waitTime, restartPrompt, defer} from './chat.mjs'
 
 const el = id => document.getElementById(id)
@@ -93,6 +118,7 @@ function save() {
 
       } catch(e) {
         dirty = true
+        notice('Sin guardar. '+e.message)
         el('status').textContent = 'Sin guardar. '+e.message
         break
       }
@@ -133,6 +159,9 @@ function schedulePrompt() {
   clearTimeout(promptTimer)
   el('ask').hidden = true
   if (!state || document.hidden || el('chat').hidden) return
+  const now=new Date().toTimeString().slice(0,5)
+  const {sleep,wake}=state.prefs
+  if (sleep && wake && (sleep<wake ? now>=sleep && now<wake : now>=sleep || now<wake)) return
   const delay = waitTime(state)
   if (delay == null) return
   promptTimer = setTimeout(()=>{
@@ -265,14 +294,19 @@ el('later').onclick = () => {
 el('yes').onclick = () => el('finish').click()
 document.querySelector('#chat form').onsubmit = event => {
   event.preventDefault()
-  send(state); change()
+  send(state); learn(state); refresh(); fillProfile(); change()
   render()
   input.focus()
 }
 el('finish').onclick = () => { finish(state); change(); render() }
 el('clear').onclick = () => {
-  if (confirm('¿Borrar el historial y el borrador de tu cuenta?')) {
-    state = initial(); change()
+  if (confirm('¿Borrar el historial, el borrador y los datos y recuerdos extraídos del chat? Se conservan los datos manuales.')) {
+    Object.assign(state,initial(),{learned:1,deferrals:0,askAt:null})
+    state.memory=state.memory.filter(x=>x.source==null)
+    for (const key of Object.keys(state.origins)) if(state.origins[key]>=0) {
+      delete state.origins[key];delete state.profile[key]
+    }
+    refresh();fillProfile();commit()
     render()
   }
 }
@@ -297,7 +331,12 @@ try {
   name = session.name
   version = session.version
   state = session.state ?? initial()
-  document.querySelectorAll('.username').forEach(node=>node.textContent=name)
+  const learned=learn(state)
+  const tools={commit,request,notice,refresh,source}
+  fillProfile=profileUI(state,session,tools)
+  drawReport=reportUI(state,tools)
+  refresh()
+  if(learned) change()
   el('access').hidden = true
   el('private').hidden = false
   expireAt(session.expires)

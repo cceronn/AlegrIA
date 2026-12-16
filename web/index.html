@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AlegrIA · Demo</title>
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/extra.css">
 <script type="module" src="/app.mjs"></script>
 <div id="access">
   <h1 id="welcome">Alegr<span>IA</span></h1>
@@ -24,7 +25,7 @@
         </div>
       </div>
       <div class="login-actions">
-        <label><input type="checkbox" id="remember"> <span>Recordar usuario<small>Durante 7 días</small></span></label>
+        <label><input type="checkbox" id="remember"> <span>Recordar usuario<small>Según tu perfil</small></span></label>
         <button id="enter" disabled>Entrar <span aria-hidden="true">→</span></button>
       </div>
     </div>
@@ -42,7 +43,7 @@
 <a href="#evolucion"><svg viewBox="0 0 24 24"><path d="M4 19v-5m5 5V9m5 10v-8m5 8V4"/></svg>Evolución</a>
 <a href="#perfil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg>Perfil</a>
 </nav><button id="logout">Salir</button></header>
-<main>
+<div id="feedback" role="status" hidden></div><main>
   <div id="inicio">
     <small id="date"></small>
     <h1>Hola, <span class="username"></span></h1>
@@ -76,19 +77,72 @@
     <p>Aquí podrás organizar tus metas y revisar tus avances.</p>
     <a class="primary" href="#chat">Hablar de una meta →</a>
   </div>
-  <div id="evolucion" class="panel" hidden>
-    <small>Evolución</small><h1>Mi actividad</h1>
-    <h2>Últimos 7 días</h2><div id="daily"></div>
-    <p>Todo el historial del chat de esta cuenta</p>
-    <div class="stats">
-      <div><b id="count"></b>Mensajes tuyos</div>
-      <div><b id="turns"></b>Turnos cerrados</div>
+  <div id="evolucion" class="workspace" hidden>
+    <small>Tu historia</small><h1>Evolución</h1>
+    <div class="sheet range">
+      <label>Informe<select id="period"><option value="7">Semanal</option><option value="1">Diario</option><option value="30" selected>30 días</option><option value="365">Anual</option><option value="custom">Personalizado</option></select></label>
+      <label>Desde<input type="date" id="from"></label><label>Hasta<input type="date" id="to"></label>
+      <button id="downloadReport">Descargar informe ↓</button>
     </div>
+    <div class="sheet reflection">
+      <h2>Lo que pienso de ti</h2><p id="recent"></p>
+      <div id="analysis" aria-live="polite"></div>
+      <button id="analyze" class="primary">Pedir análisis a AlegrIA</button>
+      <p>Envía a Workers AI hasta 30 mensajes tuyos del período, con un máximo de 400 caracteres por mensaje. La interpretación puede equivocarse.</p>
+    </div>
+    <div class="sheet"><h2>Progreso personal</h2><div id="progress"></div></div>
+    <div class="sheet"><h2>Estado de ánimo</h2><p id="moodInfo"></p><div id="curve"></div>
+      <div class="row"><button id="prevMonth" aria-label="Mes anterior">‹</button><b id="month"></b><button id="nextMonth" aria-label="Mes siguiente">›</button></div>
+      <div id="calendar"></div><p id="dayInfo" role="status"></p><div id="changes"></div>
+    </div>
+    <div class="sheet"><h2>Personalidad y hábitos</h2><div id="personality"></div></div>
+    <div class="sheet"><h2>Dimensiones de tu vida</h2>
+      <p>Del 1 al 100. Tu última valoración del período tiene prioridad. Si falta, se estima el balance del chat desde 50, sumando 10 por avance y restando 10 por retroceso. Es una referencia, no una evaluación objetiva. Sin datos queda vacío.</p>
+      <div class="dimensions"><div id="radar"></div><div id="scores"></div></div>
+      <form id="rating" class="fields">
+        <label>Área<select name="area"></select></label><label>Tu puntuación<input type="number" min="1" max="100" name="value" required></label>
+        <label class="full">¿Por qué te das esa puntuación?<input name="why" required maxlength="240"></label>
+        <button class="primary">Registrar hoy</button>
+      </form>
+      <div id="ratings"></div>
+    </div>
+    <details class="sheet"><summary>Actividad de la cuenta</summary><h3>Últimos 7 días</h3><div id="daily"></div>
+      <div class="stats"><div><b id="count"></b>Mensajes tuyos</div><div><b id="turns"></b>Turnos cerrados</div></div></details>
   </div>
-  <div id="perfil" class="panel" hidden>
+  <div id="perfil" class="workspace" hidden>
     <small>Mi cuenta</small><h1 class="username"></h1>
-    <p>Tus mensajes y borradores se guardan en tu cuenta. Si marcaste «Recordar usuario», la sesión dura 7 días desde el ingreso. Usa «Salir» para cerrarla antes.</p>
-    <button id="clear">Borrar conversación</button>
+    <details open class="sheet"><summary>Información personal</summary>
+      <p>Los campos son opcionales. AlegrIA los completa a partir de frases directas del chat. Puedes corregirlos aquí.</p>
+      <div class="portrait"><img id="avatar" alt="Foto de perfil" hidden><label>Foto de perfil<input id="photo" type="file" accept="image/jpeg,image/png,image/webp"></label><button id="removePhoto">Quitar foto</button></div>
+      <form id="info" class="fields"></form>
+    </details>
+    <details class="sheet"><summary>Cuenta y seguridad</summary>
+      <p>Los cambios de acceso cierran todas las sesiones. La nueva duración aplica al volver a entrar con «Recordar usuario».</p>
+      <form id="security" class="fields">
+        <label>Usuario<input name="username" autocomplete="username" pattern="[a-zA-Z0-9_]{3,30}" required></label>
+        <label>Duración<select name="duration"><option value="1">1 día</option><option value="3">3 días</option><option value="7">7 días</option><option value="14">14 días</option><option value="30">30 días</option></select></label>
+        <label>Contraseña actual<input type="password" name="current" autocomplete="current-password" required maxlength="128"></label>
+        <label>Contraseña nueva (opcional)<input type="password" name="password" autocomplete="new-password" minlength="8" maxlength="128"></label>
+        <button class="primary">Actualizar acceso</button>
+      </form>
+      <h3>Dispositivos con sesión abierta</h3><div id="devices"></div>
+      <button id="revoke">Cerrar las demás sesiones</button>
+      <details><summary>Eliminar cuenta</summary>
+        <form id="deleteAccount" class="fields"><label>Contraseña actual<input type="password" name="current" autocomplete="current-password" required></label><button class="danger">Eliminar cuenta y datos</button></form>
+      </details>
+    </details>
+    <details class="sheet"><summary>Personalizar a AlegrIA</summary><form id="preferences" class="fields"></form></details>
+    <details class="sheet"><summary>Lo que AlegrIA sabe de mí</summary>
+      <p>Los recuerdos automáticos provienen de lo que escribes. Olvidar excluye el mensaje completo de futuros análisis y conserva el original en el chat.</p>
+      <form id="memory" class="fields"><label>Categoría<select name="category"></select></label><label>Recuerdo<input name="text" maxlength="350" required></label><button class="primary">Añadir recuerdo</button></form>
+      <div id="memories"></div>
+      <details><summary>Información que debe olvidar</summary><p>Selecciona un mensaje para quitarlo del análisis, del perfil automático y de los recuerdos. El texto original permanece en tu chat.</p>
+        <label>Mensaje<select id="excludeMessage"></select></label><button id="exclude">Excluir mensaje</button></details><button id="forgetAll" class="danger">Olvidar todos los recuerdos</button>
+    </details>
+    <details class="sheet"><summary>Privacidad y datos</summary>
+      <p>Los archivos descargados contienen datos privados sin cifrar. El correo es de contacto, sin verificación ni recuperación de contraseña.</p>
+      <div class="actions"><button id="export">Exportar mis datos</button><button id="transcript">Descargar chat</button><button id="clear">Borrar historial</button></div>
+    </details>
   </div>
   <section id="chat" aria-label="Chat" hidden>
     <h2><img src="/alegria.png" alt="">AlegrIA <small>Demo</small></h2>

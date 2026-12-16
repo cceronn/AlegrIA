@@ -5,7 +5,7 @@ import {workerPassword} from './worker-password.mjs'
 export class Accounts extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env)
-    this.handle = createApi((sql,...args) => ctx.storage.sql.exec(sql,...args).toArray(), workerPassword)
+    this.handle = createApi((sql,...args) => ctx.storage.sql.exec(sql,...args).toArray(), workerPassword, env.AI)
   }
   fetch(request) { return this.handle(request) }
 }

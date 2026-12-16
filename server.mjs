@@ -11,6 +11,7 @@ import {readFile} from 'node:fs/promises'
 const files = new Map([
   ['/alegria.png', 'image/png'],
   ['/', 'text/html'], ['/style.css', 'text/css'],
+  ['/personal.mjs','text/javascript'], ['/report.mjs','text/javascript'], ['/extra.css','text/css'],
   ['/app.mjs', 'text/javascript'], ['/chat.mjs', 'text/javascript']
 ])
 createServer(async (req, res) => {
@@ -33,7 +34,7 @@ createServer(async (req, res) => {
     res.writeHead(200, {
       'Content-Type': files.get(url) + '; charset=utf-8',
       'Cache-Control': 'no-store',
-      'Content-Security-Policy': "default-src 'self'; frame-ancestors 'none'"
+      'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'"
     }).end(data)
   } catch {
     res.writeHead(500).end()

@@ -1,0 +1,47 @@
+.workspace {max-width:850px;margin:auto}
+.sheet {background:white;box-shadow:var(--shadow);padding:clamp(18px,3vw,30px);border-radius:26px;margin-bottom:18px;overflow-wrap:anywhere}
+.sheet summary {cursor:pointer;font-weight:650;font-size:18px;letter-spacing:-.03em}
+.sheet[open]>summary {margin-bottom:18px}
+.sheet summary::marker {color:#1678b5}
+.sheet p,.sheet label,.sheet small {font-size:14px}
+.sheet h3 {margin:24px 0 10px;font-size:17px}
+.sheet button {margin:3px 6px 3px 0}
+.sheet label {display:flex;flex-direction:column;align-items:start;gap:6px;color:#435b70;min-width:0}
+.sheet input,.sheet select {box-sizing:border-box;min-width:0;max-width:100%;width:100%;border:1px solid #d3e4f1;border-radius:15px;background:#f4f8fc;color:#102b46;padding:11px;font:inherit;font-size:16px}
+.fields,.dimensions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:16px;margin:18px 0}
+.full {grid-column:1/-1}
+.sheet .primary {justify-self:start;min-height:44px;padding:11px 18px}
+.danger,.sheet #forgetAll {color:#a73040}
+.portrait,.actions,.range {display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.range label {flex:1 1 145px}
+.portrait img {width:78px;height:78px;border-radius:50%}
+.portrait label {max-width:100%}
+#memories>div,#ratings p,#devices p,#progress>div,#changes>div,#personality>div {border-top:1px solid #e2edf6;margin:12px 0 0;padding:12px 0 0;font-size:14px;color:#506782}
+#memories p {margin:3px 0}
+#memories button,#devices button,#ratings button,.actions button {background:#eff6fc;border-radius:16px;padding:8px 12px}
+.sheet b {color:#102b46;display:block;margin-bottom:4px}
+.sheet .source {display:block;padding:4px 0;background:none;text-transform:none;border-radius:0}
+.reflection {background:#102b46;color:white}
+.reflection p {color:#c5dfef}
+.reflection .source {color:#fff}
+.reflection .primary {background:#77ccf4;color:#102b46}
+#analysis {white-space:pre-wrap;line-height:1.65;margin-bottom:15px}
+.dimensions {align-items:center}
+#scores p {margin:7px 0}
+#curve svg,#radar svg {display:block;width:100%;max-width:560px;margin:12px auto}
+#calendar {display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center;max-width:540px;margin:auto}
+#calendar button {border-radius:14px;background:#eef4fa;height:38px;margin:0}
+#calendar .tone1 {background:#ffd0bf;color:#7c3321}
+#calendar .tone2 {background:#ffe8cd;color:#683e27}
+#calendar .tone3 {background:#dae4f1}
+#calendar .tone4 {background:#c0ebfd}
+#calendar .tone5 {background:#176fb0;color:white}
+#month {text-transform:capitalize}
+#prevMonth,#nextMonth {font-size:26px;padding:0 15px}
+#feedback {position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#102b46;color:white;box-shadow:var(--shadow);border-radius:22px;padding:12px 22px;font-size:14px;max-width:92vw;width:max-content;z-index:10}
+@media(max-width:620px){
+  .fields,.dimensions {grid-template-columns:minmax(0,1fr)}
+  .range label {flex-basis:42%}
+  #radar svg {max-width:270px}
+  .sheet .primary {width:100%}
+}

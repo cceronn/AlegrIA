@@ -1,5 +1,11 @@
 # Historial de AlegrIA
 
+## v0.4.0 · 2026-12-16
+
+Evolución con análisis opcional de Workers AI, informes descargables, calendario, gráfica emocional y radar de ocho dimensiones. Perfil automático y editable con foto, recuerdos, preferencias, exportación, control de sesiones y eliminación de cuenta. Se conserva la apariencia existente.
+
+Commit sugerido — AlegrIA v0.4.0 - Añade Evolución, perfil automático, memoria y controles de cuenta
+
 ## v0.3.0 · 2026-12-16
 
 Inicio con tarjetas de ánimo, actividad semanal, prioridades y características declaradas. Navegación flotante y chat compacto con respuesta por mensaje, atajos de teclado y avisos tras 5 y 30 segundos de inactividad.
