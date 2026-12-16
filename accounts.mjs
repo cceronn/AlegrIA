@@ -10,7 +10,7 @@ const result = (data,status=200,cookie) => Response.json(data,{
 })
 const error = (message,status) => result({message},status)
 
-export function createApi(run) {
+export function createApi(run, derivePassword = derive) {
   run('CREATE TABLE IF NOT EXISTS users (name TEXT PRIMARY KEY, salt TEXT, verifier TEXT, chat TEXT, version INTEGER DEFAULT 0, activity INTEGER)')
   run('CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, name TEXT)')
   run('CREATE TABLE IF NOT EXISTS attempts (ip TEXT PRIMARY KEY, untilTime INTEGER, hits INTEGER)')
@@ -45,7 +45,7 @@ export function createApi(run) {
       if (limit.hits > 12) return error('Demasiados intentos. Espera 10 minutos.',429)
       const [user] = run('SELECT salt,verifier FROM users WHERE name=?',name)
       const salt = user?.salt ?? token()
-      const hash = derive(password,salt)
+      const hash = Buffer.from(derivePassword(password,salt))
       if (path === '/api/register') {
         if (user) return error('Ese usuario ya existe.',409)
         run('INSERT INTO users(name,salt,verifier,activity) VALUES(?,?,?,?)',name,salt,hash.toString('hex'),now)

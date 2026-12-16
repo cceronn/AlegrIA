@@ -2,6 +2,13 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {DatabaseSync} from 'node:sqlite'
 import {createApi} from '../accounts.mjs'
+import {workerPassword} from '../worker-password.mjs'
+
+test('Cloudflare y Node generan el mismo verificador de contraseña', async () => {
+  const {pbkdf2Sync} = await import('node:crypto')
+  const expected = pbkdf2Sync('mañana12','abcd',600000,32,'sha256')
+  assert.deepEqual(Buffer.from(workerPassword('mañana12','abcd')),expected)
+})
 
 test('Registro, aislamiento, conflicto, cierre y expiración de sesiones',async ()=>{
   const db = new DatabaseSync(':memory:')

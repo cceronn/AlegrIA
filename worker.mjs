@@ -1,16 +1,24 @@
 import {DurableObject} from 'cloudflare:workers'
 import {createApi} from './accounts.mjs'
+import {workerPassword} from './worker-password.mjs'
 
 export class Accounts extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env)
-    this.handle = createApi((sql,...args) => ctx.storage.sql.exec(sql,...args).toArray())
+    this.handle = createApi((sql,...args) => ctx.storage.sql.exec(sql,...args).toArray(), workerPassword)
   }
   fetch(request) { return this.handle(request) }
 }
 
 export default {
-  fetch(request, env) {
-    return env.AUTH.getByName('accounts-v1').fetch(request)
+  async fetch(request, env) {
+    try {
+      return await env.AUTH.getByName('accounts-v1').fetch(request)
+    } catch (error) {
+      const ref = request.headers.get('cf-ray') || crypto.randomUUID()
+      console.error('Error del servicio de cuentas', ref, error.name)
+      return Response.json({message:'No se pudo procesar la solicitud. Referencia: '+ref},
+        {status:503, headers:{'Cache-Control':'no-store'}})
+    }
   }
 }

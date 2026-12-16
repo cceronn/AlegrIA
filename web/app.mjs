@@ -10,7 +10,11 @@ async function api(path, body={}) {
     method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
   })
   const data = await response.json().catch(()=>null)
-  if (!data) throw Error('Servicio no disponible. Recarga la página.')
+  if (!data) {
+    const ref = response.headers.get('cf-ray')
+    throw Error('El servidor no respondió como se esperaba (HTTP '+response.status+').'+
+      (ref ? ' Referencia: '+ref : ''))
+  }
   if (response.status === 401 && name) location.reload()
   if (!response.ok) throw Error(data.message)
   return data

@@ -1,5 +1,11 @@
 # Historial de AlegrIA
 
+## v0.2.2 · 2026-12-16
+
+El Worker usa una implementación alternativa de PBKDF2 con los mismos parámetros. Los errores del servicio incluyen una referencia de diagnóstico. Pendiente de validar en producción.
+
+Commit sugerido — AlegrIA v0.2.2 - Ajusta la verificación de contraseñas y mejora los errores de acceso
+
 ## v0.2.1 · 2026-12-16
 
 El registro admite contraseñas desde 8 caracteres con al menos una letra y un número. El inicio de sesión conserva la compatibilidad con las cuentas anteriores.

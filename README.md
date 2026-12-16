@@ -1,4 +1,4 @@
-# AlegrIA · 0.2.1
+# AlegrIA · 0.2.2
 
 Consulta el [historial de versiones](CHANGELOG.md).
 
@@ -20,7 +20,7 @@ Las sesiones caducan tras 96 horas desde el último inicio de sesión o guardado
 4. En Control de código fuente revisa los cambios y haz un commit por función. Una vez conectado GitHub, sincroniza después de cada commit. Si trabajas desde otro equipo, descarga los cambios antes de editar.
 5. Detén el servidor con Mayús+F5 o Ctrl+C según cómo lo iniciaste.
 
-Se probó con Node 26. Sin paquetes externos ni instalación con npm. Para agregar archivos web hay que incluirlos en la lista de server.mjs.
+Se probó con Node 26. El servidor local funciona sin paquetes externos. Para las pruebas y el Worker se usa @noble/hashes. En una copia nueva ejecuta `npm ci` una vez antes de probar. Cloudflare instala la dependencia desde el archivo de bloqueo. Para agregar archivos web hay que incluirlos en la lista de server.mjs.
 
 ## Cloudflare Workers
 
