@@ -1,4 +1,4 @@
-# AlegrIA · 0.1.2
+# AlegrIA · 0.1.3
 
 Consulta el [historial de versiones](CHANGELOG.md) para ver los cambios de cada entrega.
 
@@ -13,6 +13,10 @@ Prototipo local de conversación por turnos. Usa datos ficticios y una sola pest
 5. Detén el servidor con Mayús+F5 o Ctrl+C según cómo lo iniciaste.
 
 Se probó con Node 26. Sin paquetes externos ni instalación con npm. Para agregar archivos web hay que incluirlos en la lista de server.mjs.
+
+## Cloudflare Workers
+
+Desde la raíz del repositorio, Cloudflare ejecuta `npx wrangler deploy --assets ./web` sin compilación previa. El archivo `wrangler.jsonc` define el nombre, la fecha de compatibilidad y la carpeta pública. El servidor local queda fuera del despliegue.
 
 ## GitHub
 

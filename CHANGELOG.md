@@ -1,5 +1,11 @@
 # Historial de AlegrIA
 
+## v0.1.3 · 2026-12-16
+
+Configuración de Cloudflare Workers para publicar solo la carpeta web. Se especifican el nombre del Worker y la fecha de compatibilidad que faltaba en el primer intento.
+
+`AlegrIA v0.1.3 - Configura el nombre y la fecha de compatibilidad de Cloudflare Workers`
+
 ## v0.1.2 · 2026-12-16
 
 Preparación para Cloudflare Pages. Se actualizó la etiqueta de la demo y se añadieron cabeceras de seguridad y una solicitud de no indexación. La publicación está pendiente de confirmar.
