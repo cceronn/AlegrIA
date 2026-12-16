@@ -1,4 +1,6 @@
-# AlegrIA · 0.1.1
+# AlegrIA · 0.1.2
+
+Consulta el [historial de versiones](CHANGELOG.md) para ver los cambios de cada entrega.
 
 Prototipo local de conversación por turnos. Usa datos ficticios y una sola pestaña. Las respuestas siguen reglas simples. El historial queda sin cifrar en el navegador y se pierde al borrar los datos del sitio.
 
