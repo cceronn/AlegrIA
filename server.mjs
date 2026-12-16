@@ -2,6 +2,7 @@ import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 
 const files = new Map([
+  ['/alegria.png', 'image/png'],
   ['/', 'text/html'], ['/style.css', 'text/css'],
   ['/app.mjs', 'text/javascript'], ['/chat.mjs', 'text/javascript']
 ])

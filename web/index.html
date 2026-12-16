@@ -5,21 +5,39 @@
 <title>AlegrIA · Demo local</title>
 <link rel="stylesheet" href="/style.css">
 <script type="module" src="/app.mjs"></script>
-<header><strong><i></i>AlegrIA</strong><span>Demo local</span></header>
+<header><strong>Alegr<span>IA</span></strong>
+<nav aria-label="Principal">
+<a href="#inicio">Inicio</a><a href="#chat">Chat</a><a href="#objetivos">Objetivos</a><a href="#evolucion">Evolución</a><a href="#perfil">Perfil</a>
+</nav><small>Demo local</small></header>
 <main>
-  <aside>
-    <small id="date"></small>
+  <div id="inicio" class="panel hero">
+    <div><small id="date"></small>
     <h1>Hola, Carlos.</h1>
     <p id="summary"></p>
+    <a class="primary" href="#chat">Conversar con AlegrIA →</a>
+    <a class="more" href="#evolucion">Ver mi actividad</a></div>
+    <img src="/alegria.png" alt="AlegrIA, tu asistente virtual">
+  </div>
+  <div id="objetivos" class="panel" hidden>
+    <small>Próximamente</small><h1>Mis objetivos</h1>
+    <p>Aquí podrás organizar tus metas y revisar tus avances.</p>
+    <a class="primary" href="#chat">Hablar de una meta →</a>
+  </div>
+  <div id="evolucion" class="panel" hidden>
+    <small>Evolución</small><h1>Mi actividad</h1>
+    <p>Todo el historial del chat en este navegador</p>
     <div class="stats">
       <div><b id="count"></b>Mensajes tuyos</div>
       <div><b id="turns"></b>Turnos cerrados</div>
     </div>
-    <p>Historial de este navegador</p>
+  </div>
+  <div id="perfil" class="panel" hidden>
+    <small>Perfil local</small><h1>Carlos</h1>
+    <p>Esta demo guarda tus mensajes y borradores en este navegador. Todavía no hay cuentas ni sincronización.</p>
     <button id="clear">Borrar conversación</button>
-  </aside>
-  <section aria-label="Chat">
-    <h2>Conversación</h2>
+  </div>
+  <section id="chat" aria-label="Chat" hidden>
+    <h2><img src="/alegria.png" alt="">AlegrIA</h2>
     <div id="history" role="log"></div>
     <form>
       <button type="button" hidden id="quote"></button>

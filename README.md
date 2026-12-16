@@ -1,4 +1,4 @@
-# AlegrIA · 0.1.0
+# AlegrIA · 0.1.1
 
 Prototipo local de conversación por turnos. Usa datos ficticios y una sola pestaña. Las respuestas siguen reglas simples. El historial queda sin cifrar en el navegador y se pierde al borrar los datos del sitio.
 
@@ -18,7 +18,7 @@ Para un repositorio nuevo usa Publicar en GitHub desde VS Code y elige privado. 
 
 ## Entregas
 
-- 0.1.0 · 16 de diciembre de 2026. Panel y chat en una página, citas, borrador y cierre manual. JavaScript nativo para poder iterar sin dependencias.
+- 0.1.1 · 16 de diciembre de 2026. Retrato ficticio generado con IA y navegación entre Inicio, Chat, Objetivos, Evolución y Perfil. Objetivos queda como vista previa. Panel y chat, citas, borrador y cierre manual. JavaScript nativo para poder iterar sin dependencias.
 - 0.2. Cuentas y almacenamiento por usuario. Verificar aislamiento y caducidad de sesión.
 - 0.3. Probar IA con casos ficticios, medir costos y validar seguridad antes de usar datos personales.
 - Después, memoria editable, decisiones y seguimiento con horario de descanso. Dejar PWA, Android e integraciones para cuando el flujo esté validado.

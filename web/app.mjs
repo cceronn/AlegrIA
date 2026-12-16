@@ -81,3 +81,17 @@ el('clear').onclick = () => {
   }
 }
 render()
+
+function navigate() {
+  const pages = [...document.querySelectorAll('main > [id]')]
+  const current = pages.find(page => '#' + page.id === location.hash) ?? el('inicio')
+  for (const page of pages) page.hidden = page !== current
+  for (const link of document.querySelectorAll('nav a')) {
+    if (link.hash === '#' + current.id) link.setAttribute('aria-current', 'page')
+    else link.removeAttribute('aria-current')
+  }
+  if (current.id === 'chat') el('history').scrollTop = el('history').scrollHeight
+  window.scrollTo(0, 0)
+}
+window.addEventListener('hashchange', navigate)
+navigate()
