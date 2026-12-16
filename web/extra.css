@@ -152,3 +152,6 @@
   .invitation .actions button {padding:7px 9px;font-size:12px}
   main:has(.invitation:not([hidden])) #chat {height:calc(100dvh - 315px - env(safe-area-inset-bottom))}
 }
+#mirrorResults article {border-top:1px solid #d3e4f1;margin-top:18px}
+#mirrorResults .source {width:100%;text-align:left;background:#f0f7fc;border-radius:12px;padding:12px;white-space:normal;overflow-wrap:anywhere}
+#mirrorResults b {margin-top:14px}

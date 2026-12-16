@@ -1,5 +1,9 @@
 # Historial de AlegrIA
 
+## v0.12.0 · 2026-12-16
+
+- El espejo en Evolución compara mensajes a petición del usuario y vincula cada observación con sus fuentes fechadas. Descarta referencias inválidas y respeta las exclusiones.
+
 ## v0.11.0 · 2026-12-16
 
 - Conexión local con Workers AI mediante Wrangler y actualización a Llama 3.3 70B para chat, reflexión y decisiones.

@@ -1,3 +1,4 @@
+import {mirrorLines} from './mirror.mjs'
 import {action} from './personal.mjs'
 import {mood} from './chat.mjs'
 const el=id=>document.getElementById(id)
@@ -97,7 +98,47 @@ export function evolutionUI(s,{commit,request,source,notice}) {
   }
   el('prevMonth').onclick=()=>{month.setMonth(month.getMonth()-1);calendar()}
   el('nextMonth').onclick=()=>{month.setMonth(month.getMonth()+1);calendar()}
+  const run=el('mirrorRun'), results=el('mirrorResults'), info=el('mirrorInfo')
+  let reviewing=false, snapshot, findings
+  function drawMirror(){
+    const lines=mirrorLines(s.messages)
+    if(snapshot!==JSON.stringify(lines))findings=undefined
+    run.disabled=reviewing||lines.length<2
+    run.textContent=reviewing?'Comparando…':findings?'Volver a revisar':'Mirarme en el espejo'
+    results.replaceChildren()
+    info.textContent=lines.length<2?'Necesito al menos dos mensajes tuyos con fecha.':
+      'Cada revisión envía a Workers AI hasta 400 caracteres de cada uno de tus últimos '+lines.length+' mensajes incluidos y usa una consulta.'
+    if(!findings)return
+    if(!findings.length)info.textContent+=' No encontré suficiente evidencia para una conclusión.'
+    for(const item of findings){
+      const card=document.createElement('article')
+      const heading=document.createElement('h3'), reading=document.createElement('p'), question=document.createElement('b')
+      heading.textContent=item.tipo
+      reading.textContent=item.lectura
+      question.textContent=item.pregunta
+      card.append(heading,reading)
+      for(const id of item.ids){
+        const m=s.messages[id]
+        const date=new Date(m.at).toLocaleDateString('es-CO',{dateStyle:'medium'})
+        card.append(source(date+' · «'+m.text.slice(0,400)+(m.text.length>400?'…':'')+'» ↗',id))
+      }
+      card.append(question)
+      results.append(card)
+    }
+  }
+  run.onclick=async()=>{
+    if(reviewing)return
+    reviewing=true
+    snapshot=JSON.stringify(mirrorLines(s.messages))
+    drawMirror()
+    try{
+      const result=await request('mirror')
+      if(snapshot!==JSON.stringify(mirrorLines(s.messages)))notice('Cambió tu historial. Vuelve a revisar El espejo.')
+      else if(result)findings=result.items
+    }finally{reviewing=false;drawMirror()}
+  }
   function draw(){
+    drawMirror()
     const now=new Date()
     end=+new Date(now.getFullYear(),now.getMonth(),now.getDate()+1)
     start=+new Date(now.getFullYear(),now.getMonth()-11,1)

@@ -1,4 +1,10 @@
-# AlegrIA · 0.11.0
+# AlegrIA · 0.12.0
+
+## El espejo
+
+En Evolución pulsa «Mirarme en el espejo». Una consulta de la cuota diaria compara hasta 80 mensajes propios con fecha, incluidos en el análisis, con los primeros 400 caracteres de cada uno. No incluye respuestas de AlegrIA ni mensajes que empiezan con el icono de adjunto. Puede comparar temas distintos.
+
+Cada lectura ofrece una pregunta y de dos a cuatro citas que abren el chat original. Los patrones y posibles excusas requieren fechas distintas. La aplicación verifica las referencias, pero la interpretación puede equivocarse. Los resultados son temporales y se descartan al recargar o cambiar los fragmentos revisados.
 
 ## Conversar con AlegrIA
 

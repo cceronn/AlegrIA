@@ -1,3 +1,4 @@
+import {mirrorLines,analyzeMirror} from './web/mirror.mjs'
 import {Buffer} from 'node:buffer'
 import {recall} from './memory.mjs'
 import {decisionContext,analyzeDecision} from './web/decisions.mjs'
@@ -136,7 +137,7 @@ export function createApi(run, derivePassword = derive, ai) {
       run('DELETE FROM sessions WHERE name=?',name)
       return result({},200,cookie(''))
     }
-    if (path === '/api/dialogue' || path === '/api/reflection' || path === '/api/decision') {
+    if (path === '/api/mirror' || path === '/api/dialogue' || path === '/api/reflection' || path === '/api/decision') {
       if (!ai) return error('La IA está disponible en Cloudflare. Conservé tu conversación.',503)
       const s=JSON.parse(chat)
       function quotaExceeded(){
@@ -144,6 +145,13 @@ export function createApi(run, derivePassword = derive, ai) {
         run('DELETE FROM ai_usage WHERE day<?',today)
         const used=run('INSERT INTO ai_usage VALUES(?,1) ON CONFLICT(day) DO UPDATE SET hits=hits+1 RETURNING hits',today)[0]
         return used.hits>40
+      }
+      if(path==='/api/mirror'){
+        const lines=mirrorLines(s?.messages||[])
+        if(lines.length<2)return error('Necesito dos mensajes tuyos para comparar.',400)
+        if(quotaExceeded())return error('Se alcanzó el límite diario de IA de la demo.',429)
+        try{return result(await analyzeMirror(ai,lines,s.prefs?.honesty))}
+        catch{return error('No pude completar El espejo. Intenta de nuevo.',503)}
       }
       if(path==='/api/decision'){
         const d=s?.decisions?.find(item=>item.id===body.id)
