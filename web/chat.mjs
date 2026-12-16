@@ -148,6 +148,16 @@ export function revise(s,index,text){
     s.messages[index]={...m,text:text.trim(),edited:true}
     delete s.messages[index].feeling
   }
+  if(s.mirror){
+    let affected=false
+    s.mirror=s.mirror.filter(turn=>{
+      if(turn.ids){
+        affected=turn.ids.includes(index)
+        if(text==null)turn.ids=turn.ids.map(i=>i>index?i-1:i)
+      }
+      return !affected||turn.mine
+    })
+  }
   delete s.reflection
   s.revision=(s.revision||0)+1
   delete s.memory

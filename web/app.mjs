@@ -2,6 +2,8 @@ import {learn,profileUI} from './personal.mjs'
 import {defaults,invitation,respond,sayGoodbye} from './initiative.mjs'
 import {goalsUI} from './goals.mjs'
 import {decisionsUI,forgetAnalyses} from './decisions.mjs'
+import {mirrorUI} from './mirror.mjs'
+let drawMirror
 let decisions
 let drawGoals
 import {chatSummary,revise} from './chat.mjs'
@@ -30,6 +32,7 @@ function refresh() {
   document.querySelectorAll('.username').forEach(node=>node.textContent=state.profile.nick||state.profile.full||name)
   dashboard()
   evolution?.draw()
+  drawMirror?.()
 }
 import {initial, send, finish, insights, waitTime, restartPrompt, defer,dayKey,prepareDays,chooseThread,dailyChats} from './chat.mjs'
 
@@ -606,11 +609,11 @@ el('finish').onclick = async () => {
   evolution.rethink()
 }
 el('clear').onclick = () => {
-  if (confirm('¿Borrar el historial, el borrador y los datos y recuerdos extraídos del chat? Se conservan los datos manuales.')) {
+  if (confirm('¿Borrar los chats de AlegrIA y El espejo, el borrador y los datos y recuerdos extraídos del chat? Se conservan los datos manuales.')) {
     Object.assign(state,initial(),{learned:1,deferrals:0,askAt:null})
     attachment=null
     el('searchChats').value=''
-    delete state.reflection; delete state.activeDay; delete state.thread; delete state.memory
+    delete state.mirror; delete state.reflection; delete state.activeDay; delete state.thread; delete state.memory
     delete state.dismissedGoals
     if(state.invitations)delete state.invitations.active
     forgetAnalyses(state,{chatOnly:true})
@@ -631,6 +634,7 @@ function navigate() {
     else link.removeAttribute('aria-current')
   }
   if (state) {
+    if(current.id==='espejo')drawMirror?.(true)
     if(current.id==='objetivos')drawGoals?.()
     if(current.id==='decisiones')decisions?.draw()
     if (current.id === 'chat') {rollover();render()}
@@ -654,6 +658,7 @@ try {
   drawGoals=goalsUI(state,tools)
   decisions=decisionsUI(state,tools)
   fillProfile=profileUI(state,session,tools)
+  drawMirror=mirrorUI(state,tools)
   evolution=evolutionUI(state,tools)
   refresh()
   if(learned || migrated) change()

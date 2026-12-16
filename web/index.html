@@ -39,6 +39,7 @@
 <nav aria-label="Principal">
 <a href="#inicio"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10H15v-7H9v7H3Z"/></svg>Inicio</a>
 <a href="#chat"><svg viewBox="0 0 24 24"><path d="M4 16a9 8 0 1 1 4 3l-5 2Z"/><path d="M8 10h8m-8 4h5"/></svg>Chat</a>
+<a href="#espejo"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="10" rx="7" ry="9"/><path d="M12 19v3m-5 0h10M9 10l4-5m-2 9 4-5"/></svg>El espejo</a>
 <a href="#objetivos"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 22 2"/></svg>Objetivos</a>
 <a href="#decisiones"><svg viewBox="0 0 24 24"><path d="M12 21v-6L5 8V3m7 12 7-7V3M2 6l3-3 3 3m8 0 3-3 3 3"/></svg>Decisiones</a>
 <a href="#evolucion"><svg viewBox="0 0 24 24"><path d="M4 19v-5m5 5V9m5 10v-8m5 8V4"/></svg>Evolución</a>
@@ -128,15 +129,20 @@
       </form>
     </dialog>
   </div>
+  <div id="espejo" class="workspace" hidden>
+    <small>Memoria compartida</small><h1>El espejo</h1>
+    <div class="sheet">
+      <div class="row"><strong>Sin tapujos</strong><button id="mirrorRun">Buscar otra contradicción</button></div>
+      <p>Te voy a cuestionar de frente. Si me equivoco, refútame. Lo que hablemos aquí también lo recordaré en Chat.</p>
+      <div id="mirrorResults" role="log" aria-label="Conversación con El espejo"></div>
+      <p id="mirrorInfo" role="status"></p>
+      <form id="mirrorForm" class="row"><textarea rows="2" maxlength="1200" aria-label="Respuesta a El espejo" placeholder="Cuéntame tu versión…"></textarea><button class="primary">Enviar</button></form>
+      <button id="mirrorRetry" hidden>Reintentar respuesta</button>
+    </div>
+  </div>
   <div id="evolucion" class="workspace" hidden>
     <small>Tu historia</small><h1>Evolución</h1>
-    <section class="sheet" aria-labelledby="mirrorTitle">
-      <h2 id="mirrorTitle">El espejo</h2>
-      <p>¿Qué ha cambiado entre lo que querías y lo que hiciste? Busquemos avances, contradicciones, patrones y posibles excusas. Abre cada cita para revisar mi interpretación.</p>
-      <button class="primary" id="mirrorRun">Mirarme en el espejo</button>
-      <p id="mirrorInfo" role="status"></p>
-      <div id="mirrorResults"></div>
-    </section>
+
     <div class="sheet reflection">
       <h2>Lo que pienso de ti</h2>
       <p id="recent"></p><div id="analysis" aria-live="polite"></div>

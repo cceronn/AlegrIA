@@ -16,3 +16,22 @@ test('El espejo descarta fuentes inventadas, duplicadas y recurrencias de un sol
   const {items}=await analyzeMirror(ai,lines)
   assert.deepEqual(items.map(i=>i.ids),[[0,2],[0,1]])
 })
+
+import {debate,mirrorContext} from '../web/mirror.mjs'
+import {revise} from '../web/chat.mjs'
+test('El espejo debate el tema activo con sus dos fuentes y guarda la corrección al revisar la fuente',async()=>{
+  const s={messages:[m,m,m],pending:0,mirror:[{text:'otro tema',at:1},{ids:[1,2],text:'¿Qué pasó?',at:2},{mine:true,text:'Cambié el plan',at:3}]}
+  const ai={run:async(_,input)=>{
+    const data=JSON.parse(input.messages[1].content)
+    assert.equal(data.fuentes.length,2)
+    assert.deepEqual(data.hilo.map(t=>t.texto),['¿Qué pasó?','Cambié el plan'])
+    return {response:'Entendido'}
+  }}
+  const reply=await debate(ai,s,[])
+  s.mirror.push({...reply,at:4})
+  assert.equal(mirrorContext(s).at(-1).autor,'AlegrIA')
+  revise(s,0,null)
+  assert.deepEqual(s.mirror[1].ids,[0,1])
+  revise(s,1,'corregido')
+  assert.deepEqual(s.mirror.map(t=>t.text),['otro tema','Cambié el plan'])
+})

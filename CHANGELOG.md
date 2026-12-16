@@ -1,5 +1,9 @@
 # Historial de AlegrIA
 
+## v0.13.0 · 2026-12-16
+
+- El espejo pasa a su propia pestaña con chat persistente, citas enlazadas, refutaciones y voz directa. El chat principal puede recordar las aclaraciones sin adoptar el tono del espejo.
+
 ## v0.12.0 · 2026-12-16
 
 - El espejo en Evolución compara mensajes a petición del usuario y vincula cada observación con sus fuentes fechadas. Descarta referencias inválidas y respeta las exclusiones.

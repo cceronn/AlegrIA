@@ -152,6 +152,14 @@
   .invitation .actions button {padding:7px 9px;font-size:12px}
   main:has(.invitation:not([hidden])) #chat {height:calc(100dvh - 315px - env(safe-area-inset-bottom))}
 }
-#mirrorResults article {border-top:1px solid #d3e4f1;margin-top:18px}
-#mirrorResults .source {width:100%;text-align:left;background:#f0f7fc;border-radius:12px;padding:12px;white-space:normal;overflow-wrap:anywhere}
-#mirrorResults b {margin-top:14px}
+
+#mirrorResults {max-height:46dvh;overflow:auto;display:grid;gap:14px;scrollbar-gutter:stable}
+#mirrorResults .mine article {margin-left:auto}
+#mirrorResults small {display:block;color:inherit;opacity:.84;font-size:11px;margin-bottom:6px;letter-spacing:normal}
+#mirrorResults .source {width:100%;text-align:left;background:#fff;border-left:3px solid #3787bf;border-radius:8px;padding:10px;white-space:normal;overflow-wrap:anywhere;margin:8px 0 2px}
+#mirrorForm {background:#f1f6fb;border-radius:18px;padding:5px}
+#mirrorForm button {width:auto}
+#mirrorForm:focus-within {outline:2px solid #126fb3}
+#mirrorRun {font-size:13px;padding:9px 12px;color:#125e96;background:#eef6fd}
+@media(min-width:931px) and (max-width:1150px){nav a{padding:10px 5px;font-size:13px}}
+@media(max-width:930px){nav a{min-width:0;font-size:clamp(8px,2.2vw,11px);white-space:nowrap}nav a[href="#decisiones"]{flex:1.35}}

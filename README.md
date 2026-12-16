@@ -1,10 +1,12 @@
-# AlegrIA · 0.12.0
+# AlegrIA · 0.13.0
 
 ## El espejo
 
-En Evolución pulsa «Mirarme en el espejo». Una consulta de la cuota diaria compara hasta 80 mensajes propios con fecha, incluidos en el análisis, con los primeros 400 caracteres de cada uno. No incluye respuestas de AlegrIA ni mensajes que empiezan con el icono de adjunto. Puede comparar temas distintos.
+Entra en El espejo desde la navegación principal. Si el hilo está vacío y hay dos mensajes propios con fecha, se solicita una primera lectura al abrir. También puedes escribir directamente. Abre las citas para verificar el contexto, responde con Enter y usa Mayús + Enter para saltos de línea. «Buscar otra contradicción» inicia otro tema en el mismo historial. Cada consulta usa una solicitud de la cuota diaria.
 
-Cada lectura ofrece una pregunta y de dos a cuatro citas que abren el chat original. Los patrones y posibles excusas requieren fechas distintas. La aplicación verifica las referencias, pero la interpretación puede equivocarse. Los resultados son temporales y se descartan al recargar o cambiar los fragmentos revisados.
+El tono frontal, con posibles groserías, se limita a El espejo. La búsqueda compara hasta 80 mensajes propios del chat principal, con 400 caracteres por mensaje. Las citas requieren al menos dos fuentes. Las interpretaciones pueden equivocarse.
+
+Ambos lados de la conversación se guardan en tu cuenta, dentro del límite compartido de 480 000 bytes. Workers AI recibe contexto reciente de hasta 12 intervenciones y puede recuperar fragmentos anteriores tuyos por relevancia. Borrar el historial borra los dos chats. Editar o eliminar una fuente retira las respuestas del espejo vinculadas a ella y conserva tus aclaraciones.
 
 ## Conversar con AlegrIA
 
