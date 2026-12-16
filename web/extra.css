@@ -163,3 +163,15 @@
 #mirrorRun {font-size:13px;padding:9px 12px;color:#125e96;background:#eef6fd}
 @media(min-width:931px) and (max-width:1150px){nav a{padding:10px 5px;font-size:13px}}
 @media(max-width:930px){nav a{min-width:0;font-size:clamp(8px,2.2vw,11px);white-space:nowrap}nav a[href="#decisiones"]{flex:1.35}}
+#knowledge p,article details {overflow-wrap:anywhere}
+#knowledge button,#newChat,#newPrivate,#mirrorLater,#mirrorRetry {padding:8px;color:#12649d}
+#knowledge small,article summary {opacity:.85;font-size:13px}
+article summary {cursor:pointer;margin-top:8px}
+#deleteChat {color:#a23042;font-size:13px}
+#chatDay {min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#inbox>.row {flex-wrap:wrap}
+#mirrorAttach,#mirrorQuote {overflow-wrap:anywhere;min-width:0}
+#mirrorResults article>button {margin:4px;font-size:13px}
+#knowledge p {margin:12px 0 20px}
+#knowledge h3 {margin-top:18px}
+#knowledge button:hover,#mirrorLater:hover,#mirrorRetry:hover {text-decoration:underline}

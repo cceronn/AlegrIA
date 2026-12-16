@@ -1,3 +1,4 @@
+import {trace} from './knowledge.mjs'
 import {action} from './personal.mjs'
 import {mood} from './chat.mjs'
 const el=id=>document.getElementById(id)
@@ -107,6 +108,7 @@ export function evolutionUI(s,{commit,request,source,notice}) {
     el('analyze').disabled=loading||!s.messages.some(m=>m.mine&&!m.excluded)
     el('recent').textContent=loading?'Pensando…':s.reflection?.at?'Último cambio · '+localDate(s.reflection.at):'A partir de nuestras conversaciones'
     el('analysis').textContent=s.reflection?.text||'Todavía no tengo una reflexión para mostrarte.'
+    if(s.reflection)trace(el('analysis'),s.reflection)
     for(const id of ['progress','changes','personality']) el(id).replaceChildren()
     rules.forEach(([label],i)=>{
       const entries=groups[i].slice(-3)
@@ -126,7 +128,7 @@ export function evolutionUI(s,{commit,request,source,notice}) {
   async function rethink(force=false) {
     const last=s.messages.findLastIndex(m=>m.mine&&!m.excluded)
     const today=dateKey(Date.now())
-    if(loading || last<0 || (!force && (s.reflection?.checked===today || s.reflection?.last===last))) return
+    if(s.pending||s.mirrorTurn?.pending||s.chats?.some(c=>c.pending)||loading || last<0 || (!force && (s.reflection?.checked===today || s.reflection?.last===last))) return
     const original=s.messages[last], revision=s.revision
     loading=true;draw()
     const result=await request('reflection',{force})
@@ -134,7 +136,7 @@ export function evolutionUI(s,{commit,request,source,notice}) {
     if(result && s.messages[last]===original && s.revision===revision){
       const old=s.reflection||{}
       const changed=result.text && result.text!==old.text
-      s.reflection={last,checked:today,text:changed?result.text:old.text,at:changed?Date.now():old.at}
+      s.reflection={last,dependencies:result.dependencies||old.dependencies,used:result.used||old.used,checked:today,text:changed?result.text:old.text,at:changed?Date.now():old.at}
       await commit(true)
       if(force)notice(changed?'Reflexión actualizada':'Mi opinión sigue siendo la misma.')
     }

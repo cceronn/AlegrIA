@@ -1,8 +1,8 @@
-# AlegrIA · 0.13.0
+# AlegrIA · 0.14.0
 
 ## El espejo
 
-Entra en El espejo desde la navegación principal. Si el hilo está vacío y hay dos mensajes propios con fecha, se solicita una primera lectura al abrir. También puedes escribir directamente. Abre las citas para verificar el contexto, responde con Enter y usa Mayús + Enter para saltos de línea. «Buscar otra contradicción» inicia otro tema en el mismo historial. Cada consulta usa una solicitud de la cuota diaria.
+Entra en El espejo desde la navegación principal. Con dos mensajes propios fechados y cerrados puedes pedir la primera lectura con «Confróntame». Abrir la sección no consume IA. También puedes escribir directamente. Abre las citas para verificar el contexto, responde con Enter y usa Mayús + Enter para saltos de línea. «Buscar otra contradicción» inicia otro tema en el mismo historial. Cada consulta usa una solicitud de la cuota diaria.
 
 El tono frontal, con posibles groserías, se limita a El espejo. La búsqueda compara hasta 80 mensajes propios del chat principal, con 400 caracteres por mensaje. Las citas requieren al menos dos fuentes. Las interpretaciones pueden equivocarse.
 
@@ -10,11 +10,11 @@ Ambos lados de la conversación se guardan en tu cuenta, dentro del límite comp
 
 ## Conversar con AlegrIA
 
-En Chat, escribe y pulsa Enter para recibir una respuesta de Llama 3.3 70B en Workers AI. Para enviar varios mensajes antes de recibir respuesta, elige Perfil → Respuesta de AlegrIA → Por turnos y guarda. «Responder ahora» permite pedir la respuesta o reintentar si falla.
+En Chat y El Espejo, Enter envía y Mayús + Enter añade una línea. Cada envío reinicia la espera predeterminada de cinco segundos. «Sigo respondiendo» vuelve a abrir la espera. Solo «Ya terminé, respóndeme» solicita la respuesta de Llama 3.3 70B en Workers AI. Un borrador, una cita o un archivo por enviar detienen el aviso. Los mensajes enviados, sus citas, adjuntos y el borrador de texto quedan en la cuenta tras guardar. En Perfil → Personalizar a AlegrIA puedes cambiar la espera o elegir «Al enviar». Se conserva esa opción si ya estaba guardada.
 
 Para usar el servidor local, instala las dependencias con `npm ci` y usa `npx wrangler login` si no tienes sesión de Cloudflare. Ejecuta `node server.mjs` y abre la dirección que muestra. Si el puerto está ocupado, usa `$env:PORT=4174` en PowerShell antes de arrancar. Con varias cuentas de Cloudflare define CLOUDFLARE_ACCOUNT_ID.
 
-El servidor usa la sesión de Wrangler sin enviar el token al navegador. Requiere internet. Además del contexto del chat, Workers AI recibe el apodo o primer nombre y títulos y fechas de hasta ocho metas. El límite de solicitudes es independiente en cada base de datos. Las pruebas reales también consumen cuota.
+El servidor usa la sesión de Wrangler sin enviar el token al navegador. Requiere internet. Consulta más abajo cómo se selecciona el contexto. El límite de solicitudes es independiente en cada base de datos. Las pruebas reales también consumen cuota.
 
 Consulta el [historial de versiones](CHANGELOG.md).
 
@@ -32,7 +32,7 @@ Las recomendaciones aparecen dentro de Objetivos cuando quedan tres días o meno
 
 En Decisiones, selecciona «Nueva decisión» o usa «Explorar una decisión» en el menú de un mensaje propio. Escribe una pregunta, tus prioridades y entre dos y cuatro alternativas, una por línea. Al guardar tendrás preguntas guía, incluso en el servidor local. Puedes registrar una elección distinta a las opciones iniciales.
 
-Abre «Contexto para la próxima consulta» para revisar qué se enviará. «Analizar con AlegrIA» usa una solicitud de la cuota diaria compartida de Workers AI. Incluye la pregunta, el contexto, las opciones, hasta cinco fragmentos de mensajes propios no excluidos, tres decisiones anteriores con resultado y ocho metas con sus plazos. La selección de antecedentes usa coincidencias de palabras y puede omitir experiencias relevantes. Puedes añadir detalles en el contexto.
+Abre «Contexto para la próxima consulta» para revisar qué se enviará. «Analizar con AlegrIA» usa una solicitud de la cuota diaria compartida de Workers AI. Incluye la pregunta, el contexto, las opciones, hasta cinco fragmentos de mensajes propios no excluidos, tres decisiones anteriores con resultado y ocho metas con sus plazos. También se aplica el contexto compartido de la cuenta. La selección de antecedentes usa coincidencias de palabras y puede omitir experiencias relevantes. Puedes añadir detalles en el contexto.
 
 El análisis compara ventajas, desventajas, riesgos, consecuencias futuras, impacto económico y emocional, experiencias similares y compatibilidad con objetivos. Es orientativo. Revisa supuestos y datos antes de decidir. Si cambias o eliminas una fuente, se descartan los análisis afectados. El historial del chat y los registros manuales de decisiones son independientes. Si copias un mensaje a una decisión, ese texto se conserva al borrar el chat.
 
@@ -46,11 +46,13 @@ Las invitaciones aparecen en Inicio y Chat con la app visible. «Responder» lle
 
 La detección usa reglas locales sobre mensajes propios no excluidos y plazos de metas abiertas. Prueba «Mañana tengo una entrevista», «El viernes tengo una reunión» o «Prometí llamar a Ana hoy». También reconoce fechas AAAA-MM-DD. Puede omitir eventos o interpretar mal una fecha. Para detectar una pausa se buscan dos días completos sin registros de un hábito o de conversación tras al menos cuatro días con actividad en los siete anteriores.
 
-Una despedida clara como «Hasta mañana» cierra el turno con una respuesta breve y pausa las invitaciones hasta el siguiente inicio de horario, durante al menos seis horas. Puedes escribir cuando quieras. Esta función no requiere llamadas adicionales a Workers AI.
+Una despedida confirmada como único mensaje del turno, por ejemplo «Hasta mañana» cierra el turno con una respuesta breve y pausa las invitaciones hasta el siguiente inicio de horario, durante al menos seis horas. Puedes escribir cuando quieras. Esta función no requiere llamadas adicionales a Workers AI.
 
-## Chats diarios
+## Conversaciones y privacidad
 
-Cada chat toma su título de una frase de tus mensajes. Busca por texto o nombre de archivo sin distinguir mayúsculas ni tildes. Al abrir un resultado se resalta la última coincidencia del día.
+Usa «Nuevo chat» o «Privado». Cambia de hilo desde el historial y usa «Eliminar» en su encabezado para borrarlo con confirmación. La fecha de creación da paso a un título local al llegar a diez mensajes, sin contar el saludo automático. Solo se consideran los primeros diez. Si faltan palabras útiles se conserva la fecha. Busca por contenido, título, fecha visible o archivo sin distinguir tildes.
+
+Los chats privados siguen guardados en la cuenta y se incluyen en la exportación. Workers AI recibe el hilo privado activo y preferencias de tono al responder. Se aíslan del perfil, metas, decisiones, memoria, evolución, iniciativa y El Espejo. No son chats efímeros.
 
 La hora local y el botón «•••» aparecen al pie de cada burbuja. Los mensajes antiguos sin fecha conservan solo el menú. Puedes reaccionar, quitar la reacción tocándola de nuevo, editar tus mensajes y eliminar mensajes de ambos participantes. Al editar o eliminar se revisan las citas y el perfil aprendido y se descarta la reflexión anterior. Las respuestas ya enviadas no se reescriben.
 
@@ -60,23 +62,23 @@ Mientras AlegrIA prepara la respuesta verás un indicador animado que respeta la
 
 Usa «＋» para elegir una foto o documento, o pega una captura en el campo de mensaje. Puedes enviar un archivo por mensaje, con o sin texto. El límite es de 5 MB por archivo y aproximadamente 25 MB por cuenta. Los archivos se guardan por separado del historial y se descargan desde la conversación. JPG, PNG, GIF y WebP también tienen vista previa. El borrador solo conserva el texto al recargar.
 
-Workers AI recibe el nombre y el texto del mensaje. No tiene acceso al contenido del archivo. La exportación del historial incluye referencias a los adjuntos. Descarga los originales por separado antes de eliminar el mensaje, el historial o la cuenta.
+Workers AI recibe el nombre y el texto del mensaje. Para nuevos TXT y CSV se anuncia y comparte el inicio del texto UTF-8, hasta 2000 caracteres por archivo en el turno. Los demás formatos aportan solo el nombre. Evita adjuntar material confidencial. La exportación del historial incluye referencias a los adjuntos. Descarga los originales por separado antes de eliminar el mensaje, el historial o la cuenta.
 
-Cada conversación se agrupa según la fecha local del dispositivo. Al abrir un día nuevo se conserva el hilo si quedaba un turno, un borrador o una respuesta pendiente. Si el turno estaba cerrado, puedes continuar o empezar otro tema. Los mensajes históricos sin fecha se conservan juntos. Las citas apuntan al original incluso entre días.
+Los hilos anteriores se agrupan por su identificador original. Se conservan los días de cada mensaje y las citas. Al cambiar de día puedes continuar o empezar otro tema. Cada chat conserva su turno por separado.
 
-Enter envía, Mayús + Enter añade una línea. La flecha al lado de cada burbuja permite responder. La espera inicial es configurable. «Todavía no» aplaza el aviso 30 segundos. Una segunda negativa lo silencia hasta cerrar el turno.
+## Contexto compartido y memoria
 
-## Memoria interna
+Chat, El Espejo, Decisiones y Evolución consultan el historial de la sesión autenticada. El servidor selecciona campos por tema, por ejemplo ocupación, estudios y ubicación. El correo requiere una consulta específica. Combina hasta 12 fragmentos anteriores, seis recuerdos clasificados, cuatro metas con seis pasos cada una, tres decisiones, cuatro eventos y siete registros de ánimo con el contexto propio de cada función. La búsqueda local por frases y palabras puede omitir relaciones indirectas. No hay llamadas adicionales para clasificar recuerdos o generar títulos.
 
-El chat y las reflexiones pueden recuperar hasta 12 fragmentos adicionales de tus mensajes guardados en la cuenta, incluso de otros días y temas. La selección usa palabras compartidas y expresiones en español sobre personas, experiencias, gustos, temores, decisiones y consecuencias, compromisos y cambios personales. Puede pasar por alto referencias indirectas. Workers AI recibe los fragmentos en orden cronológico junto con la conversación.
+En Perfil → Lo que AlegrIA sabe de mí, revisa frases de Chat y El Espejo por categoría, fuente, fecha, tipo y certeza. Editar corrige el recuerdo para consultas posteriores. Confirmar registra tu aprobación. Olvidar elimina la frase original tras pedir confirmación. Si era todo el mensaje, también se elimina el adjunto. Los análisis vinculados se descartan y las respuestas de Chat afectadas quedan fuera de futuras consultas aunque sigan visibles en el historial. Cuando faltan referencias o hay datos agregados, pueden descartarse análisis adicionales. Los registros manuales y otras menciones independientes se conservan.
 
-La memoria dura mientras conserves el historial. Excluye mensajes marcados como excluidos y respuestas de AlegrIA. Borrar el historial elimina la fuente de los recuerdos. No se guarda una copia separada ni se hacen solicitudes adicionales.
+«Contexto enviado a AlegrIA» resume los recuerdos y datos adicionales seleccionados para respuestas nuevas. El proveedor no indica cuáles determinaron su respuesta. El contexto se construye con campos permitidos, sin credenciales de cuenta ni configuración técnica. Hay un filtro adicional para patrones de secretos en texto libre, que puede equivocarse. Evita escribir o adjuntar claves. El historial y las referencias comparten 480 000 bytes.
 
 ## Evolución y perfil
 
 Workers AI responde al cerrar el turno y estima el ánimo a partir de la conversación. Puede preguntar si necesita contexto. Las declaraciones explícitas también se reconocen localmente. Las emociones son orientativas y se pueden consultar con sus fuentes. En Evolución se conserva la última reflexión y se revisa al abrir la app o terminar un turno si hay mensajes nuevos y no se ha actualizado ese día. «Actualizar ahora» permite pedir una revisión en cualquier momento. No hay tareas en segundo plano con la app cerrada.
 
-El modelo recibe hasta 20 mensajes del hilo para conversar o 40 del historial para reflexionar, con hasta 800 caracteres por mensaje y referencias breves a las citas. Se respetan las exclusiones guardadas. La reflexión anterior se conserva si no hay cambios. La demo limita a 40 solicitudes por día UTC entre todas las cuentas para controlar el consumo. El servidor local consulta Workers AI por HTTPS. Comprueba las cuotas del plan de Cloudflare.
+El modelo recibe el turno completo más hasta 20 mensajes anteriores del hilo para conversar o 40 del historial para reflexionar, con hasta 800 caracteres por mensaje anterior y referencias breves a las citas. Se respetan las exclusiones guardadas. La reflexión anterior se conserva si no hay cambios. La demo limita a 40 solicitudes por día UTC entre todas las cuentas para controlar el consumo. El servidor local consulta Workers AI por HTTPS. Comprueba las cuotas del plan de Cloudflare.
 
 El perfil extrae datos explícitos como «Me llamo Ana» y respeta las ediciones manuales. La ubicación se selecciona desde un catálogo local. Para Colombia se usa [DIVIPOLA de Datos Abiertos](https://www.datos.gov.co/d/gdxc-w37w) con nombres normalizados y agrupados por departamento o distrito. Para otros países y territorios se utiliza [GeoNames cities500](https://download.geonames.org/export/dump/) bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), filtrando localidades y agrupando nombres únicos por código de país. El catálogo no incluye todas las localidades del mundo.
 
@@ -101,6 +103,10 @@ Con «Recordar usuario» la sesión dura el plazo elegido (7 días por defecto) 
 5. Detén el servidor con Mayús+F5 o Ctrl+C según cómo lo iniciaste.
 
 Se probó con Node 26. El servidor local usa Wrangler para autenticar las consultas. Para las pruebas y el Worker se usa @noble/hashes. En una copia nueva ejecuta `npm ci` una vez antes de probar. Cloudflare instala la dependencia desde el archivo de bloqueo. Para agregar archivos web hay que incluirlos en la lista de server.mjs.
+
+### Prueba opcional del proveedor
+
+En PowerShell, ejecuta `$env:ALEGRIA_LIVE='1'` y luego `node --test` para incluir una consulta real de ocupación con SQLite temporal y un perfil de prueba. Consume cuota de Workers AI. Quita la variable con `Remove-Item Env:ALEGRIA_LIVE`. Sin ella las pruebas no requieren red.
 
 ## Cloudflare Workers
 

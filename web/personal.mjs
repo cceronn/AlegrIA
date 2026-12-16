@@ -4,6 +4,7 @@ const fields = {
   nick:['Apodo preferido',/^(?:llámame|mi apodo es|prefiero que me digas) (.{1,35})$/iu],
   birth:['Fecha de nacimiento',/^nací el (\d{4}-\d\d-\d\d)$/iu,'date'],
   gender:['Género',/^mi género es (.+)$/iu],
+  studies:['Estudios',/^(?:estudio|mis estudios son) (.+)$/iu],
   job:['Ocupación',/^(?:trabajo como|mi ocupación es) (.+)$/iu],
   email:['Correo electrónico',/^mi correo es (\S+@\S+\.\S+)$/iu,'email']
 }
@@ -64,7 +65,7 @@ const prefs={
   colombia:['Expresiones colombianas',['Sí','No']],
   emoji:['Emojis',['No','Sí']],
   length:['Longitud',['Normal','Breve','Detallada']],
-  replyMode:['Respuesta de AlegrIA',['Al enviar','Por turnos']],
+  replyMode:['Respuesta de AlegrIA',['Por turnos','Al enviar']],
   delay:['Espera en segundos (por turnos)','number'],
 }
 export function profileUI(s,session,{commit,request,notice,refresh,source}) {

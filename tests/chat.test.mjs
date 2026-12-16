@@ -32,7 +32,7 @@ test('Ignora espacios y conserva el borrador al intentar cerrar', () => {
   assert.equal(chat.draft, 'Otro')
 })
 
-test('El aviso respeta los 5 y 30 segundos y la segunda negativa hasta cerrar el turno',()=>{
+test('Cada envío reinicia los cinco segundos incluso después de aplazar',()=>{
   const chat = initial()
   assert.equal(waitTime(chat),null)
   chat.draft = 'Hola'
@@ -47,11 +47,11 @@ test('El aviso respeta los 5 y 30 segundos y la segunda negativa hasta cerrar el
   assert.equal(waitTime(chat,36000),null)
   send(chat)
   restartPrompt(chat,40000)
-  assert.equal(waitTime(chat,40000),30000)
+  assert.equal(waitTime(chat,40000),5000)
   defer(chat,70000)
   chat.draft = 'Otra cosa'
   send(chat)
-  assert.equal(waitTime(structuredClone(chat),999999),null)
+  assert.equal(waitTime(structuredClone(chat),chat.askAt-5000),5000)
   finish(chat)
   assert.equal(waitTime(chat),null)
   chat.draft = 'Nuevo turno'

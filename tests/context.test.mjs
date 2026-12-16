@@ -1,0 +1,186 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {DatabaseSync} from 'node:sqlite'
+import {createApi} from '../accounts.mjs'
+import {initial,prepareChats,newChat,switchChat,send,finish,revise,threadTitle} from '../web/chat.mjs'
+import {knowledge,invalidate} from '../web/knowledge.mjs'
+import {scope,selectContext} from '../context.mjs'
+import {learn} from '../web/personal.mjs'
+import {workersAI} from '../local-ai.mjs'
+
+function account(t,ai){
+  const db=new DatabaseSync(':memory:')
+  t.after(()=>db.close())
+  const api=createApi((sql,...args)=>db.prepare(sql).all(...args),undefined,ai)
+  const origin='https://demo.example'
+  return async name=>{
+    let cookie='',version=0
+    async function call(path,data={}){
+      const response=await api(new Request(origin+'/api/'+path,{method:'POST',
+        headers:{origin,cookie,'content-type':'application/json'},body:JSON.stringify({name,version,...data})}))
+      if(path==='register')cookie=response.headers.get('set-cookie').split(';')[0]
+      if(path==='save'&&response.ok)version++
+      return response
+    }
+    await call('register',{password:'Ejemplo1234'})
+    return call
+  }
+}
+function chat(){
+  const s=initial()
+  prepareChats(s)
+  learn(s)
+  return s
+}
+function append(s,draft,file){
+  s.draft=draft
+  send(s,file)
+}
+test('Perfil, exclusiones, cambio de cuenta y confirmación pasan por la API',async t=>{
+  const inputs=[]
+  const register=account(t,{run:async(_,payload)=>{
+    inputs.push(payload.messages[1].content)
+    return {response:{reply:'Respuesta de prueba',level:0,index:0,mood:''}}
+  }})
+  const a=await register('ana'),b=await register('leo')
+  const s=chat()
+  s.profile={job:'Ceramista',studies:'Artes',city:'Cali',password:'NOENVIAR',email:'NOENVIAR'}
+  s.messages.push({mine:true,excluded:true,text:'NOENVIAR'})
+  append(s,'Mi contraseña es NOENVIAR')
+  append(s,'¿Cuál es mi ocupación y dónde vivo?')
+  assert.ok((await a('save',{state:s})).ok)
+  assert.equal((await a('dialogue')).status,400)
+  assert.equal(inputs.length,0)
+  assert.equal((await b('dialogue',{name:'ana',confirmed:true})).status,409)
+  const response=await (await a('dialogue',{confirmed:true})).json()
+  assert.ok(response.used.some(x=>x.includes('Ceramista')))
+  assert.match(inputs[0],/Cali/)
+  assert.doesNotMatch(inputs[0],/NOENVIAR/)
+  const other=chat()
+  append(other,'¿Cuál es mi ocupación?')
+  await b('save',{state:other})
+  await b('dialogue',{confirmed:true})
+  assert.doesNotMatch(inputs[1],/Ceramista|Cali/)
+})
+test('Turnos intercalados, cita, adjunto, título estable y privacidad',()=>{
+  let s=chat()
+  append(s,'Plan de ahorro para estudiar medicina')
+  s.quote=1
+  append(s,'Otro',{name:'plan.txt'})
+  newChat(s,true)
+  append(s,'Me llamo PersonaPrivada')
+  append(s,'Me gusta secretoPrivado')
+  learn(s)
+  assert.equal(s.profile.full,undefined)
+  assert.equal(knowledge(s).length,0)
+  const copy=structuredClone(s)
+  scope(copy,'/api/reflection')
+  assert.ok(copy.messages.filter(m=>m.private).every(m=>m.excluded))
+  s=JSON.parse(JSON.stringify(s))
+  switchChat(s,'original')
+  assert.equal(s.pending,2)
+  assert.equal(s.messages[2].quote,1)
+  assert.equal(s.messages[2].file.name,'plan.txt')
+  for(let i=0;i<7;i++)append(s,'Hola')
+  const title=()=>threadTitle(s.messages,s.messages.flatMap((m,i)=>m.thread==='original'?[i]:[]),'fecha')
+  assert.equal(title(),'fecha')
+  append(s,'Sí')
+  assert.match(title(),/medicina/)
+  const first=title()
+  append(s,'Ahora prefiero hacer algo totalmente diferente en agosto')
+  assert.equal(title(),first)
+  finish(s,'Bien')
+  assert.ok(s.messages.filter(m=>m.private).every(m=>m.open))
+})
+test('Memoria corregida, confirmada y eliminada con su fuente',()=>{
+  const s=chat()
+  append(s,'Me gusta pintar. Soy paciente.')
+  finish(s,'Bien')
+  assert.equal(knowledge(s)[1].type,'Interpretación')
+  s.messages[1].notes={0:{text:'Prefiero dibujar',confirmed:true}}
+  scope(s,'/api/dialogue')
+  const context=selectContext(s,'dibujar')
+  assert.equal(context.memoria[0].certainty,'Confirmado')
+  assert.doesNotMatch(JSON.stringify(context),/pintar/)
+  const source=s.messages[1]
+  const dependencies=[source.at]
+  s.mirror=[{text:'Lectura',dependencies}]
+  s.decisions=[{analysis:{dependencies}},{analysis:{dependencies:[1]}}]
+  s.messages[2].dependencies=dependencies
+  s.messages[2].used=['pintar']
+  s.reflection={dependencies}
+  revise(s,1)
+  invalidate(s,[source])
+  assert.deepEqual(knowledge(s),[])
+  assert.deepEqual(s.mirror,[])
+  assert.equal(s.messages[1].used,undefined)
+  assert.ok(s.messages[1].excluded)
+  assert.equal(s.decisions[0].analysis,undefined)
+  assert.ok(s.decisions[1].analysis)
+  assert.equal(s.reflection,undefined)
+})
+test('Workers AI real recupera la ocupación desde SQLite temporal',{skip:process.env.ALEGRIA_LIVE!=='1'},async t=>{
+  const call=await account(t,workersAI)('prueba')
+  const s=chat()
+  s.profile.job='Ceramista'
+  append(s,'¿Cuál es mi ocupación registrada? Responde con la palabra exacta.')
+  await call('save',{state:s})
+  const answer=await (await call('dialogue',{confirmed:true})).json()
+  assert.match(answer.text||answer.message,/ceramista/i)
+})
+test('Una conversación privada no aporta datos a ninguna otra solicitud',async t=>{
+  const inputs=[]
+  const call=await account(t,{run:async(_,payload)=>{
+    inputs.push(JSON.parse(payload.messages[1].content))
+    return {response:payload.response_format?.json_schema?.name==='mirror'?{hallazgos:[]}:
+      payload.response_format?.type==='json_object'?{opciones:[],pregunta:'prueba'}:'texto'}
+  }})('prueba')
+  const s=chat()
+  s.profile.job='Ceramista'
+  append(s,'Quiero cambiar de trabajo')
+  append(s,'Me gusta trabajar con arcilla')
+  finish(s,'Bien')
+  newChat(s,true)
+  append(s,'Me gusta trabajar con MARCADORPRIVADO')
+  finish(s,'MARCADORPRIVADO')
+  s.decisions=[{id:'d',question:'¿Cambio de trabajo?',context:'trabajo',options:['sí','no']}]
+  s.mirrorTurn={pending:2,draft:''}
+  s.mirror=[{mine:true,open:true,text:'Mi ocupación',at:1},{mine:true,open:true,text:'¿Dónde trabajo?',at:2,quoteAt:1}]
+  await call('save',{state:s})
+  assert.equal((await call('mirror',{reply:true})).status,400)
+  assert.equal((await call('mirror',{reply:true,confirmed:true})).status,200)
+  assert.equal(inputs[0].hilo[1].cita,'Mi ocupación')
+  s.mirrorTurn.pending=0
+  s.mirror.forEach(m=>delete m.open)
+  await call('save',{state:s})
+  await call('reflection')
+  await call('decision',{id:'d'})
+  await call('mirror')
+  assert.equal(inputs.length,4)
+  for(const data of inputs){
+    assert.doesNotMatch(JSON.stringify(data),/MARCADORPRIVADO/)
+    assert.equal(data.contexto.perfil.Ocupación,'Ceramista')
+  }
+})
+test('El turno completo llega una sola vez con citas y texto de archivos propios',async t=>{
+  const inputs=[]
+  const call=await account(t,{run:async(_,payload)=>{
+    inputs.push(JSON.parse(payload.messages[1].content))
+    await new Promise(resolve=>setTimeout(resolve,40))
+    return {response:{reply:'Bien',level:0,index:1,mood:''}}
+  }})('prueba')
+  const s=chat()
+  const data=Buffer.from('Datos de ejemplo').toString('base64')
+  const {id}=await (await call('upload',{data})).json()
+  append(s,'Mensaje inicial',{id,name:'apunte.txt',shareText:true})
+  s.quote=1
+  for(let i=0;i<24;i++)append(s,'Mensaje '+i)
+  await call('save',{state:s})
+  const results=await Promise.all([call('dialogue',{confirmed:true}),call('dialogue',{confirmed:true})])
+  assert.equal(results.filter(r=>r.ok).length,1)
+  assert.equal(inputs.length,1)
+  const rows=inputs[0].conversacion.filter(m=>m.role==='persona')
+  assert.equal(rows.length,25)
+  assert.equal(rows[0].extracto,'Datos de ejemplo')
+  assert.equal(rows[1].replyTo,'Mensaje inicial')
+})

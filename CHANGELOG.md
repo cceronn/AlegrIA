@@ -1,5 +1,13 @@
 # Historial de AlegrIA
 
+## v0.14.0 · 2026-12-16
+
+- Chat, El Espejo, Evolución y Decisiones comparten contexto filtrado por cuenta y relevancia. Se corrige la omisión de la ocupación y se añade Estudios.
+- Perfil organiza recuerdos con fuente, fecha, tipo, certeza, edición, confirmación y olvido. Las respuestas nuevas permiten revisar el contexto enviado.
+- Chat y El Espejo esperan confirmación tras cinco segundos de pausa por defecto. Se conservan los turnos, citas, adjuntos y la opción de respuesta inmediata.
+- Historial por conversación con búsqueda, creación, eliminación confirmada, chats privados y títulos locales desde el décimo mensaje.
+- Los TXT y CSV nuevos comparten un extracto anunciado. Se añaden pruebas de privacidad, persistencia, eliminación de derivados y acceso real opcional a Workers AI.
+
 ## v0.13.0 · 2026-12-16
 
 - El espejo pasa a su propia pestaña con chat persistente, citas enlazadas, refutaciones y voz directa. El chat principal puede recordar las aclaraciones sin adoptar el tono del espejo.

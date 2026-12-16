@@ -13,7 +13,7 @@ const normalize = text => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu,
 const ignored = new Set('que como para con por del las los una unos unas hoy ayer eso esta esto estoy tengo sobre sabes recuerdas contar quiero hablar pero mas muy cuando fue'.split(' '))
 const words = text => new Set((text.match(/[a-z]{3,}/g)||[]).filter(w=>!ignored.has(w)))
 
-export function recall(messages, lines) {
+export function recall(messages, lines, relevantOnly=false) {
   const visible = new Set(lines.map(line=>line.i))
   const query = normalize(lines.filter(l=>l.role==='persona').slice(-3)
     .map(l=>l.text+' '+(l.replyTo||'')).join(' '))
@@ -33,6 +33,7 @@ export function recall(messages, lines) {
     const matches=[...words(key)].filter(w=>terms.has(w))
     if(!tags.length && !matches.length) continue
     const score=matches.length*3 + Number(tags.some(t=>relevant.has(t)))
+    if(relevantOnly&&!score)continue
     const anchor=matches.length?key.indexOf(matches[0]):key.search(topics[tags[0]])
     const start=Math.max(0,anchor-90)
     const text=(start?'…':'')+m.text.trim().slice(start,start+240)+(key.length>start+240?'…':'')

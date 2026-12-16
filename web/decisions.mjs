@@ -1,3 +1,4 @@
+import {trace} from './knowledge.mjs'
 import {dayKey,fold} from './chat.mjs'
 import {action} from './personal.mjs'
 
@@ -174,7 +175,7 @@ export function decisionsUI(s,{commit,request,notice,source}){
     const context=decisionContext(s,d)
     const details=node('details',null,'decisionSources')
     details.append(node('summary','Contexto para la próxima consulta'))
-    details.append(node('p','Además de tu pregunta, contexto y opciones, Workers AI recibirá estos antecedentes y objetivos.'))
+    details.append(node('p','Se incluyen tu pregunta, opciones y los antecedentes siguientes. También se seleccionan datos de Perfil, recuerdos, avances y conversaciones relacionados.'))
     for(const m of context.experiences)details.append(source(m.text,m.index))
     for(const p of context.previous)details.append(node('p',p.question+' · '+p.choice+' · '+p.outcome))
     for(const g of context.goals)details.append(node('p','Meta · '+g.title+(g.due?' · '+dateText(g.due):'')))
@@ -194,6 +195,7 @@ export function decisionsUI(s,{commit,request,notice,source}){
       grid.append(column)
     })
     box.append(grid)
+    if(d.analysis)trace(box,d.analysis)
     if(d.analysis)box.append(node('p',d.analysis.question,'advice'))
     return box
   }

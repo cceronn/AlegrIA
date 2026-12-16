@@ -128,7 +128,7 @@ export function invitation(s,now=new Date()){
 
 export function respond(s,item,now=new Date()){
   const day=dayKey(now)
-  if(s.chooseThread){s.thread=day;s.chooseThread=false}
+  if(s.chooseThread){if(!s.chats)s.thread=day;s.chooseThread=false}
   s.messages.push({text:item.text,day,at:+now,thread:s.thread||'original',initiative:true})
   delete s.invitations.active
 }

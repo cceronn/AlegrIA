@@ -1,3 +1,5 @@
+import {drawKnowledge,trace,sentences,invalidate} from './knowledge.mjs'
+import {prepareChats,active,switchChat,newChat,threadTitle,fold} from './chat.mjs'
 import {learn,profileUI} from './personal.mjs'
 import {defaults,invitation,respond,sayGoodbye} from './initiative.mjs'
 import {goalsUI} from './goals.mjs'
@@ -27,6 +29,7 @@ async function request(path,body={}) {
   catch(e) { notice(e.message) }
 }
 function refresh() {
+  drawKnowledge(state,updateNote)
   decisions?.draw()
   drawGoals?.()
   document.querySelectorAll('.username').forEach(node=>node.textContent=state.profile.nick||state.profile.full||name)
@@ -34,7 +37,7 @@ function refresh() {
   evolution?.draw()
   drawMirror?.()
 }
-import {initial, send, finish, insights, waitTime, restartPrompt, defer,dayKey,prepareDays,chooseThread,dailyChats} from './chat.mjs'
+import {initial, send, finish, insights, waitTime, restartPrompt,dayKey,prepareDays} from './chat.mjs'
 
 const el = id => document.getElementById(id)
 const input = document.querySelector('#chat textarea')
@@ -171,68 +174,113 @@ function dateTitle(day){
   const date=new Date(day+'T12:00:00')
   return (day===state.activeDay?'Hoy · ':'')+date.toLocaleDateString('es-CO',{day:'numeric',month:'short',year:'numeric'})
 }
-function openDay(day) {
-  selected=day
+const staged=new Map()
+function openChat(id){
+  if(id&&id!==state.thread){
+    if(busy)return notice('Espera a que termine el envío.')
+    staged.set(state.thread,attachment)
+    switchChat(state,id)
+    attachment=staged.get(id)||null
+    change()
+  }
+  selected=id
   render()
 }
-function resumeFrom(i){
-  if(state.pending)return
-  chooseThread(state,i)
+function create(privateChat){
+  if(busy)return
+  staged.set(state.thread,attachment)
+  attachment=null
+  newChat(state,privateChat)
   change()
+  openChat(state.thread)
+  input.focus()
+}
+el('newChat').onclick=()=>create(false)
+el('newPrivate').onclick=()=>create(true)
+function updateNote(item,m,note){
+  if(busy)return notice('Espera a que termine el envío.')
+  if(note){
+    m.notes??={}
+    m.notes[item.pos]=note
+    if(!note.confirmed)invalidate(state,[m])
+  }else{
+    const parts=sentences(m)
+    parts.splice(item.pos,1)
+    const text=parts.join('\n').trim()
+    const notes=Object.fromEntries(Object.entries(m.notes||{}).filter(([i])=>+i!==item.pos)
+      .map(([i,n])=>[+i>item.pos?i-1:i,n]))
+    if(item.origin==='Chat'){
+      revise(state,item.index,text||null)
+      forgetAnalyses(state,{message:item.index,removed:!text})
+      if(text)state.messages[item.index].notes=notes
+      learn(state);fillProfile()
+    }else if(text)Object.assign(m,{text,notes})
+    else{
+      state.mirror.splice(item.index,1)
+      if(m.open)state.mirrorTurn.pending--
+    }
+    invalidate(state,[m])
+  }
+  refresh();render();commit()
+}
+el('deleteChat').onclick=()=>{
+  if(busy||!confirm('¿Eliminar esta conversación, su borrador y sus adjuntos?'))return
+  const id=state.thread
+  const privateChat=active(state).private
+  const removed=state.messages.filter(m=>m.thread===id)
+  for(let i=state.messages.length-1;i>=0;i--){
+    if(state.messages[i].thread!==id)continue
+    revise(state,i)
+    forgetAnalyses(state,{message:i,removed:true})
+  }
+  staged.delete(id)
+  state.chats=state.chats.filter(c=>c.id!==id)
+  if(!privateChat&&removed.length)invalidate(state,removed)
+  if(state.chats.length)switchChat(state,state.chats[0].id)
+  else newChat(state)
+  attachment=staged.get(state.thread)||null
+  selected=null
+  learn(state);fillProfile();refresh();render();commit()
 }
 el('searchChats').oninput=()=>drawThreads()
 function drawThreads(){
   const list=el('threads')
   list.replaceChildren()
-  for(const [day,indexes] of dailyChats(state)){
-    const summary=chatSummary(state.messages,indexes,el('searchChats').value)
-    if(!summary)continue
-    const last=state.messages[summary.match??indexes.at(-1)]
+  const groups=new Map(state.chats.map(c=>[c.id,[]]))
+  state.messages.forEach((m,i)=>groups.get(m.thread)?.push(i))
+  const query=el('searchChats').value.trim()
+  for(const c of state.chats){
+    const indexes=groups.get(c.id)
+    const heading=(c.private?'🔒 Privado · ':'')+threadTitle(state.messages,indexes,dateTitle(c.day))
+    if(c.id===state.thread)el('chatDay').textContent=heading
+    const summary=chatSummary(state.messages,indexes,query)
+    if(!summary&&!fold(heading).includes(fold(query)))continue
+    const last=state.messages[summary?.match??indexes.at(-1)]
     const item=document.createElement('button')
     const title=document.createElement('b')
     const preview=document.createElement('span')
     const icon=document.createElement('i')
-    icon.textContent=day==='legacy'?'…':day.slice(-2)
-    title.textContent=summary.title||dateTitle(day)
-    preview.textContent=(summary.title?dateTitle(day)+' · ':'')+(last?.text||'Abrir conversación')
+    icon.textContent=(c.id===state.thread?state:c).pending?'…':c.day.slice(-2)
+    title.textContent=heading
+    preview.textContent=last?.text||'Abrir conversación'
     item.append(icon,title,preview)
-    item.onclick=()=>{openDay(day);if(summary.match!=null)highlight(summary.match)}
-    if(selected===day)item.setAttribute('aria-current','true')
+    item.onclick=()=>{openChat(c.id);if(summary?.match!=null)highlight(summary.match)}
+    if(selected===c.id)item.setAttribute('aria-current','true')
     list.append(item)
   }
   if(!list.childElementCount)list.textContent='No encontré conversaciones.'
 }
 function drawList(){
   drawThreads()
-  const today=selected===state.activeDay
   el('conversation').hidden=!selected
-  el('chatDay').textContent=selected?dateTitle(selected):''
-  el('carry').hidden=!today||!state.chooseThread
-  el('continueToday').hidden=today
-  document.querySelector('#chat form').hidden=!today||state.chooseThread
-  const last=state.messages.findLast(m=>m.day!==state.activeDay)
-  if(today && !state.chooseThread && last && !state.messages.some(m=>m.day===state.activeDay)){
-    const prior=state.messages.findLast(m=>m.day!==state.activeDay && m.thread===state.thread)
-    if(prior){
-      const continuation=document.createElement('button')
-      continuation.className='contextLink'
-      continuation.textContent='Continuando '+dateTitle(prior.day)+' · '+prior.text.slice(0,85)
-      continuation.onclick=()=>openDay(prior.day)
-      el('history').prepend(continuation)
-    }
-  }
-  if(!el('history').childElementCount && today){
-    const note=document.createElement('p')
-    note.className='note'
-    note.textContent=state.pending?'Tu turno sigue abierto. Puedes terminar de escribir.':state.chooseThread?'Tu conversación anterior está disponible.':'¿Cómo te sientes hoy?'
-    el('history').append(note)
-  }
+  el('carry').hidden=!state.chooseThread
+  document.querySelector('#chat form').hidden=!!state.chooseThread
+  if(!el('history').childElementCount)el('history').textContent=active(state).private?
+    'Chat privado. Se guarda en tu cuenta y queda fuera de la memoria y los análisis.':'¿Cómo te sientes hoy?'
 }
 function rollover(){
   if(!state || state.activeDay===dayKey(Date.now()))return
-  const follow=selected===state.activeDay
   prepareDays(state)
-  if(follow) selected=state.activeDay
   change();render();refresh();evolution.rethink()
 }
 const invitationBox=document.querySelector('.invitation')
@@ -264,8 +312,8 @@ function configureInitiative(){
   }
 }
 function checkInvitation(){
-  const available=state&&!document.hidden&&!el('private').hidden&&!busy&&!attachment&&
-    (!el('inicio').hidden||(!el('chat').hidden&&(!selected||selected===state.activeDay)))&&
+  const available=state&&!active(state).private&&!state.chats.some(c=>c.pending)&&!state.mirrorTurn?.pending&&!document.hidden&&!el('private').hidden&&!busy&&!attachment&&
+    (!el('inicio').hidden||(!el('chat').hidden&&(!selected||selected===state.thread)))&&
     !document.querySelector('dialog[open]')
   const before=state?.invitations?.at
   const item=available?invitation(state):null
@@ -278,7 +326,7 @@ function checkInvitation(){
     if(busy||attachment||invitation(state)?.text!==item.text)return checkInvitation()
     respond(state,item)
     change()
-    selected=state.activeDay
+    selected=state.thread
     location.hash='chat'
     navigate()
     input.focus()
@@ -296,24 +344,17 @@ function checkInvitation(){
   }
 }
 setInterval(()=>{if(!document.hidden){rollover();checkInvitation()}},30000)
-el('talk').onclick=()=>openDay(state.activeDay)
-el('back').onclick=()=>openDay(null)
-el('resume').onclick=()=>{resumeFrom(state.messages.length-1);render();input.focus()}
-el('fresh').onclick=()=>{resumeFrom(null);render();input.focus()}
-el('continueToday').onclick=()=>{
-  const index=state.messages.findLastIndex(m=>m.day===selected)
-  if(!state.pending && !state.messages.some(m=>m.day===state.activeDay&&m.mine))resumeFrom(index)
-  else state.quote=index
-  openDay(state.activeDay)
-  input.focus()
-}
-document.querySelector('nav a[href="#chat"]').onclick=()=>openDay(null)
+el('talk').onclick=()=>openChat(state.thread)
+el('back').onclick=()=>openChat(null)
+el('resume').onclick=()=>{state.chooseThread=false;change();render();input.focus()}
+el('fresh').onclick=()=>create(false)
+document.querySelector('nav a[href="#chat"]').onclick=()=>openChat(null)
 let promptTimer
 function schedulePrompt() {
   clearTimeout(promptTimer)
   el('ask').hidden = true
   if (!state || document.hidden || el('chat').hidden) return
-  if (busy || attachment || el('messageActions').open || selected!==state.activeDay || el('conversation').hidden) return
+  if (busy || attachment || el('messageActions').open || selected!==state.thread || el('conversation').hidden) return
   const delay = waitTime(state)
   if (delay == null) return
   promptTimer = setTimeout(()=>{
@@ -327,7 +368,7 @@ function source(label,index) {
   button.textContent = label
   button.title = 'Ver mensaje original'
   button.onclick = ()=>{
-    openDay(state.messages[index].day)
+    openChat(state.messages[index].thread)
     location.hash = 'chat'
     requestAnimationFrame(()=> {
       navigate()
@@ -383,8 +424,9 @@ function update() {
   el('attach').disabled=input.disabled
   el('removeFile').disabled=busy
   el('removeFile').hidden=!attachment
-  el('removeFile').textContent=attachment?'× '+attachment.name+' · Solo se comparte el nombre con la IA':''
+  el('removeFile').textContent=attachment?'× '+fileLabel(attachment):''
   el('send').disabled = input.disabled || (!state.draft.trim()&&!attachment)
+  el('finish').hidden=state.prefs?.replyMode!=='Al enviar'
   el('finish').disabled = busy || !state.pending || !!state.draft.trim() || !!attachment
   el('status').classList.toggle('typing',busy&&!uploading)
   el('status').textContent = uploading?'Subiendo archivo…':busy?'AlegrIA está escribiendo…':state.draft.trim()||attachment ? 'Mensaje por enviar'
@@ -423,9 +465,9 @@ function options(index){
   function apply(text){
     actions.close()
     revise(state,index,text)
+    if(!m.private&&m.mine)invalidate(state,[m])
     forgetAnalyses(state,{message:index,removed:text==null})
     learn(state);fillProfile();refresh()
-    if(!dailyChats(state).some(([day])=>day===selected))selected=state.activeDay
     change();render();highlight(index)
   }
   el('saveMessage').onclick=()=>{
@@ -481,7 +523,7 @@ function render() {
   const log = el('history')
   log.replaceChildren()
   state.messages.forEach((message, index) => {
-    if(message.day!==selected)return
+    if(message.thread!==selected)return
     const bubble = document.createElement('article')
     const row = document.createElement('div')
     row.dataset.index=index
@@ -490,7 +532,7 @@ function render() {
       const link = document.createElement('button')
       link.className = 'reference'
       link.textContent = '↳ ' + state.messages[message.quote].text
-      link.onclick = () => {openDay(state.messages[message.quote].day);highlight(message.quote)}
+      link.onclick = () => {openChat(state.messages[message.quote].thread);highlight(message.quote)}
       bubble.append(link)
     }
     const cite = document.createElement('button')
@@ -499,7 +541,6 @@ function render() {
     cite.setAttribute('aria-label',cite.title)
     cite.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5-7 6 7 6v-4c5 0 8 1 11 6-1-8-4-10-11-10Z"/></svg>'
     cite.onclick = () => {
-      if (selected!==state.activeDay) { if(state.chooseThread)resumeFrom(index);openDay(state.activeDay) }
       state.quote = index
       showQuote()
       update(); change()
@@ -514,6 +555,7 @@ function render() {
     meta.textContent=[message.reaction,message.edited?'Editado':'',time,'•••'].filter(Boolean).join('  ')
     meta.setAttribute('aria-label',meta.title+' '+meta.textContent)
     meta.onclick=()=>options(index)
+    trace(bubble,message)
     bubble.append(meta)
     row.append(bubble,cite)
     log.append(row)
@@ -521,9 +563,9 @@ function render() {
   drawList()
   input.value = state.draft
   showQuote()
-  const count = state.messages.filter(m => m.mine).length
+  const count = state.messages.filter(m => m.mine&&!m.private).length
   el('count').textContent = count
-  el('turns').textContent = state.messages.filter((m,i)=>!m.mine&&!m.continuation&&!m.greeting&&!m.initiative&&(i||m.at)).length
+  el('turns').textContent = state.messages.filter((m,i)=>!m.private&&!m.mine&&!m.continuation&&!m.greeting&&!m.initiative&&(i||m.at)).length
   dashboard()
   update()
   log.scrollTop = log.scrollHeight
@@ -543,7 +585,7 @@ input.onkeydown = event => {
   }
 }
 el('later').onclick = () => {
-  defer(state)
+  restartPrompt(state)
   update()
   change()
   input.focus()
@@ -551,11 +593,30 @@ el('later').onclick = () => {
 el('yes').onclick = () => el('finish').click()
 el('attach').onclick=()=>el('attachment').click()
 el('removeFile').onclick=()=>{attachment=null;update()}
-function selectFile(file){
-  if(!file || busy)return
+function validFile(file){
+  if(!file)return
   if(!file.size || file.size>5242880)return notice('Selecciona un archivo de hasta 5 MB que no esté vacío.')
   if(!el('attachment').accept.split(',').includes('.'+file.name.split('.').pop().toLowerCase()))
     return notice('Selecciona una imagen, PDF, texto o documento de oficina.')
+  return true
+}
+function fileLabel(file){
+  return file.name+(/\.(txt|csv)$/i.test(file.name)?' · La IA recibe hasta 2000 caracteres':' · Solo se comparte el nombre con la IA')
+}
+async function upload(file){
+  try{
+    const data=await new Promise((resolve,reject)=>{
+      const reader=new FileReader()
+      reader.onload=()=>resolve(reader.result.split(',')[1])
+      reader.onerror=reject
+      reader.readAsDataURL(file)
+    })
+    const result=await request('upload',{data})
+    if(result)return {id:result.id,name:file.name,shareText:/\.(txt|csv)$/i.test(file.name)}
+  }catch{notice('No se pudo leer el archivo.')}
+}
+function selectFile(file){
+  if(busy||!validFile(file))return
   attachment=file
   update()
 }
@@ -566,58 +627,56 @@ input.addEventListener('paste',e=>{
 document.querySelector('#chat form').onsubmit = async event => {
   event.preventDefault()
   rollover()
-  if(busy || state.chooseThread || selected!==state.activeDay)return
+  if(busy || state.chooseThread || selected!==state.thread)return
   let file
   if(attachment){
     busy=uploading=true;update()
-    const pending=attachment
-    try{
-      const data=await new Promise((resolve,reject)=>{
-        const reader=new FileReader()
-        reader.onload=()=>resolve(reader.result.split(',')[1])
-        reader.onerror=reject
-        reader.readAsDataURL(pending)
-      })
-      const result=await request('upload',{data})
-      if(!result || pending!==attachment)return
-      file={id:result.id,name:pending.name}
-      attachment=null
-    }catch{return notice('No se pudo leer el archivo.')}
-    finally{busy=uploading=false;update()}
+    file=await upload(attachment)
+    busy=uploading=false
+    if(!file)return update()
+    attachment=null
   }
   send(state,file)
-  if(state.invitations)delete state.invitations.active
-  sayGoodbye(state)
-  learn(state); refresh(); fillProfile(); change()
+  if(state.invitations&&!active(state).private)delete state.invitations.active
+  learn(state); refresh(); fillProfile(); commit(true)
   render()
-  if(state.pending && state.prefs?.replyMode!=='Por turnos')el('finish').click()
+  if(state.pending && state.prefs?.replyMode==='Al enviar')el('finish').click()
   else input.focus()
 }
 el('finish').onclick = async () => {
-  if(busy||attachment||!state.pending||state.draft.trim())return
+  if(busy||attachment||state.quote!=null||!state.pending||state.draft.trim())return
+  if(state.pending===1&&state.messages.at(-1)?.thread===state.thread&&sayGoodbye(state)){
+    change();render();refresh();return
+  }
   busy=true;update()
-  const original=state.messages.at(-1)
-  const response=await request('dialogue')
+  const original=state.messages.at(-1),revision=state.revision
+  const response=await request('dialogue',{confirmed:true})
   busy=false
-  if(original!==state.messages.at(-1))return render()
-  if(!response) { state.deferrals=2; update();return }
-  if(response.mood)state.messages[response.mood.index].feeling=response.mood
+  if(original!==state.messages.at(-1)||revision!==state.revision)return render()
+  if(!response) { restartPrompt(state); update();return }
+  if(response.mood)state.messages[response.mood.index].feeling={...response.mood,dependencies:response.dependencies}
   rollover()
+  const start=state.messages.length
   finish(state,response.text)
+  state.messages[start].used=response.used
+  for(const m of state.messages.slice(start))m.dependencies=response.dependencies
   change();render();refresh()
   if(!el('chat').hidden)input.focus()
-  evolution.rethink()
+  if(!active(state).private)evolution.rethink()
 }
 el('clear').onclick = () => {
   if (confirm('¿Borrar los chats de AlegrIA y El espejo, el borrador y los datos y recuerdos extraídos del chat? Se conservan los datos manuales.')) {
     Object.assign(state,initial(),{learned:1,deferrals:0,askAt:null})
     attachment=null
     el('searchChats').value=''
+    staged.clear()
+    el('mirrorFile').value=''
+    delete state.chats;delete state.mirrorTurn
     delete state.mirror; delete state.reflection; delete state.activeDay; delete state.thread; delete state.memory
     delete state.dismissedGoals
     if(state.invitations)delete state.invitations.active
-    forgetAnalyses(state,{chatOnly:true})
-    prepareDays(state);selected=null
+    forgetAnalyses(state,{})
+    prepareChats(state);selected=null
     for (const key of Object.keys(state.origins)) if(state.origins[key]>=0) {
       delete state.origins[key];delete state.profile[key]
     }
@@ -634,7 +693,8 @@ function navigate() {
     else link.removeAttribute('aria-current')
   }
   if (state) {
-    if(current.id==='espejo')drawMirror?.(true)
+    if(current.id==='perfil')drawKnowledge(state,updateNote)
+    if(current.id==='espejo')drawMirror?.()
     if(current.id==='objetivos')drawGoals?.()
     if(current.id==='decisiones')decisions?.draw()
     if (current.id === 'chat') {rollover();render()}
@@ -650,11 +710,12 @@ try {
   name = session.name
   version = session.version
   state = session.state ?? initial()
-  const migrated=!state.activeDay
-  prepareDays(state)
+  const migrated=!state.chats
+  prepareChats(state)
+  if(state.pending||location.hash==='#chat'&&state.draft)selected=state.thread
   const learned=learn(state)
   configureInitiative()
-  const tools={commit,request,notice,refresh,source}
+  const tools={commit,request,notice,refresh,source,fileButton,validFile,fileLabel,upload}
   drawGoals=goalsUI(state,tools)
   decisions=decisionsUI(state,tools)
   fillProfile=profileUI(state,session,tools)
