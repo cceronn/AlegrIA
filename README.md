@@ -1,8 +1,10 @@
-# AlegrIA · 0.2.0
+# AlegrIA · 0.2.1
 
 Consulta el [historial de versiones](CHANGELOG.md).
 
 ## Cuentas
+
+Al crear una cuenta, usa entre 8 y 128 caracteres con al menos una letra y un número. Las contraseñas anteriores siguen funcionando.
 
 Usa datos ficticios. El chat sigue dando respuestas simuladas. Crea un usuario y conserva tu contraseña, pues aún no hay recuperación. En producción, un Durable Object de Cloudflare con SQLite almacena las cuentas, sesiones y conversaciones. En desarrollo, Node usa privado/local.sqlite. Las bases son independientes. No se importa el historial anónimo de versiones anteriores.
 

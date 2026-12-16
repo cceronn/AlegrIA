@@ -35,8 +35,10 @@ export function createApi(run) {
     if (path === '/api/register' || path === '/api/login') {
       const name = String(body.name || '').trim().toLowerCase()
       const password = body.password
-      if (!/^[a-z0-9_]{3,30}$/.test(name) || typeof password !== 'string' || password.length < 15 || password.length > 128)
+      if (!/^[a-z0-9_]{3,30}$/.test(name) || typeof password !== 'string' || !password || password.length > 128)
         return error('Revisa el usuario y la longitud de la contraseña.',400)
+      if (path === '/api/register' && (password.length < 8 || !/\p{L}/u.test(password) || !/\d/.test(password)))
+        return error('Usa al menos 8 caracteres, una letra y un número.',400)
       const ip = digest(request.headers.get('cf-connecting-ip') || 'local')
       run('DELETE FROM attempts WHERE untilTime<=?',now)
       const [limit] = run('INSERT INTO attempts VALUES(?,?,1) ON CONFLICT(ip) DO UPDATE SET hits=hits+1 RETURNING hits',ip,now+600000)

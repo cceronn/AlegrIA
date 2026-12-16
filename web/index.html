@@ -11,8 +11,8 @@
     <h1 id="welcome">Iniciar sesión</h1>
     <form id="auth" method="post">
       <label>Usuario<input name="username" autocomplete="username" required pattern="[a-zA-Z0-9_]{3,30}" maxlength="30" aria-describedby="hint"></label>
-      <label>Contraseña<input name="password" type="password" autocomplete="current-password" minlength="15" maxlength="128" required></label>
-      <p id="hint">Usa de 3 a 30 letras sin tildes, números o guion bajo para el usuario y de 15 a 128 caracteres para la contraseña.</p>
+      <label>Contraseña<input name="password" type="password" autocomplete="current-password" maxlength="128" aria-describedby="hint" required></label>
+      <p id="hint" hidden>Usuario de 3 a 30 caracteres (letras sin tildes, números o guion bajo). Contraseña de 8 a 128 caracteres con al menos una letra y un número.</p>
       <div id="notice" role="alert"></div>
       <button class="primary" id="enter" disabled>Entrar</button>
       <button type="button" id="switch">Crear cuenta</button>

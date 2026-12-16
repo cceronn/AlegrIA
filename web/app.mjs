@@ -21,6 +21,12 @@ el('switch').onclick = () => {
   el('enter').textContent = registering ? 'Crear mi cuenta' : 'Entrar'
   el('switch').textContent = registering ? 'Ya tengo cuenta' : 'Crear cuenta'
   auth.elements.password.autocomplete = registering ? 'new-password' : 'current-password'
+  el('hint').hidden = !registering
+  const field = auth.elements.password
+  field.minLength = registering ? 8 : 1
+  if (registering) field.pattern = '(?=.*\\p{L})(?=.*[0-9]).*'
+  else field.removeAttribute('pattern')
+  field.title = registering ? 'Usa al menos 8 caracteres, una letra y un número.' : ''
   el('notice').textContent = registering ? 'Guarda tu contraseña. Aún no hay recuperación por correo.' : ''
 }
 auth.onsubmit = async event => {

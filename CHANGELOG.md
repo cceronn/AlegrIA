@@ -1,5 +1,11 @@
 # Historial de AlegrIA
 
+## v0.2.1 · 2026-12-16
+
+El registro admite contraseñas desde 8 caracteres con al menos una letra y un número. El inicio de sesión conserva la compatibilidad con las cuentas anteriores.
+
+Commit sugerido — AlegrIA v0.2.1 - Simplifica los requisitos de contraseña al crear una cuenta
+
 ## v0.2.0 · 2026-12-16
 
 Registro, acceso por usuario y contraseña, cierre de sesión e historial por cuenta en SQLite. La interfaz de AlegrIA reemplaza el acceso externo cuando se desactiva la regla de Cloudflare Access.

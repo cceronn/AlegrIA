@@ -13,6 +13,17 @@ test('Registro, aislamiento, conflicto, cierre y expiración de sesiones',async 
   const cookie = r=>r.headers.get('set-cookie').split(';')[0]
   const a = {name:'ana',password:'solo para probar 123'}
   const b = {...a,name:'luis'}
+  for (const password of ['abc1234','soloLetras','12345678']) {
+    assert.equal((await call('register',{name:'prueba',password})).status,400)
+  }
+  const simple = {name:'prueba',password:'mañana12'}
+  assert.equal((await call('register',simple)).status,200)
+  assert.equal((await call('login',simple)).status,200)
+  const legacy = 'clave anterior sin cifras'
+  const {pbkdf2Sync} = await import('node:crypto')
+  db.prepare('UPDATE users SET verifier=? WHERE name=?').run(
+    pbkdf2Sync(legacy,db.prepare('SELECT salt FROM users WHERE name=?').get(simple.name).salt,600000,32,'sha256').toString('hex'),simple.name)
+  assert.equal((await call('login',{name:simple.name,password:legacy})).status,200)
   assert.equal((await call('session')).status,401)
   assert.equal((await call('register',a,'','https://otro.example')).status,403)
   const first = await call('register',a)
