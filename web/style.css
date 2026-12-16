@@ -1,0 +1,40 @@
+* {box-sizing:border-box}
+body {margin:auto;max-width:1120px;padding:0 5%;background:#f3f8fc;color:#102b46;font:16px/1.5 "Segoe UI",sans-serif}
+header,strong,.row,.stats {display:flex;align-items:center;justify-content:space-between;gap:12px}
+header {padding:26px 0;border-bottom:1px solid #d6e5ef}
+strong {font-size:24px;letter-spacing:-1px}
+i {width:32px;height:32px;border-radius:50% 50% 50% 12%;background:linear-gradient(140deg,#77ccf4 30%,#2262a3);transform:rotate(-25deg)}
+header span {background:#d9effb;padding:5px 14px;border-radius:20px}
+main {display:grid;grid-template-columns:1fr 2fr;gap:6%;margin:36px 0 18px}
+aside {padding-top:24px}
+small {text-transform:uppercase;letter-spacing:1px;color:#35627f}
+h1 {font-size:clamp(30px,3vw,44px);letter-spacing:-1.6px;margin:12px 0}
+p,footer,#status {color:#496580}
+.stats {border-block:1px solid #d6e5ef;padding:18px 0;margin-top:32px}
+b {display:block;font-size:28px}
+.stats,footer,#status,header span,aside p:last-of-type {font-size:14px}
+section {min-width:0;background:white;border-radius:24px;box-shadow:0 10px 36px #102b460c;display:flex;flex-direction:column;height:clamp(460px,68vh,800px)}
+h2,form {padding:18px 24px;margin:0;font-size:18px}
+h2 {border-bottom:1px solid #dfebf3}
+#history {flex:1;overflow:auto;padding:20px}
+article {background:#eff5f9;width:fit-content;max-width:85%;border-radius:16px 16px 16px 3px;padding:12px 16px;margin-bottom:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.mine {margin-left:auto;background:#d9f1ff;border-radius:16px 16px 3px}
+button {cursor:pointer;color:#16577e;font:600 14px "Segoe UI",sans-serif;border:none;background:none;padding:6px 0}
+article button {display:block;font-size:13px}
+.reference,#quote {max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+button:hover {text-decoration:underline}
+form {border-top:1px solid #dfebf3}
+textarea {resize:vertical;flex:1;min-width:0;font:16px "Segoe UI",sans-serif;border:1px solid #bdd3e2;border-radius:12px;padding:12px;color:inherit}
+.row+.row {margin-top:12px}
+#send,#finish {background:#102b46;color:white;border-radius:12px;padding:12px 16px}
+#finish {background:#77ccf4;color:#102b46}
+button:disabled {opacity:.55;cursor:default;text-decoration:none}
+footer {text-align:center;padding-bottom:20px}
+@media(max-width:760px){
+  main {display:flex;flex-direction:column;margin:14px 0}
+  header,h2,form,#history {padding:12px}
+  aside {padding:0;display:flex;align-items:center;justify-content:space-between}
+  aside p,small,.stats {display:none}
+  h1 {font-size:22px}
+  section {height:72dvh}
+}

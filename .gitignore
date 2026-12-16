@@ -1,0 +1,7 @@
+PROYECTO_AlegrIA.md
+.env*
+node_modules/
+privado/
+*.log
+.vscode/*
+!.vscode/launch.json
