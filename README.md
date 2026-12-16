@@ -1,4 +1,4 @@
-# AlegrIA · 0.9.0
+# AlegrIA · 0.10.0
 
 Consulta el [historial de versiones](CHANGELOG.md).
 
@@ -21,6 +21,16 @@ Abre «Contexto para la próxima consulta» para revisar qué se enviará. «Ana
 El análisis compara ventajas, desventajas, riesgos, consecuencias futuras, impacto económico y emocional, experiencias similares y compatibilidad con objetivos. Es orientativo. Revisa supuestos y datos antes de decidir. Si cambias o eliminas una fuente, se descartan los análisis afectados. El historial del chat y los registros manuales de decisiones son independientes. Si copias un mensaje a una decisión, ese texto se conserva al borrar el chat.
 
 Elige una fecha de revisión, inicialmente dentro de siete días. En Inicio y Decisiones se preguntará qué elegiste y, tras registrar la elección, cómo te fue en la siguiente fecha. Puedes aplazar la revisión o registrar el resultado y cerrar el seguimiento. Los avisos aparecen dentro de la aplicación.
+
+## Iniciativa de AlegrIA
+
+Actívala en Perfil → Iniciativa de AlegrIA. Puedes elegir saludos, cierre del día, eventos, compromisos y cambios de rutina. El horario inicial va de las 07:00 a las 22:00 del dispositivo, con cierre desde las 20:00 y hasta tres invitaciones al día. Puedes ajustar el límite entre una y cinco. Cada tema aparece como máximo una vez al día y se dejan 90 minutos entre invitaciones.
+
+Las invitaciones aparecen en Inicio y Chat con la app visible. «Responder» lleva la pregunta al chat de hoy, «Ahora no» descarta esa invitación y «Silenciar hoy» las pausa hasta medianoche. No se muestran durante un turno abierto, con un borrador, una cita o un adjunto pendiente, ni durante los 30 minutos posteriores a un mensaje. No hay notificaciones externas.
+
+La detección usa reglas locales sobre mensajes propios no excluidos y plazos de metas abiertas. Prueba «Mañana tengo una entrevista», «El viernes tengo una reunión» o «Prometí llamar a Ana hoy». También reconoce fechas AAAA-MM-DD. Puede omitir eventos o interpretar mal una fecha. Para detectar una pausa se buscan dos días completos sin registros de un hábito o de conversación tras al menos cuatro días con actividad en los siete anteriores.
+
+Una despedida clara como «Hasta mañana» cierra el turno con una respuesta breve y pausa las invitaciones hasta el siguiente inicio de horario, durante al menos seis horas. Puedes escribir cuando quieras. Esta función no requiere llamadas adicionales a Workers AI.
 
 ## Chats diarios
 

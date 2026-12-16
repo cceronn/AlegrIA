@@ -1,5 +1,11 @@
 # Historial de AlegrIA
 
+## v0.10.0 · 2026-12-16
+
+Iniciativa opcional en Inicio y Chat con horarios, temas y frecuencia configurables. Incluye saludos personalizados, preguntas sobre eventos y rutinas, recordatorios de compromisos, cierre del día y pausa tras despedirse.
+
+Commit sugerido — AlegrIA v0.10.0 - Añade iniciativa personalizada y respeta las despedidas
+
 ## v0.9.0 · 2026-12-16
 
 Asistente de decisiones con comparación de dos a cuatro opciones, preguntas guía y análisis bajo demanda con Workers AI. Incluye vista previa de antecedentes y metas, acceso desde el chat y seguimiento de la elección y su resultado en Inicio y Decisiones.

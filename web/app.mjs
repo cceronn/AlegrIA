@@ -1,4 +1,5 @@
 import {learn,profileUI} from './personal.mjs'
+import {defaults,invitation,respond,sayGoodbye} from './initiative.mjs'
 import {goalsUI} from './goals.mjs'
 import {decisionsUI,forgetAnalyses} from './decisions.mjs'
 let decisions
@@ -158,7 +159,7 @@ document.addEventListener('visibilitychange',async()=>{
     const current = await api('session')
     if (current.name !== name || (!dirty && !saving && current.version !== version)) return location.reload()
     el('private').hidden = false
-    rollover(); schedulePrompt(); dashboard()
+    rollover(); schedulePrompt(); dashboard();checkInvitation()
   } catch { location.reload() }
 })
 let selected=null, busy=false, uploading=false, attachment=null
@@ -231,7 +232,67 @@ function rollover(){
   if(follow) selected=state.activeDay
   change();render();refresh();evolution.rethink()
 }
-setInterval(()=>{if(!document.hidden)rollover()},30000)
+const invitationBox=document.querySelector('.invitation')
+const initiativeForm=el('initiativeForm')
+function configureInitiative(){
+  const prefs={...defaults,...state.initiative}
+  for(const key of Object.keys(defaults)){
+    const field=initiativeForm.elements[key]
+    if(field.type==='checkbox')field.checked=prefs[key]
+    else field.value=prefs[key]
+  }
+  initiativeForm.onsubmit=e=>{
+    e.preventDefault()
+    const p={}
+    for(const key of Object.keys(defaults)){
+      const field=initiativeForm.elements[key]
+      p[key]=field.type==='checkbox'?field.checked:field.value
+    }
+    p.limit=Number(p.limit)
+    if(p.start>=p.end)return notice('La hora de inicio debe ser anterior a la de cierre.')
+    if(p.evening&&(p.night<p.start||p.night>=p.end))return notice('Elige una hora de cierre del día dentro del horario permitido.')
+    if(p.morning&&p.start>='12:00')return notice('Para recibir buenos días elige un inicio antes del mediodía.')
+    if(p.evening&&p.night<'12:00')return notice('Elige el cierre del día a partir del mediodía.')
+    if(p.enabled&&![p.morning,p.evening,p.events,p.commitments,p.routine].some(Boolean))
+      return notice('Selecciona al menos un tema para iniciar conversaciones.')
+    if(!p.enabled&&state.invitations)delete state.invitations.active
+    state.initiative=p
+    commit()
+  }
+}
+function checkInvitation(){
+  const available=state&&!document.hidden&&!el('private').hidden&&!busy&&!attachment&&
+    (!el('inicio').hidden||(!el('chat').hidden&&(!selected||selected===state.activeDay)))&&
+    !document.querySelector('dialog[open]')
+  const before=state?.invitations?.at
+  const item=available?invitation(state):null
+  invitationBox.hidden=!item
+  if(!item){el('invitationText').textContent='';return}
+  if(state.invitations.at!==before)change()
+  if(el('invitationText').textContent!==item.text)el('invitationText').textContent=item.text
+  el('acceptInvite').onclick=()=>{
+    rollover()
+    if(busy||attachment||invitation(state)?.text!==item.text)return checkInvitation()
+    respond(state,item)
+    change()
+    selected=state.activeDay
+    location.hash='chat'
+    navigate()
+    input.focus()
+  }
+  el('skipInvite').onclick=()=>{
+    delete state.invitations.active
+    change();checkInvitation()
+  }
+  el('pauseInvites').onclick=()=>{
+    const tomorrow=new Date()
+    tomorrow.setHours(24,0,0,0)
+    state.quietUntil=+tomorrow
+    delete state.invitations.active
+    change();checkInvitation()
+  }
+}
+setInterval(()=>{if(!document.hidden){rollover();checkInvitation()}},30000)
 el('talk').onclick=()=>openDay(state.activeDay)
 el('back').onclick=()=>openDay(null)
 el('resume').onclick=()=>{resumeFrom(state.messages.length-1);render();input.focus()}
@@ -314,6 +375,7 @@ function dashboard() {
   }
 }
 function update() {
+  checkInvitation()
   input.disabled=busy || state.chooseThread
   el('attach').disabled=input.disabled
   el('removeFile').disabled=busy
@@ -458,7 +520,7 @@ function render() {
   showQuote()
   const count = state.messages.filter(m => m.mine).length
   el('count').textContent = count
-  el('turns').textContent = state.messages.filter((m,i)=>!m.mine&&!m.continuation&&!m.greeting&&(i||m.at)).length
+  el('turns').textContent = state.messages.filter((m,i)=>!m.mine&&!m.continuation&&!m.greeting&&!m.initiative&&(i||m.at)).length
   dashboard()
   update()
   log.scrollTop = log.scrollHeight
@@ -520,7 +582,10 @@ document.querySelector('#chat form').onsubmit = async event => {
     }catch{return notice('No se pudo leer el archivo.')}
     finally{busy=uploading=false;update()}
   }
-  send(state,file); learn(state); refresh(); fillProfile(); change()
+  send(state,file)
+  if(state.invitations)delete state.invitations.active
+  sayGoodbye(state)
+  learn(state); refresh(); fillProfile(); change()
   render()
   input.focus()
 }
@@ -545,6 +610,7 @@ el('clear').onclick = () => {
     el('searchChats').value=''
     delete state.reflection; delete state.activeDay; delete state.thread; delete state.memory
     delete state.dismissedGoals
+    if(state.invitations)delete state.invitations.active
     forgetAnalyses(state,{chatOnly:true})
     prepareDays(state);selected=null
     for (const key of Object.keys(state.origins)) if(state.origins[key]>=0) {
@@ -567,6 +633,7 @@ function navigate() {
     if(current.id==='decisiones')decisions?.draw()
     if (current.id === 'chat') {rollover();render()}
     else { schedulePrompt(); dashboard() }
+    checkInvitation()
   }
   window.scrollTo(0, 0)
 }
@@ -580,6 +647,7 @@ try {
   const migrated=!state.activeDay
   prepareDays(state)
   const learned=learn(state)
+  configureInitiative()
   const tools={commit,request,notice,refresh,source}
   drawGoals=goalsUI(state,tools)
   decisions=decisionsUI(state,tools)

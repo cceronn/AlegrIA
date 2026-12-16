@@ -137,3 +137,18 @@
 @media(max-width:600px){.decisionGrid {grid-template-columns:1fr}}
 @media(min-width:931px) and (max-width:1100px){nav a {padding:12px 8px;gap:3px}}
 @media(max-width:420px){nav a {font-size:clamp(8px,2.55vw,10px);padding:8px 0}}
+#initiativeForm label:has(input[type=checkbox]) {display:flex;flex-direction:row;align-items:center;gap:10px;cursor:pointer}
+#initiativeForm input[type=checkbox] {width:19px;height:19px;flex:none;accent-color:#126fb3}
+#initiativeForm small {line-height:1.55}
+.invitation {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 18px;background:#e4f5ff;padding:15px 20px}
+.invitation>div:first-child {flex:1 1 280px}
+.invitation strong {font-size:13px;color:#126fb3}
+.invitation p {margin:2px 0;color:#102b46}
+.invitation .actions {gap:5px}
+.invitation button {margin:0;background:white;font-size:13px}
+#acceptInvite {background:#126fb3;color:white}
+@media(max-width:930px){
+  .invitation {padding:10px 14px;border-radius:20px;margin-bottom:10px}
+  .invitation .actions button {padding:7px 9px;font-size:12px}
+  main:has(.invitation:not([hidden])) #chat {height:calc(100dvh - 315px - env(safe-area-inset-bottom))}
+}
