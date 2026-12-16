@@ -184,3 +184,26 @@ test('El turno completo llega una sola vez con citas y texto de archivos propios
   assert.equal(rows[0].extracto,'Datos de ejemplo')
   assert.equal(rows[1].replyTo,'Mensaje inicial')
 })
+
+test('La API incorpora la aclaración del turno y limita su clasificación al chat público',async t=>{
+  const calls=[]
+  const register=account(t,{run:async(_,payload)=>{
+    calls.push(JSON.parse(payload.messages[1].content))
+    return {response:{reply:'Gracias por explicarlo.',resolucion:'Cambio de opinión',level:0,index:0,mood:''}}
+  }})
+  const call=await register('nora')
+  const s=chat()
+  append(s,'Cambié de opinión sobre la beca')
+  await call('save',{state:s})
+  const answer=await (await call('dialogue',{confirmed:true})).json()
+  assert.equal(answer.resolution,'Cambio de opinión')
+  assert.match(calls[0].aclaraciones[0].explicacion,/beca/)
+  finish(s,answer.text)
+  newChat(s,true)
+  append(s,'Una consulta privada')
+  await call('save',{state:s})
+  const other=await (await call('dialogue',{confirmed:true})).json()
+  assert.equal(other.resolution,undefined)
+  assert.deepEqual(calls[1].aclaraciones,[])
+  assert.doesNotMatch(JSON.stringify(calls[1]),/beca/)
+})

@@ -58,7 +58,7 @@ export function insights(messages, now = new Date()) {
   const traits = new Map()
   let important
   messages.forEach((m,index)=>{
-    if (!m.mine || m.excluded) return
+    if (!m.mine || m.private || m.excluded) return
     const day = m.at && days.find(d=>d.key === dayKey(m.at))
     if (day) day.count++
     for (const line of m.text.split(/(?<=[.!?])\s+|\n/u)) {
@@ -146,6 +146,7 @@ export function revise(s,index,text){
     s.quote=adjust(s.quote)
     for(const c of s.chats||[])if(c.quote!=null)c.quote=adjust(c.quote)
     for(const item of s.messages){
+      if(item.ids)item.ids=item.ids.map(adjust).filter(i=>i!=null)
       if(item.quote!=null)item.quote=adjust(item.quote)
       if(item.feeling)item.feeling.index=adjust(item.feeling.index)
     }
@@ -156,6 +157,9 @@ export function revise(s,index,text){
     s.messages[index]={...m,text:text.trim(),edited:true}
     delete s.messages[index].feeling
     delete s.messages[index].notes
+    delete s.messages[index].resolution
+    delete s.messages[index].follow
+    delete s.messages[index].moodOverride
   }
   if(s.mirror){
     let affected=false

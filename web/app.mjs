@@ -1,4 +1,6 @@
-import {drawKnowledge,trace,sentences,invalidate} from './knowledge.mjs'
+import {action} from './personal.mjs'
+import {moodSources,emotion,events,adjustEvent,resolutions} from './follow.mjs'
+import {corrected,drawKnowledge,trace,sentences,invalidate} from './knowledge.mjs'
 import {prepareChats,active,switchChat,newChat,threadTitle,fold} from './chat.mjs'
 import {learn,profileUI} from './personal.mjs'
 import {defaults,invitation,respond,sayGoodbye} from './initiative.mjs'
@@ -29,7 +31,7 @@ async function request(path,body={}) {
   catch(e) { notice(e.message) }
 }
 function refresh() {
-  drawKnowledge(state,updateNote)
+  drawMemory()
   decisions?.draw()
   drawGoals?.()
   document.querySelectorAll('.username').forEach(node=>node.textContent=state.profile.nick||state.profile.full||name)
@@ -199,6 +201,8 @@ el('newChat').onclick=()=>create(false)
 el('newPrivate').onclick=()=>create(true)
 function updateNote(item,m,note){
   if(busy)return notice('Espera a que termine el envío.')
+  delete m.resolution
+  delete m.follow
   if(note){
     m.notes??={}
     m.notes[item.pos]=note
@@ -251,7 +255,7 @@ function drawThreads(){
   const query=el('searchChats').value.trim()
   for(const c of state.chats){
     const indexes=groups.get(c.id)
-    const heading=(c.private?'🔒 Privado · ':'')+threadTitle(state.messages,indexes,dateTitle(c.day))
+    const heading=(c.diary?'Diario · ':c.private?'🔒 Privado · ':'')+threadTitle(state.messages,indexes,dateTitle(c.day))
     if(c.id===state.thread)el('chatDay').textContent=heading
     const summary=chatSummary(state.messages,indexes,query)
     if(!summary&&!fold(heading).includes(fold(query)))continue
@@ -260,7 +264,7 @@ function drawThreads(){
     const title=document.createElement('b')
     const preview=document.createElement('span')
     const icon=document.createElement('i')
-    icon.textContent=(c.id===state.thread?state:c).pending?'…':c.day.slice(-2)
+    icon.textContent=c.mirror?'🪞':c.diary?'📔':(c.id===state.thread?state:c).pending?'…':c.day.slice(-2)
     title.textContent=heading
     preview.textContent=last?.text||'Abrir conversación'
     item.append(icon,title,preview)
@@ -273,8 +277,8 @@ function drawThreads(){
 function drawList(){
   drawThreads()
   el('conversation').hidden=!selected
-  el('carry').hidden=!state.chooseThread
-  document.querySelector('#chat form').hidden=!!state.chooseThread
+  el('carry').hidden=active(state).mirror||!state.chooseThread
+  document.querySelector('#chat form').hidden=active(state).mirror||!!state.chooseThread
   if(!el('history').childElementCount)el('history').textContent=active(state).private?
     'Chat privado. Se guarda en tu cuenta y queda fuera de la memoria y los análisis.':'¿Cómo te sientes hoy?'
 }
@@ -312,7 +316,7 @@ function configureInitiative(){
   }
 }
 function checkInvitation(){
-  const available=state&&!active(state).private&&!state.chats.some(c=>c.pending)&&!state.mirrorTurn?.pending&&!document.hidden&&!el('private').hidden&&!busy&&!attachment&&
+  const available=state&&!active(state).private&&!state.chats.some(c=>c.pending)&&!state.mirrorTurn?.pending&&!document.hidden&&!el('private').hidden&&!busy&&!attachment&&!el('mirrorFile').files.length&&
     (!el('inicio').hidden||(!el('chat').hidden&&(!selected||selected===state.thread)))&&
     !document.querySelector('dialog[open]')
   const before=state?.invitations?.at
@@ -344,7 +348,7 @@ function checkInvitation(){
   }
 }
 setInterval(()=>{if(!document.hidden){rollover();checkInvitation()}},30000)
-el('talk').onclick=()=>openChat(state.thread)
+el('talk').onclick=()=>active(state).mirror?create(false):openChat(state.thread)
 el('back').onclick=()=>openChat(null)
 el('resume').onclick=()=>{state.chooseThread=false;change();render();input.focus()}
 el('fresh').onclick=()=>create(false)
@@ -386,15 +390,14 @@ function highlight(index) {
 function dashboard() {
   const {days,traits,important} = insights(state.messages)
   el('date').textContent = new Date().toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'})
-  const today = days.at(-1).mood
-  const previous = days.slice(0,-1).findLast(day=>day.mood)
-  el('feeling').replaceChildren(today ? source(today.label,today.index) : '¿Cómo estás?')
-  el('summary').textContent = today ? 'Según lo que me contaste hoy.' : 'Hablemos de cómo va tu día.'
-  if (previous && !today) {
-    const when = previous.date.toLocaleDateString('es-CO',{weekday:'long'})
-    el('summary').replaceChildren('El '+when+' dijiste que te sentías ',source(previous.mood.label,previous.mood.index),'.')
-    el('summary').append(' ¿Cómo te sientes hoy?')
-  }
+  const entries=moodSources(state)
+  const last=entries.at(-1)
+  const today=last&&dayKey(last.at)===days.at(-1).key
+  el('feeling').replaceChildren(today?messageLink(emotion(last),last):'¿Cómo estás?')
+  const origin=last?.decision?'Decisiones':last?.diary?'Diario':last?.fromMirror||state.mirror?.includes(last)?'El Espejo':'Chat'
+  el('summary').replaceChildren(today?(last.moodOverride?'Tu corrección':origin)+' · «'+corrected(last).slice(0,120)+'»':'Hablemos de cómo va tu día.')
+  if(!today&&last)el('summary').append(' Último registro · ',messageLink(dayKey(last.at)+' · '+emotion(last),last))
+  drawFollow()
   el('talk').textContent = state.pending ? 'Continuar mi turno →' : 'Hablar con AlegrIA →'
   el('traits').replaceChildren(...(traits.length ? traits.map(([label,index])=>source(label,index)) :
     ['Puedes empezar con «Soy una persona creativa».']))
@@ -551,13 +554,18 @@ function render() {
     const meta=document.createElement('button')
     meta.className='messageMeta'
     meta.title='Reaccionar o gestionar mensaje'
-    const time=message.at?new Date(message.at).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'}):''
+    const time=message.fromMirror?new Date(message.at).toLocaleString('es-CO'):message.at?new Date(message.at).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'}):''
     meta.textContent=[message.reaction,message.edited?'Editado':'',time,'•••'].filter(Boolean).join('  ')
     meta.setAttribute('aria-label',meta.title+' '+meta.textContent)
     meta.onclick=()=>options(index)
     trace(bubble,message)
     bubble.append(meta)
-    row.append(bubble,cite)
+    for(const i of message.ids||[]){
+      const original=state.messages[i]
+      if(original?.mine&&!original.excluded)bubble.append(source('«'+original.text.slice(0,400)+'» · '+original.day,i))
+    }
+    row.append(bubble)
+    if(!message.fromMirror)row.append(cite)
     log.append(row)
   })
   drawList()
@@ -627,7 +635,7 @@ input.addEventListener('paste',e=>{
 document.querySelector('#chat form').onsubmit = async event => {
   event.preventDefault()
   rollover()
-  if(busy || state.chooseThread || selected!==state.thread)return
+  if(active(state).mirror||busy || state.chooseThread || selected!==state.thread)return
   let file
   if(attachment){
     busy=uploading=true;update()
@@ -654,6 +662,8 @@ el('finish').onclick = async () => {
   busy=false
   if(original!==state.messages.at(-1)||revision!==state.revision)return render()
   if(!response) { restartPrompt(state); update();return }
+  const lastTurn=state.messages.findLast(m=>m.open&&m.thread===state.thread)
+  if(lastTurn&&response.resolution){lastTurn.resolution=response.resolution;delete state.reflection}
   if(response.mood)state.messages[response.mood.index].feeling={...response.mood,dependencies:response.dependencies}
   rollover()
   const start=state.messages.length
@@ -693,7 +703,7 @@ function navigate() {
     else link.removeAttribute('aria-current')
   }
   if (state) {
-    if(current.id==='perfil')drawKnowledge(state,updateNote)
+    if(current.id==='perfil')drawMemory()
     if(current.id==='espejo')drawMirror?.()
     if(current.id==='objetivos')drawGoals?.()
     if(current.id==='decisiones')decisions?.draw()
@@ -715,7 +725,7 @@ try {
   if(state.pending||location.hash==='#chat'&&state.draft)selected=state.thread
   const learned=learn(state)
   configureInitiative()
-  const tools={commit,request,notice,refresh,source,fileButton,validFile,fileLabel,upload}
+  const tools={canArchive:()=>!busy,commit,request,notice,refresh,source,fileButton,validFile,fileLabel,upload}
   drawGoals=goalsUI(state,tools)
   decisions=decisionsUI(state,tools)
   fillProfile=profileUI(state,session,tools)
@@ -732,4 +742,88 @@ try {
 } catch(e) {
   if (e.message !== 'Inicia sesión de nuevo.') el('notice').textContent = e.message
   el('enter').disabled = false
+}
+function diary(text,moodOverride){
+  if(!text||busy)return
+  let c=state.chats.find(c=>c.diary)
+  if(!c){
+    c={id:crypto.randomUUID(),day:dayKey(Date.now()),diary:true}
+    state.chats.unshift(c)
+  }
+  state.messages.push({text,mine:true,at:Date.now(),day:dayKey(Date.now()),thread:c.id,diary:true,moodOverride})
+  state.revision=(state.revision||0)+1
+  refresh()
+  render()
+  commit()
+}
+el('journal').onclick=()=>diary(prompt('Entrada de hoy · Se guardará en Chat y en la memoria compartida')?.trim().slice(0,4000))
+el('fixMood').onclick=()=>{
+  const label=prompt('¿Cómo te sientes ahora? Se guardará en el diario.')?.trim().slice(0,40)
+  if(label)diary('Me siento '+label,label)
+}
+function messageLink(label,m){
+  if(m.decision)return action(label,()=>{
+    location.hash='decisiones'
+    requestAnimationFrame(()=>[...el('decisionList').children].find(c=>c.dataset.decision===m.decision)?.scrollIntoView({block:'center'}))
+  })
+  const i=state.messages.indexOf(m)
+  if(i>=0)return source(label,i)
+  return action(label,()=>{
+    location.hash='espejo'
+    requestAnimationFrame(()=>{
+      const row=el('mirrorResults').children[state.mirror.indexOf(m)]
+      row?.scrollIntoView({block:'center'})
+      row?.animate([{outline:'3px solid #2196d9'},{outline:'3px solid transparent'}],1600)
+    })
+  })
+}
+function drawFollow(){
+  const box=el('follow')
+  box.replaceChildren()
+  const rows=events(state).reverse().filter(r=>r.status!=='Silenciado')
+  const pending=rows.filter(r=>!['Cancelado','Resuelto'].includes(r.status))
+  el('pendingTitle').textContent='Asuntos pendientes · '+pending.length
+  if(!pending.length)box.append('Sin asuntos pendientes.')
+  for(const r of rows){
+    const p=document.createElement('p')
+    function changeEvent(changes){
+      adjustEvent(r,changes)
+      if(changes.status==='Silenciado'){
+        delete state.reflection
+        state.revision=(state.revision||0)+1
+      }
+      if(state.invitations)delete state.invitations.active
+      refresh()
+      checkInvitation()
+      commit()
+    }
+    function edit(postpone){
+      const title=postpone?r.title:prompt('Asunto',r.title)?.trim().slice(0,180)
+      if(!title)return
+      const due=prompt(postpone?'Volver a preguntar el día AAAA-MM-DD':'Fecha AAAA-MM-DD',r.due)
+      if(due===null)return
+      if(!/^\d{4}-\d\d-\d\d$/.test(due)||dayKey(due+'T12:00:00')!==due||postpone&&due<=dayKey(Date.now()))return notice('Revisa la fecha. Para posponer elige un día futuro.')
+      const importance=postpone?r.importance:prompt('¿Qué importancia tiene para ti?',r.importance)?.trim().slice(0,220)
+      if(importance==null)return
+      changeEvent({title,due,importance,status:postpone?'Aplazado':null,asked:null})
+    }
+    p.append(messageLink(r.title,r.m),' · '+r.status+' · '+(r.due||'Sin fecha'),document.createElement('br'),
+      'Importancia · '+r.importance,document.createElement('br'),action('Corregir',()=>edit(false)))
+    if(pending.includes(r))p.append(action('Posponer',()=>edit(true)),action('Cerrar',()=>changeEvent({status:'Resuelto'})),
+      action('Cancelar evento',()=>changeEvent({status:'Cancelado'})))
+    p.append(action('No volver a hablar',()=>changeEvent({status:'Silenciado'})))
+    box.append(p)
+  }
+}
+
+function drawMemory(){
+  drawKnowledge(state,updateNote)
+  const box=el('knowledge')
+  for(const row of resolutions(state).reverse()){
+    if(row.m.open)continue
+    const p=document.createElement('p')
+    p.append(row.type,' · ',messageLink(corrected(row.m),row.m))
+    for(const ref of row.refs)if(ref!==row.m)p.append(' ',messageLink('Fuente · '+ref.text.slice(0,50),ref))
+    box.append(p)
+  }
 }

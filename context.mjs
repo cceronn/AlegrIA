@@ -1,5 +1,6 @@
+import {emotion,events,moodSources,resolutions} from './web/follow.mjs'
 import {knowledge,corrected} from './web/knowledge.mjs'
-import {dayKey,fold,mood} from './web/chat.mjs'
+import {dayKey,fold} from './web/chat.mjs'
 import {history,evaluate} from './web/goals.mjs'
 import {recall} from './memory.mjs'
 
@@ -11,10 +12,12 @@ export function scope(s,path,reply){
     const hidden=m.private||privateIds.has(m.thread)
     if(hidden||local)m.excluded=!(local&&m.thread===s.thread)
     if(m.open&&(path!=='/api/dialogue'||m.thread!==s.thread))m.excluded=true
+    if(Object.values(m.follow||{}).some(r=>r.status==='Silenciado'))m.excluded=true
     m.text=corrected(m)
   }
   for(const m of s.mirror||[]){
     if(m.open&&!reply)m.excluded=true
+    if(Object.values(m.follow||{}).some(r=>r.status==='Silenciado'))m.excluded=true
     m.text=corrected(m)
   }
   if(local){
@@ -63,10 +66,11 @@ export function selectContext(s,query){
   const memoria=best(knowledge(s).map(({category,type,certainty,text,origin,index,at})=>({
     category,type,certainty,text:text.slice(0,300),origin,index,at
   })),6,/recuerd|sabes de mi|personalidad|perfil/.test(q))
-  const eventos=best(s.messages.filter(m=>m.mine&&!m.excluded&&/^(mañana |hoy |el |prometí |tengo |debo |me falta |necesito |quedé )/i.test(m.text))
-    .map(m=>({fecha:m.day,relato:m.text.slice(0,220)})),4,/agenda|pendiente|compromiso|evento|cita|recordatorio/.test(q))
+  const eventos=best([...events(s).map(r=>({fecha:r.due,relato:r.title,estado:r.status,importancia:r.importance})),
+    ...s.messages.filter(m=>m.mine&&!m.excluded&&/^(prometí |tengo que |debo |me falta |necesito |quedé )/i.test(m.text))
+      .map(m=>({fecha:m.day,relato:m.text.slice(0,220)}))],4,/agenda|pendiente|compromiso|evento|cita|recordatorio/.test(q))
   const animo=/animo|emocion|siento|sentia|evolucion|estado de|sentido/.test(q)?
-    s.messages.filter(m=>m.mine&&!m.excluded).map(m=>({fecha:m.day,estado:m.feeling?.label||m.text.match(mood)?.[1]}))
+    moodSources(s).map(m=>({fecha:m.day,estado:emotion(m)}))
       .filter(row=>row.estado).slice(-7):[]
   return {perfil,objetivos,decisiones,memoria,animo,eventos}
 }
@@ -78,6 +82,12 @@ export function contextualAI(ai,s,query,used,dependencies){
     const [system,user]=payload.messages
     const data=JSON.parse(user.content)
     data.contexto=selectContext(s,query)
+    const terms=words(query)
+    const corrections=resolutions(s).filter(r=>r.m.open||data.mensajes||/contradic|espejo|aclaraci/i.test(query)||
+      r.refs.some(m=>[...words(m.text)].some(w=>terms.has(w)))).slice(-8)
+    data.aclaraciones=corrections.map(r=>({tipo:r.type,fecha:r.m.day,explicacion:r.m.text.slice(0,600),
+      fuentes:r.refs.slice(1,5).map(m=>({autor:m.mine?'persona':'AlegrIA',texto:m.text.slice(0,160),fecha:m.day}))}))
+    system.content+=' Trata las aclaraciones como prioritarias. Distingue contradicción real, cambio de opinión o circunstancias, error tuyo, información incompleta, aclaración y problema superado. Una refutación no es una excusa. No insistas en temas cerrados o aclarados. Solo reconsidera con evidencia posterior concreta y pertinente y explica qué cambió y por qué importa. Respeta las fechas reales. Nunca atribuyas a la persona palabras citadas, emociones ajenas o tu propio tono.'
     data.nombre??=s.profile?.nick||s.profile?.full?.split(' ')[0]
     const visible=data.conversacion||[{role:'persona',text:query}]
     const {honesty,humor,trust,colombia,emoji,length}=s.prefs||{}
@@ -115,6 +125,10 @@ export function contextualAI(ai,s,query,used,dependencies){
       if(!m||m.excluded)return
       sources.add(m.at||0)
       for(const at of m.dependencies||[])sources.add(at)
+    }
+    for(const [i,row] of corrections.entries()){
+      used.push(row.type+' · '+safe.aclaraciones[i].explicacion.slice(0,130))
+      row.refs.forEach(include)
     }
     for(const row of safe.conversacion||[]){
       include(s.messages[row.i])

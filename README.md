@@ -1,4 +1,20 @@
-# AlegrIA · 0.14.0
+# AlegrIA · 0.15.0
+
+## Seguimiento emocional y asuntos pendientes
+
+En Inicio, «Tu ánimo hoy» enlaza la expresión personal más reciente del día y muestra un fragmento de la fuente. Incluye Chat, El Espejo, el diario y resultados de Decisiones que tengan fecha de registro. Las entradas antiguas sin fecha no se atribuyen a hoy. «Corregir ánimo» guarda tu versión en el diario sin alterar el mensaje original. «Escribir en el diario» crea una entrada en un hilo 📔 de Chat. Comparte memoria con la cuenta y se elimina como cualquier chat. Los mensajes privados, excluidos y turnos abiertos quedan fuera de esta lectura.
+
+Abre «Asuntos pendientes» para revisar la fuente, la fecha, el estado y la importancia. Puedes cambiar el texto, la fecha o la importancia, posponer, cerrar, cancelar o silenciar. «No volver a hablar» retira el asunto de la lista y excluye el mensaje de origen del contexto de IA. El original sigue en el historial. Cerrar o cancelar conserva el registro consultable.
+
+El seguimiento reconoce expresiones como «Mañana tengo un examen», «Aplazaron mi entrevista para el viernes», «Ayer tuve una discusión» y «Me preocupa el dinero». Identifica fechas ISO, días de semana, fechas como «18 de diciembre» y plazos como «en 3 días». Sin fecha explícita usa el día del relato. Con la iniciativa de eventos habilitada puede preguntar cómo te sientes ese día y cómo te fue después. Los eventos automáticos vencidos hace más de siete días permanecen en la lista sin generar avisos. Una corrección manual permite reprogramarlos.
+
+La clasificación de emociones y asuntos es orientativa. Puede omitir expresiones indirectas, confundir dos eventos del mismo tipo o interpretar mal una cita. Se usan reglas locales y las respuestas de IA de los turnos existentes. No hay sincronización con calendarios externos.
+
+## Aclaraciones y archivo
+
+En El Espejo termina el turno y pulsa «Finalizar tema». El hilo completo pasa al historial con 🪞, sus citas, evidencias, adjuntos y conclusiones. Puedes consultarlo, buscarlo o eliminarlo con las reglas de Chat. El compositor del archivo permanece cerrado. El Espejo vuelve a estar vacío. Las fuentes citadas quedan fuera de nuevas búsquedas automáticas y del seguimiento automático del asunto archivado.
+
+En Perfil → Lo que AlegrIA sabe de mí puedes consultar las aclaraciones con sus fuentes. Chat y El Espejo distinguen contradicción real, cambio de opinión, cambio de circunstancias, error de interpretación, información incompleta, aclaración y problema superado. Se reconstruyen desde los mensajes, respetando cambios y eliminaciones. Las explicaciones tienen prioridad y la IA debe justificar cualquier reconsideración con evidencia nueva pertinente. Una coincidencia temática automática puede ser imperfecta.
 
 ## El espejo
 

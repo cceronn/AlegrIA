@@ -1,10 +1,29 @@
+import {classification,protectedSources,resolutionTypes,resolutionPrompt} from './follow.mjs'
+import {sayGoodbye} from './initiative.mjs'
+import {dayKey} from './chat.mjs'
+
+export function archiveMirror(s){
+  if(!s.mirror?.length||s.mirrorTurn?.pending||s.mirrorTurn?.draft?.trim())return
+  const id=crypto.randomUUID(),base=s.messages.length
+  s.chats.unshift({id,mirror:true,day:dayKey(s.mirror[0].at)})
+  for(const m of s.mirror){
+    const i=s.mirror.findIndex(x=>x.at===m.quoteAt)
+    s.messages.push({...m,thread:id,day:m.day||dayKey(m.at),fromMirror:true,quote:i<0?null:base+i})
+  }
+  delete s.reflection
+  s.mirror=[]
+  delete s.mirrorTurn
+  s.revision=(s.revision||0)+1
+  return id
+}
 import {trace} from './knowledge.mjs'
 import {restartPrompt,waitTime} from './chat.mjs'
-export function mirrorLines(messages){
+export function mirrorLines(messages,state={messages}){
+  const blocked=protectedSources(state)
   const lines=[]
   for(let i=messages.length-1;i>=0 && lines.length<80;i--){
     const m=messages[i]
-    if(!m.mine||m.excluded||m.open||m.private||!m.at||!m.text?.trim()||m.text.startsWith('📎 '))continue
+    if(blocked.has(m)||!m.mine||m.excluded||m.open||m.private||!m.at||!m.text?.trim()||m.text.startsWith('📎 '))continue
     lines.unshift({id:i,fecha:m.day||new Date(m.at).toISOString().slice(0,10),texto:m.text.slice(0,400)})
   }
   return lines
@@ -54,17 +73,29 @@ export async function debate(ai,s,memories){
   const opening=s.mirror[start]
   const sources=(opening?.ids||[]).map(i=>s.messages[i]).filter(m=>m?.mine&&!m.excluded)
     .map(m=>({fecha:m.day,texto:m.text.slice(0,400)}))
-  const context={mensajesDelTurno:s.mirrorTurn?.pending,fuentes:sources,lecturaInicial:opening?.text,recuerdos:memories,
+  const explanation=s.mirror.slice(-(s.mirrorTurn?.pending||1)).map(m=>m.text).join(' ')
+  const category=classification(explanation)
+  const context={aclaracionDetectada:category,mensajesDelTurno:s.mirrorTurn?.pending,fuentes:sources,lecturaInicial:opening?.text,recuerdos:memories,
     hilo:mirrorContext(s).slice(-Math.max(s.mirrorTurn?.pending||0,start<0?s.mirror.length:s.mirror.length-start))}
   const answer=await ai.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast',{
-    messages:[{role:'system',content:voice+'Responde al conjunto de mensajes del último turno en 2 a 5 frases de texto plano. Discute su argumento concreto. De los adjuntos solo conoces el nombre y el extracto si lo hay. Si refuta tu lectura, reconoce exactamente qué interpretaste mal y ajusta tu conclusión. Si hay evidencia en contra, explica qué sigue sin cuadrar. Distingue una acción concreta de la intención que le atribuiste. Si acertó al corregirte, no insistas buscando otra falta. No fuerces una contradicción. Puedes cerrar con una sola pregunta. No inventes citas ni motivos.'},
-      {role:'user',content:JSON.stringify(context)}],max_tokens:400
+    messages:[{role:'system',content:voice+'Responde al conjunto de mensajes del último turno en 2 a 5 frases de texto plano. Discute su argumento concreto. De los adjuntos solo conoces el nombre y el extracto si lo hay. Si refuta tu lectura, reconoce exactamente qué interpretaste mal y ajusta tu conclusión. Si hay evidencia en contra, explica qué sigue sin cuadrar. Distingue una acción concreta de la intención que le atribuiste. Si acertó al corregirte, no insistas buscando otra falta. No fuerces una contradicción. Si la explicación resuelve el asunto, reconoce el cambio, corrige tu lectura y termina sin preguntas. No sugieras culpa, vergüenza ni otras emociones que la persona no expresó. Puedes cerrar con una sola pregunta. No inventes citas ni motivos. Devuelve JSON con reply y resolucion.'+resolutionPrompt},
+      {role:'user',content:JSON.stringify(context)}],max_tokens:450,response_format:{type:'json_schema',json_schema:{name:'debate',strict:true,schema:{
+      type:'object',additionalProperties:false,required:['reply','resolucion'],
+      properties:{reply:{type:'string'},resolucion:{type:'string',enum:resolutionTypes}}
+    }}}
   })
-  if(typeof answer.response!=='string'||!answer.response.trim())throw Error()
-  return {text:answer.response.trim()}
+  let data=answer.response
+  if(typeof data==='string')data=data.trim().startsWith('{')?JSON.parse(data):{reply:data}
+  if(!data?.reply?.trim())throw Error()
+  const resolution=category||(resolutionTypes.includes(data.resolucion)?data.resolucion:undefined)
+  let text=data.reply.trim()
+  if(resolution&&resolution!=='Contradicción real'&&!/[¿?]/.test(explanation)){
+    text=text.replace(/(?:^|\s)¿[^?]*\?\s*$/u,'').trim()||'Gracias por aclararlo. Retiro esa interpretación.'
+  }
+  return {text,resolution}
 }
 
-export function mirrorUI(s,{request,commit,source,notice,fileButton,validFile,fileLabel,upload}){
+export function mirrorUI(s,{request,commit,source,notice,fileButton,validFile,fileLabel,upload,refresh,canArchive}){
   const el=id=>document.getElementById(id)
   const log=el('mirrorResults'), run=el('mirrorRun'), retry=el('mirrorRetry')
   const form=el('mirrorForm'), input=form.querySelector('textarea')
@@ -101,7 +132,8 @@ export function mirrorUI(s,{request,commit,source,notice,fileButton,validFile,fi
     quote.hidden=!cited
     quote.textContent=cited?'× '+cited.text.slice(0,48):''
     retry.hidden=later.hidden=true
-    run.disabled=busy||!!selected||!!cited||!!t.pending||!!t.draft.trim()||mirrorLines(s.messages).length<2
+    el('closeMirror').disabled=busy||!s.mirror?.length||!!selected||!!t.pending||!!t.draft.trim()
+    run.disabled=busy||!!selected||!!cited||!!t.pending||!!t.draft.trim()||mirrorLines(s.messages,s).length<2
     const delay=waitTime(t)
     if(busy||selected||delay==null)return
     timer=setTimeout(()=>{retry.hidden=later.hidden=false},delay)
@@ -114,7 +146,7 @@ export function mirrorUI(s,{request,commit,source,notice,fileButton,validFile,fi
     commit(true)
   }
   function draw(){
-    const messages=s.mirror||[], ready=mirrorLines(s.messages).length>=2
+    const messages=s.mirror||[], ready=mirrorLines(s.messages,s).length>=2
     input.value=turn().draft
     schedule()
     run.textContent=messages.length?'Buscar otra contradicción':'Confróntame'
@@ -165,6 +197,7 @@ export function mirrorUI(s,{request,commit,source,notice,fileButton,validFile,fi
       if(!result)return
       if(history!==s.mirror||revision!==s.revision)return notice('Cambió el historial. Vuelve a intentarlo.')
       if(reply){
+        if(result.resolution){history.at(-1).resolution=result.resolution;delete s.reflection}
         for(const m of history)delete m.open
         t.pending=0
         history.push({text:result.text,used:result.used,dependencies:result.dependencies,at:Date.now()})
@@ -174,13 +207,18 @@ export function mirrorUI(s,{request,commit,source,notice,fileButton,validFile,fi
         if(!item)return notice('No encontré otra contradicción con evidencia suficiente. Puedes proponer un tema.')
         history.push({text:item.lectura+'\n\n'+item.pregunta,ids:item.ids,used:result.used,dependencies:result.dependencies,at:Date.now()})
       }
-      draw()
+      refresh()
       await commit(true)
     }finally{
       busy=false
       draw()
       if(!el('espejo').hidden)input.focus()
     }
+  }
+  el('closeMirror').onclick=()=>{
+    if(busy||!canArchive()||file.files.length||!archiveMirror(s))return notice('Termina el turno y guarda tu borrador antes de finalizar.')
+    refresh()
+    commit()
   }
   run.onclick=()=>ask(false)
   retry.onclick=()=>ask(true)
@@ -204,6 +242,15 @@ export function mirrorUI(s,{request,commit,source,notice,fileButton,validFile,fi
     t.pending++
     t.draft=''
     restartPrompt(t)
+    const local={...t,messages:s.mirror,initiative:s.initiative}
+    if(sayGoodbye(local)){
+      s.quietUntil=local.quietUntil
+      for(const m of s.mirror)delete m.open
+      t.pending=0
+      refresh()
+      commit(true)
+      return
+    }
     draw()
     commit(true)
     if(s.prefs?.replyMode==='Al enviar')ask(true)

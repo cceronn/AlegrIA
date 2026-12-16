@@ -1,3 +1,4 @@
+import {events,adjustEvent} from './follow.mjs'
 import {dayKey,fold,finish} from './chat.mjs'
 import {history,evaluate} from './goals.mjs'
 
@@ -78,7 +79,17 @@ function candidates(s,now,p){
   if(p.evening&&time>=minutes(p.night))
     list.push({kind:'evening',text:(formal?'¿Cómo terminó su día':'¿Cómo terminó tu día')+who+'? ¿Hubo algo que valga la pena recordar?'})
   const facts=p.commitments||p.routine?history(s.messages,today).facts:[]
-  if(p.events||p.commitments)list.push(...agenda(s.messages,now,facts).filter(item=>p[item.kind]))
+  const archived=new Set(s.messages.filter(m=>m.fromMirror).flatMap(m=>m.ids||[]).map(i=>s.messages[i]))
+  if(p.events)for(const row of events(s,now).reverse()){
+    if(!row.manual&&(row.m.fromMirror||archived.has(row.m)))continue
+    if(!row.manual&&row.due<dayKey(shift(now,-7)))continue
+    if(!row.due||row.due>today||!['Hoy','Pasado','Aplazado'].includes(row.status))continue
+    const after=row.due<today||row.status==='Pasado'
+    const key='event:'+row.key+':'+(after?'after':'today')
+    if(row.asked===key&&(s.invitations?.day!==today||s.invitations.active!==key))continue
+    list.push({kind:'events',key,row,text:'Me contaste «'+row.title+'». '+(after?'¿Cómo te fue?':'¿Cómo te sientes al respecto?')})
+  }
+  if(p.commitments)list.push(...agenda(s.messages.filter(m=>!m.private&&!m.open&&!m.fromMirror&&!archived.has(m)&&!Object.values(m.follow||{}).some(r=>r.status)),now,facts).filter(item=>item.kind==='commitments'))
   if((p.routine||p.commitments)&&s.goals?.length){
     for(const goal of s.goals){
       const result=evaluate(goal,facts,today)
@@ -106,19 +117,21 @@ function candidates(s,now,p){
 export function invitation(s,now=new Date()){
   const p={...defaults,...s.initiative}
   const time=clock(now),day=dayKey(now)
+  if(s.chats?.some(c=>c.id===s.thread&&(c.private||c.mirror))||s.mirrorTurn?.pending||s.mirrorTurn?.draft?.trim()||s.mirrorTurn?.quote!=null)return null
   if(!p.enabled||time<minutes(p.start)||time>=minutes(p.end)||s.quietUntil>+now||
     s.pending||s.draft?.trim()||s.quote!=null)return null
-  const last=s.messages.at(-1)
+  const last=[...s.messages,...(s.mirror||[])].reduce((a,b)=>a?.at>b.at?a:b,null)
   if(last?.at&&!last.greeting&&+now-last.at<30*60000)return null
   const log=s.invitations?.day===day?s.invitations:{day,seen:[]}
   const blocked=log.seen.length>=p.limit||+now-s.invitations?.at<90*60000
   if(blocked&&(!log.active||+now-log.at>=60*60000))return null
   const options=candidates(s,now,p)
   const active=options.find(item=>(item.key||item.kind)===log.active)
-  if(active&&log.at>=Number(last?.at||0)&&+now-log.at<60*60000)return active
+  if(active&&log.day===day&&log.at>=Number(last?.at||0)&&+now-log.at<60*60000)return active
   if(blocked)return null
   const next=options.find(item=>!log.seen.includes(item.kind))
   if(!next)return null
+  if(next.row)adjustEvent(next.row,{asked:next.key})
   log.seen.push(next.kind)
   log.active=next.key||next.kind
   log.at=+now

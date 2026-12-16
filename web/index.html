@@ -54,12 +54,14 @@
     <small id="date"></small>
     <h1>Hola, <span class="username"></span></h1>
     <a id="decisionHint" class="sheet" href="#decisiones" hidden></a>
+    <details class="sheet"><summary id="pendingTitle">Asuntos pendientes</summary><div id="follow"></div></details>
     <div class="dashboard">
       <div class="card mood">
         <img src="/alegria.png" alt="AlegrIA">
         <small>Tu ánimo hoy</small>
         <h2 id="feeling"></h2>
         <p id="summary"></p>
+        <button id="fixMood">Corregir ánimo</button> <button id="journal">Escribir en el diario</button>
         <a href="#chat" class="primary" id="talk">Hablar con AlegrIA →</a>
       </div>
       <div class="card">
@@ -132,7 +134,7 @@
   <div id="espejo" class="workspace" hidden>
     <small>Memoria compartida</small><h1>El espejo</h1>
     <div class="sheet">
-      <div class="row"><strong>Sin tapujos</strong><button id="mirrorRun">Buscar otra contradicción</button></div>
+      <div class="row"><strong>Sin tapujos</strong><button id="closeMirror">Finalizar tema</button><button id="mirrorRun">Buscar otra contradicción</button></div>
       <p>Te voy a cuestionar de frente. Si me equivoco, refútame. Lo que hablemos aquí también lo recordaré en Chat.</p>
       <div id="mirrorResults" role="log" aria-label="Conversación con El espejo"></div>
       <p id="mirrorInfo" role="status"></p>

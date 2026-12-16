@@ -175,3 +175,10 @@ article summary {cursor:pointer;margin-top:8px}
 #knowledge p {margin:12px 0 20px}
 #knowledge h3 {margin-top:18px}
 #knowledge button:hover,#mirrorLater:hover,#mirrorRetry:hover {text-decoration:underline}
+
+#espejo .row:has(#closeMirror) {flex-wrap:wrap}
+#closeMirror,#follow button {font-size:13px;padding:8px;color:#125e96;background:#eef6fd;border-radius:10px;margin:3px}
+#follow p {padding:10px 0;border-bottom:1px solid #deebf4;overflow-wrap:anywhere}
+#follow .source {text-align:left;white-space:normal}
+#fixMood,#journal {font-size:13px;color:#ddf3ff;background:transparent;text-decoration:underline;padding:6px}
+#summary {overflow-wrap:anywhere}

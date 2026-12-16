@@ -12,6 +12,7 @@ import {readFile} from 'node:fs/promises'
 const port=Number(process.env.PORT||4173)
 const origin='http://127.0.0.1:'+port
 const files = new Map([
+  ['/follow.mjs','text/javascript'],
   ['/knowledge.mjs','text/javascript'],
   ['/mirror.mjs','text/javascript'],
   ['/initiative.mjs','text/javascript'],

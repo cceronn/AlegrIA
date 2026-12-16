@@ -142,6 +142,7 @@ export function decisionsUI(s,{commit,request,notice,source}){
       if(d.outcome&&(outcome!==d.outcome||choice!==d.choice)){
         forgetAnalyses(s,{decision:d.id})
       }
+      if(outcome!==d.outcome)d.outcomeAt=outcome?Date.now():null
       Object.assign(d,{choice,outcome,review:f.review.value})
       reviewer.close()
       save()
@@ -217,6 +218,7 @@ export function decisionsUI(s,{commit,request,notice,source}){
     }
     for(const d of records){
       const card=node('section',null,'sheet decisionCard')
+      card.dataset.decision=d.id
       const due=followUp(d,today)
       card.append(node('small',d.outcome?'Resultado registrado':(d.choice?'Seguimiento':'Por decidir')+' · '+dateText(d.review)),node('h2',d.question))
       if(d.choice)card.append(node('p','Elegiste · '+d.choice))

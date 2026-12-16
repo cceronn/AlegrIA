@@ -1,3 +1,4 @@
+import {protectedSources} from './follow.mjs'
 import {trace} from './knowledge.mjs'
 import {action} from './personal.mjs'
 import {mood} from './chat.mjs'
@@ -19,6 +20,7 @@ const rules=[
  ['Cambios de perspectiva',/^(?:antes (?:creía|pensaba)|ahora (?:creo|pienso|entiendo)|cambié de opinión|me di cuenta)/iu]
 ]
 export function evolutionData(s,from,to) {
+  const blocked=protectedSources(s)
   const days=new Map(), groups=rules.map(()=>[]), lines=[]
   s.messages.forEach((m,index)=>{
     if(!m.mine||m.excluded||!(m.at>=from && m.at<to)) return
@@ -34,6 +36,7 @@ export function evolutionData(s,from,to) {
       }
       if(m.feeling) days.set(dateKey(m.at),{...m.feeling,index,at:m.at})
       rules.forEach(([,rule],i)=>{
+        if (rules[i][0]==='Posibles contradicciones'&&blocked.has(m))return
         if (rule.test(text) && !(i===0 && /\bno (?:pude|logré|cumplí|conseguí|mejoré|terminé|avancé)/iu.test(text)))
           groups[i].push({text,index,at:m.at})
       })

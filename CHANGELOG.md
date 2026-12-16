@@ -1,5 +1,13 @@
 # Historial de AlegrIA
 
+## v0.15.0 · 2026-12-16
+
+- «Finalizar tema» archiva El Espejo en Chat con icono propio y conserva las relaciones entre mensajes para poder revisar el contexto sin reiniciar la discusión.
+- Chat y El Espejo comparten siete categorías de aclaración, con explicación y fuentes en Perfil. Las interpretaciones resueltas dejan de proponerse en El Espejo y Evolución.
+- Inicio muestra el origen del ánimo, acepta correcciones y añade un diario compartido. Se incorporan resultados fechados de Decisiones.
+- «Asuntos pendientes» permite revisar, corregir, posponer, cerrar, cancelar y silenciar acontecimientos. El seguimiento reutiliza los permisos, pausas y límites de iniciativa.
+- Se conservan los datos existentes sin migración de SQLite. Se añaden pruebas de archivo, privacidad, memoria, ánimo, fechas y seguimiento.
+
 ## v0.14.0 · 2026-12-16
 
 - Chat, El Espejo, Evolución y Decisiones comparten contexto filtrado por cuenta y relevancia. Se corrige la omisión de la ocupación y se añade Estudios.
