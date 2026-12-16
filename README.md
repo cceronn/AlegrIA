@@ -1,8 +1,14 @@
-# AlegrIA · 0.1.3
+# AlegrIA · 0.2.0
 
-Consulta el [historial de versiones](CHANGELOG.md) para ver los cambios de cada entrega.
+Consulta el [historial de versiones](CHANGELOG.md).
 
-Prototipo local de conversación por turnos. Usa datos ficticios y una sola pestaña. Las respuestas siguen reglas simples. El historial queda sin cifrar en el navegador y se pierde al borrar los datos del sitio.
+## Cuentas
+
+Usa datos ficticios. El chat sigue dando respuestas simuladas. Crea un usuario y conserva tu contraseña, pues aún no hay recuperación. En producción, un Durable Object de Cloudflare con SQLite almacena las cuentas, sesiones y conversaciones. En desarrollo, Node usa privado/local.sqlite. Las bases son independientes. No se importa el historial anónimo de versiones anteriores.
+
+Tras publicar en main, comprueba el registro, el cierre y el reingreso bajo Cloudflare Access. Después desactiva la regla del Worker en Workers & Pages → alegria → Access para mostrar directamente el acceso de AlegrIA. Esto abre el registro a cualquier visitante. Prueba en incógnito.
+
+Las sesiones caducan tras 96 horas desde el último inicio de sesión o guardado de la cuenta. Leer el chat no renueva el plazo. Usa una pestaña por cuenta. Si otro dispositivo modifica el historial, recarga antes de seguir. El guardado admite hasta 480 000 bytes por historial. No hay cifrado de extremo a extremo.
 
 ## Trabajo diario
 
@@ -25,7 +31,7 @@ Para un repositorio nuevo usa Publicar en GitHub desde VS Code y elige privado. 
 ## Entregas
 
 - 0.1.1 · 16 de diciembre de 2026. Retrato ficticio generado con IA y navegación entre Inicio, Chat, Objetivos, Evolución y Perfil. Objetivos queda como vista previa. Panel y chat, citas, borrador y cierre manual. JavaScript nativo para poder iterar sin dependencias.
-- 0.2. Cuentas y almacenamiento por usuario. Verificar aislamiento y caducidad de sesión.
+- 0.2.0. Registro, sesiones y almacenamiento por cuenta.
 - 0.3. Probar IA con casos ficticios, medir costos y validar seguridad antes de usar datos personales.
 - Después, memoria editable, decisiones y seguimiento con horario de descanso. Dejar PWA, Android e integraciones para cuando el flujo esté validado.
 

@@ -1,5 +1,11 @@
 # Historial de AlegrIA
 
+## v0.2.0 · 2026-12-16
+
+Registro, acceso por usuario y contraseña, cierre de sesión e historial por cuenta en SQLite. La interfaz de AlegrIA reemplaza el acceso externo cuando se desactiva la regla de Cloudflare Access.
+
+`AlegrIA v0.2.0 - Añade registro, inicio de sesión e historial por cuenta`
+
 ## v0.1.3 · 2026-12-16
 
 Configuración de Cloudflare Workers para publicar solo la carpeta web. Se especifican el nombre del Worker y la fecha de compatibilidad que faltaba en el primer intento.

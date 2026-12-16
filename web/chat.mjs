@@ -1,6 +1,6 @@
 export function initial() {
   return {
-    messages: [{text: 'Hola, Carlos. ¿Qué tienes en mente hoy?'}],
+    messages: [{text: 'Hola. ¿Qué tienes en mente hoy?'}],
     draft: '', quote: null, pending: 0
   }
 }

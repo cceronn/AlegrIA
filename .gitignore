@@ -5,3 +5,5 @@ privado/
 *.log
 .vscode/*
 !.vscode/launch.json
+
+.wrangler/

@@ -2,13 +2,90 @@ import {initial, send, finish} from './chat.mjs'
 
 const el = id => document.getElementById(id)
 const input = document.querySelector('textarea')
-const key = 'alegria.demo.v1'
-let state = initial()
-try {
-  state = JSON.parse(localStorage.getItem(key)) ?? initial()
-} catch {
-  alert('No se pudo leer el historial local.')
+const auth = el('auth')
+let registering = false
+let state, name, version, timer, expiry, saving, dirty = false
+async function api(path, body={}) {
+  const response = await fetch('/api/'+path,{
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
+  })
+  const data = await response.json().catch(()=>null)
+  if (!data) throw Error('Servicio no disponible. Recarga la página.')
+  if (response.status === 401 && name) location.reload()
+  if (!response.ok) throw Error(data.message)
+  return data
 }
+el('switch').onclick = () => {
+  registering = !registering
+  el('welcome').textContent = registering ? 'Crear cuenta' : 'Iniciar sesión'
+  el('enter').textContent = registering ? 'Crear mi cuenta' : 'Entrar'
+  el('switch').textContent = registering ? 'Ya tengo cuenta' : 'Crear cuenta'
+  auth.elements.password.autocomplete = registering ? 'new-password' : 'current-password'
+  el('notice').textContent = registering ? 'Guarda tu contraseña. Aún no hay recuperación por correo.' : ''
+}
+auth.onsubmit = async event => {
+  event.preventDefault()
+  el('enter').disabled = el('switch').disabled = true
+  try {
+    await api(registering?'register':'login',{name:auth.elements.username.value,password:auth.elements.password.value})
+    auth.reset()
+    history.replaceState(null,'',location.pathname)
+    location.reload()
+  } catch (e) {
+    el('notice').textContent = e.message
+    el('enter').disabled = el('switch').disabled = false
+  }
+}
+function expireAt(time) {
+  clearTimeout(expiry)
+  expiry = setTimeout(()=>location.reload(),Math.max(0,time-Date.now()))
+}
+function save() {
+  clearTimeout(timer)
+  if (saving || !dirty) return saving
+  saving = (async()=>{
+    while (dirty) {
+      dirty = false
+      try {
+        const data = await api('save',{name,version,state})
+        version = data.version
+        expireAt(Date.now()+96*3600000)
+      } catch(e) {
+        dirty = true
+        el('status').textContent = 'Sin guardar. '+e.message
+        break
+      }
+    }
+    saving = null
+  })()
+  return saving
+}
+function change(delay=0) {
+  dirty = true
+  clearTimeout(timer)
+  timer = setTimeout(save,delay)
+}
+el('logout').onclick = async () => {
+  await save()
+  if (dirty && !confirm('Hay cambios sin guardar. ¿Salir de todas formas?')) return
+  try {
+    await api('logout')
+    location.reload()
+  } catch { alert('No se pudo cerrar la sesión. Inténtalo de nuevo.') }
+}
+window.addEventListener('beforeunload',event=>{
+  if (dirty || saving) { event.preventDefault(); event.returnValue = true }
+})
+window.addEventListener('pageshow',event=>{ if(event.persisted) location.reload() })
+document.addEventListener('visibilitychange',async()=>{
+  if (!name) return
+  if (document.hidden) { save(); el('private').hidden = true; return }
+  try {
+    const current = await api('session')
+    if (current.name !== name || (!dirty && !saving && current.version !== version)) return location.reload()
+    el('private').hidden = false
+  } catch { location.reload() }
+})
 el('date').textContent = new Date().toLocaleDateString('es-CO', {
   weekday: 'long', day: 'numeric', month: 'long'
 })
@@ -18,13 +95,7 @@ function update() {
   el('finish').disabled = !state.pending || !!state.draft.trim()
   el('status').textContent = state.draft.trim() ? 'Mensaje por enviar'
     : state.pending ? 'Sigo respondiendo' : 'Sin turno abierto'
-  try {
-    localStorage.setItem(key, JSON.stringify(state))
-  } catch {
-    el('status').textContent = 'No se pudo guardar en este navegador'
-  }
 }
-
 function render() {
   const log = el('history')
   log.replaceChildren()
@@ -43,7 +114,7 @@ function render() {
     cite.onclick = () => {
       state.quote = index
       showQuote()
-      update()
+      update(); change()
       input.focus()
     }
     bubble.append(message.text, cite)
@@ -65,23 +136,21 @@ function showQuote() {
   el('quote').textContent = state.quote == null ? '' :
     '× Quitar cita · ' + state.messages[state.quote].text.slice(0, 60)
 }
-el('quote').onclick = () => { state.quote = null; showQuote(); update() }
-input.oninput = () => { state.draft = input.value; update() }
-document.querySelector('form').onsubmit = event => {
+el('quote').onclick = () => { state.quote = null; showQuote(); update(); change() }
+input.oninput = () => { state.draft = input.value; update(); change(450) }
+document.querySelector('#chat form').onsubmit = event => {
   event.preventDefault()
-  send(state)
+  send(state); change()
   render()
   input.focus()
 }
-el('finish').onclick = () => { finish(state); render() }
+el('finish').onclick = () => { finish(state); change(); render() }
 el('clear').onclick = () => {
-  if (confirm('¿Borrar el historial y el borrador de este navegador?')) {
-    state = initial()
+  if (confirm('¿Borrar el historial y el borrador de tu cuenta?')) {
+    state = initial(); change()
     render()
   }
 }
-render()
-
 function navigate() {
   const pages = [...document.querySelectorAll('main > [id]')]
   const current = pages.find(page => '#' + page.id === location.hash) ?? el('inicio')
@@ -94,4 +163,19 @@ function navigate() {
   window.scrollTo(0, 0)
 }
 window.addEventListener('hashchange', navigate)
-navigate()
+
+try {
+  const session = await api('session')
+  name = session.name
+  version = session.version
+  state = session.state ?? initial()
+  document.querySelectorAll('.username').forEach(node=>node.textContent=name)
+  el('access').hidden = true
+  el('private').hidden = false
+  expireAt(session.expires)
+  navigate()
+  render()
+} catch(e) {
+  if (e.message !== 'Inicia sesión de nuevo.') el('notice').textContent = e.message
+  el('enter').disabled = false
+}

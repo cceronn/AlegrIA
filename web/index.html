@@ -5,14 +5,30 @@
 <title>AlegrIA · Demo</title>
 <link rel="stylesheet" href="/style.css">
 <script type="module" src="/app.mjs"></script>
+<div id="access" class="panel hero">
+  <div>
+    <strong>Alegr<span>IA</span></strong>
+    <h1 id="welcome">Iniciar sesión</h1>
+    <form id="auth" method="post">
+      <label>Usuario<input name="username" autocomplete="username" required pattern="[a-zA-Z0-9_]{3,30}" maxlength="30" aria-describedby="hint"></label>
+      <label>Contraseña<input name="password" type="password" autocomplete="current-password" minlength="15" maxlength="128" required></label>
+      <p id="hint">Usa de 3 a 30 letras sin tildes, números o guion bajo para el usuario y de 15 a 128 caracteres para la contraseña.</p>
+      <div id="notice" role="alert"></div>
+      <button class="primary" id="enter" disabled>Entrar</button>
+      <button type="button" id="switch">Crear cuenta</button>
+    </form>
+  </div>
+  <img src="/alegria.png" alt="AlegrIA">
+</div>
+<div id="private" hidden>
 <header><strong>Alegr<span>IA</span></strong>
 <nav aria-label="Principal">
 <a href="#inicio">Inicio</a><a href="#chat">Chat</a><a href="#objetivos">Objetivos</a><a href="#evolucion">Evolución</a><a href="#perfil">Perfil</a>
-</nav><small>Demo</small></header>
+</nav><button id="logout">Salir</button></header>
 <main>
   <div id="inicio" class="panel hero">
     <div><small id="date"></small>
-    <h1>Hola, Carlos.</h1>
+    <h1>Hola, <span class="username"></span>.</h1>
     <p id="summary"></p>
     <a class="primary" href="#chat">Conversar con AlegrIA →</a>
     <a class="more" href="#evolucion">Ver mi actividad</a></div>
@@ -25,15 +41,15 @@
   </div>
   <div id="evolucion" class="panel" hidden>
     <small>Evolución</small><h1>Mi actividad</h1>
-    <p>Todo el historial del chat en este navegador</p>
+    <p>Todo el historial del chat de esta cuenta</p>
     <div class="stats">
       <div><b id="count"></b>Mensajes tuyos</div>
       <div><b id="turns"></b>Turnos cerrados</div>
     </div>
   </div>
   <div id="perfil" class="panel" hidden>
-    <small>Perfil local</small><h1>Carlos</h1>
-    <p>Esta demo guarda tus mensajes y borradores en este navegador. Todavía no hay cuentas ni sincronización.</p>
+    <small>Mi cuenta</small><h1 class="username"></h1>
+    <p>Tus mensajes y borradores se guardan en tu cuenta. La sesión vence tras 96 horas de inactividad.</p>
     <button id="clear">Borrar conversación</button>
   </div>
   <section id="chat" aria-label="Chat" hidden>
@@ -49,6 +65,6 @@
       <button type="button" id="finish">Ya terminé, respóndeme</button></div>
     </form>
   </section>
-</main>
-<footer>Respuestas simuladas · Usa datos ficticios. El historial se guarda sin cifrar en este navegador.</footer>
+</main></div>
+<footer>Respuestas simuladas · Usa datos ficticios. Demo en pruebas.</footer>
 </html>

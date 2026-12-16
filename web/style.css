@@ -60,3 +60,18 @@ section,.panel:not(.hero) {max-width:760px;margin:auto}
   section {height:72dvh}
   .row+.row {flex-wrap:wrap}
 }
+#access {max-width:920px;margin:7vh auto 0}
+#access strong {justify-content:flex-start}
+#access form {border:0;padding:0}
+#access label {display:block;font-size:15px;font-weight:600;margin-top:14px}
+#access input {display:block;width:100%;border:1px solid #a6bfd0;border-radius:12px;padding:12px;font:16px "Segoe UI",sans-serif;margin-top:5px}
+#access .primary {width:100%;margin-bottom:6px}
+#access p,#notice {font-size:14px}
+#notice {color:#96312c}
+.username {overflow-wrap:anywhere}
+@media(max-width:800px){
+  #access {margin:16px auto;max-width:450px}
+  #access strong {justify-content:center}
+  #access form {text-align:left}
+  #access img {width:100px;height:100px}
+}

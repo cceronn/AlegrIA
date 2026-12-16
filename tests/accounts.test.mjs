@@ -1,0 +1,36 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {DatabaseSync} from 'node:sqlite'
+import {createApi} from '../accounts.mjs'
+
+test('Registro, aislamiento, conflicto, cierre y expiración de sesiones',async ()=>{
+  const db = new DatabaseSync(':memory:')
+  const handle = createApi((sql,...args)=>db.prepare(sql).all(...args))
+  const origin = 'https://alegria.example'
+  const call = (path,body={},cookie='',source=origin)=>handle(new Request(origin+'/api/'+path,{
+    method:'POST',headers:{origin:source,cookie,'Content-Type':'application/json'},body:JSON.stringify(body)
+  }))
+  const cookie = r=>r.headers.get('set-cookie').split(';')[0]
+  const a = {name:'ana',password:'solo para probar 123'}
+  const b = {...a,name:'luis'}
+  assert.equal((await call('session')).status,401)
+  assert.equal((await call('register',a,'','https://otro.example')).status,403)
+  const first = await call('register',a)
+  assert.match(first.headers.get('set-cookie'),/HttpOnly.*Secure/)
+  const one = cookie(first)
+  const two = cookie(await call('register',b))
+  assert.equal((await call('register',a)).status,409)
+  const data = {name:'ana',version:0,state:{messages:[{text:'hola'}]}}
+  assert.equal((await call('save',data,one)).status,200)
+  assert.equal((await call('save',data,one)).status,409)
+  assert.equal((await call('save',data,two)).status,409)
+  assert.equal((await (await call('session',{},two)).json()).state,null)
+  await call('logout',{},one)
+  assert.equal((await call('session',{},one)).status,401)
+  assert.equal((await call('login',{...a,password:'contraseña equivocada'})).status,401)
+  const next = cookie(await call('login',a))
+  assert.deepEqual((await (await call('session',{},next)).json()).state,data.state)
+  db.exec('UPDATE users SET activity=0')
+  assert.equal((await call('session',{},next)).status,401)
+  db.close()
+})

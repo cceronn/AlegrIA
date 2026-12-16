@@ -1,3 +1,10 @@
+import {DatabaseSync} from 'node:sqlite'
+import {mkdirSync} from 'node:fs'
+import {createApi} from './accounts.mjs'
+
+mkdirSync(new URL('./privado/',import.meta.url),{recursive:true})
+const db = new DatabaseSync(new URL('./privado/local.sqlite',import.meta.url))
+const handle = createApi((sql,...args)=>db.prepare(sql).all(...args))
 import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 
@@ -6,7 +13,19 @@ const files = new Map([
   ['/', 'text/html'], ['/style.css', 'text/css'],
   ['/app.mjs', 'text/javascript'], ['/chat.mjs', 'text/javascript']
 ])
-createServer(async ({url}, res) => {
+createServer(async (req, res) => {
+  const {url} = req
+  if (url.startsWith('/api/')) {
+    try {
+      const chunks = []
+      for await (const chunk of req) chunks.push(chunk)
+      const response = await handle(new Request('http://127.0.0.1:4173'+url,{
+        method:req.method,headers:req.headers,body:req.method==='POST'?Buffer.concat(chunks):undefined
+      }))
+      res.writeHead(response.status,Object.fromEntries(response.headers)).end(await response.text())
+    } catch { res.writeHead(500).end() }
+    return
+  }
   if (!files.has(url)) return res.writeHead(404).end()
   try {
     const file = url === '/' ? '/index.html' : url
