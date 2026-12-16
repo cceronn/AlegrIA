@@ -1,5 +1,11 @@
 # Historial de AlegrIA
 
+## v0.3.0 · 2026-12-16
+
+Inicio con tarjetas de ánimo, actividad semanal, prioridades y características declaradas. Navegación flotante y chat compacto con respuesta por mensaje, atajos de teclado y avisos tras 5 y 30 segundos de inactividad.
+
+Commit sugerido — AlegrIA v0.3.0 - Personaliza el inicio y rediseña el chat con respuestas y avisos por turno
+
 ## v0.2.4 · 2026-12-16
 
 AlegrIA encabeza el acceso y el registro. El botón del ojo muestra u oculta la contraseña. «Recordar usuario» permite conservar el acceso durante siete días desde el ingreso. Las sesiones anteriores a esta versión requieren volver a entrar.

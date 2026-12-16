@@ -1,4 +1,4 @@
-import {initial, send, finish} from './chat.mjs'
+import {initial, send, finish, insights, waitTime, restartPrompt, defer} from './chat.mjs'
 
 const el = id => document.getElementById(id)
 const input = document.querySelector('textarea')
@@ -120,54 +120,125 @@ window.addEventListener('beforeunload',event=>{
 window.addEventListener('pageshow',event=>{ if(event.persisted) location.reload() })
 document.addEventListener('visibilitychange',async()=>{
   if (!name) return
-  if (document.hidden) { save(); el('private').hidden = true; return }
+  if (document.hidden) { schedulePrompt(); save(); el('private').hidden = true; return }
   try {
     const current = await api('session')
     if (current.name !== name || (!dirty && !saving && current.version !== version)) return location.reload()
     el('private').hidden = false
+    schedulePrompt(); dashboard()
   } catch { location.reload() }
 })
-el('date').textContent = new Date().toLocaleDateString('es-CO', {
-  weekday: 'long', day: 'numeric', month: 'long'
-})
-
+let promptTimer
+function schedulePrompt() {
+  clearTimeout(promptTimer)
+  el('ask').hidden = true
+  if (!state || document.hidden || el('chat').hidden) return
+  const delay = waitTime(state)
+  if (delay == null) return
+  promptTimer = setTimeout(()=>{
+    el('ask').hidden = false
+    el('history').scrollTop = el('history').scrollHeight
+  },delay)
+}
+function source(label,index) {
+  const button = document.createElement('button')
+  button.className = 'source'
+  button.textContent = label
+  button.title = 'Ver mensaje original'
+  button.onclick = ()=>{
+    location.hash = 'chat'
+    requestAnimationFrame(()=> {
+      navigate()
+      highlight(index)
+    })
+  }
+  return button
+}
+function highlight(index) {
+  const row = el('history').children[index]
+  if (!row) return
+  row.scrollIntoView({block:'center'})
+  row.querySelector('article').animate([{outline:'3px solid #2196d9'},{outline:'3px solid transparent'}],1600)
+}
+function dashboard() {
+  const {days,traits,important} = insights(state.messages)
+  el('date').textContent = new Date().toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'})
+  const today = days.at(-1).mood
+  const previous = days.slice(0,-1).findLast(day=>day.mood)
+  el('feeling').replaceChildren(today ? source(today.label,today.index) : '¿Cómo estás?')
+  el('summary').textContent = today ? 'Lo último que me contaste hoy.' : 'Cuéntame en el chat, por ejemplo, «Hoy me siento bien».'
+  if (previous) {
+    const when = previous.date.toLocaleDateString('es-CO',{weekday:'long'})
+    el('summary').replaceChildren('El '+when+' dijiste que te sentías ',source(previous.mood.label,previous.mood.index),'.')
+    if (!today) el('summary').append(' ¿Cómo te sientes hoy?')
+  }
+  el('talk').textContent = state.pending ? 'Continuar mi turno →' : 'Hablar con AlegrIA →'
+  el('traits').replaceChildren(...(traits.length ? traits.map(([label,index])=>source(label,index)) :
+    ['Puedes empezar con «Soy una persona creativa».']))
+  el('priority').replaceChildren(important ? source(important.label.length>140 ? important.label.slice(0,137)+'…' : important.label,important.index) :
+    'Cuéntame algo que quieras recordar con «Mi prioridad es…».')
+  const total = days.reduce((sum,d)=>sum+d.count,0)
+  el('weekSummary').textContent = total+(total===1?' mensaje':' mensajes')+' en los últimos 7 días'
+  el('week').replaceChildren()
+  el('daily').replaceChildren()
+  const peak = Math.max(1,...days.map(d=>d.count))
+  for (const d of days) {
+    const label = d.date.toLocaleDateString('es-CO',{weekday:'short',day:'numeric'})
+    const col = document.createElement('div')
+    const bar = document.createElement('i')
+    bar.style.height = (4+48*d.count/peak)+'px'
+    col.append(String(d.count),bar,d.date.toLocaleDateString('es-CO',{weekday:'narrow'}))
+    col.title = label
+    el('week').append(col)
+    const row = document.createElement('div')
+    row.append(label,d.mood ? source(d.mood.label,d.mood.index) : ' · Sin registro de ánimo')
+    el('daily').prepend(row)
+  }
+}
 function update() {
   el('send').disabled = !state.draft.trim()
   el('finish').disabled = !state.pending || !!state.draft.trim()
   el('status').textContent = state.draft.trim() ? 'Mensaje por enviar'
-    : state.pending ? 'Sigo respondiendo' : 'Sin turno abierto'
+    : state.pending ? state.deferrals===2 ? 'Avísame al terminar' : 'Te leo…' : 'Tu turno'
+  input.style.height = 'auto'
+  input.style.height = Math.min(120,input.scrollHeight || 42)+'px'
+  schedulePrompt()
 }
 function render() {
   const log = el('history')
   log.replaceChildren()
   state.messages.forEach((message, index) => {
     const bubble = document.createElement('article')
-    if (message.mine) bubble.className = 'mine'
+    const row = document.createElement('div')
+    row.className = message.mine ? 'message mine' : 'message'
     if (message.quote != null) {
       const link = document.createElement('button')
       link.className = 'reference'
       link.textContent = '↳ ' + state.messages[message.quote].text
-      link.onclick = () => log.children[message.quote].scrollIntoView({block:'center'})
+      link.onclick = () => highlight(message.quote)
       bubble.append(link)
     }
     const cite = document.createElement('button')
-    cite.textContent = 'Citar'
+    cite.className = 'reply'
+    cite.title = 'Responder a este mensaje'
+    cite.setAttribute('aria-label',cite.title)
+    cite.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5-7 6 7 6v-4c5 0 8 1 11 6-1-8-4-10-11-10Z"/></svg>'
     cite.onclick = () => {
       state.quote = index
       showQuote()
       update(); change()
       input.focus()
     }
-    bubble.append(message.text, cite)
-    log.append(bubble)
+    bubble.append(message.text)
+    row.append(bubble,cite)
+    log.append(row)
   })
   input.value = state.draft
   showQuote()
   const count = state.messages.filter(m => m.mine).length
   el('count').textContent = count
   el('turns').textContent = state.messages.length - count - 1
-  el('summary').textContent = state.pending ? 'Tienes un turno abierto. Puedes agregar más mensajes.'
-    : 'Envía uno o varios mensajes y pide una respuesta cuando termines.'
+  dashboard()
   update()
   log.scrollTop = log.scrollHeight
 }
@@ -175,10 +246,23 @@ function render() {
 function showQuote() {
   el('quote').hidden = state.quote == null
   el('quote').textContent = state.quote == null ? '' :
-    '× Quitar cita · ' + state.messages[state.quote].text.slice(0, 60)
+    '× Respondiendo a · ' + state.messages[state.quote].text.slice(0, 60)
 }
-el('quote').onclick = () => { state.quote = null; showQuote(); update(); change() }
-input.oninput = () => { state.draft = input.value; update(); change(450) }
+el('quote').onclick = () => { state.quote = null; restartPrompt(state); showQuote(); update(); change() }
+input.oninput = () => { state.draft = input.value; restartPrompt(state); update(); change(450) }
+input.onkeydown = event => {
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+    event.preventDefault()
+    if (!event.repeat && state.draft.trim()) input.form.requestSubmit()
+  }
+}
+el('later').onclick = () => {
+  defer(state)
+  update()
+  change()
+  input.focus()
+}
+el('yes').onclick = () => el('finish').click()
 document.querySelector('#chat form').onsubmit = event => {
   event.preventDefault()
   send(state); change()
@@ -200,7 +284,10 @@ function navigate() {
     if (link.hash === '#' + current.id) link.setAttribute('aria-current', 'page')
     else link.removeAttribute('aria-current')
   }
-  if (current.id === 'chat') el('history').scrollTop = el('history').scrollHeight
+  if (state) {
+    if (current.id === 'chat') { update(); el('history').scrollTop = el('history').scrollHeight }
+    else { schedulePrompt(); dashboard() }
+  }
   window.scrollTo(0, 0)
 }
 window.addEventListener('hashchange', navigate)

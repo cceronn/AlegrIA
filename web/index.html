@@ -36,16 +36,40 @@
 <div id="private" hidden>
 <header><strong>Alegr<span>IA</span></strong>
 <nav aria-label="Principal">
-<a href="#inicio">Inicio</a><a href="#chat">Chat</a><a href="#objetivos">Objetivos</a><a href="#evolucion">Evolución</a><a href="#perfil">Perfil</a>
+<a href="#inicio"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10H15v-7H9v7H3Z"/></svg>Inicio</a>
+<a href="#chat"><svg viewBox="0 0 24 24"><path d="M4 16a9 8 0 1 1 4 3l-5 2Z"/><path d="M8 10h8m-8 4h5"/></svg>Chat</a>
+<a href="#objetivos"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 22 2"/></svg>Objetivos</a>
+<a href="#evolucion"><svg viewBox="0 0 24 24"><path d="M4 19v-5m5 5V9m5 10v-8m5 8V4"/></svg>Evolución</a>
+<a href="#perfil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg>Perfil</a>
 </nav><button id="logout">Salir</button></header>
 <main>
-  <div id="inicio" class="panel hero">
-    <div><small id="date"></small>
-    <h1>Hola, <span class="username"></span>.</h1>
-    <p id="summary"></p>
-    <a class="primary" href="#chat">Conversar con AlegrIA →</a>
-    <a class="more" href="#evolucion">Ver mi actividad</a></div>
-    <img src="/alegria.png" alt="AlegrIA, tu asistente virtual">
+  <div id="inicio">
+    <small id="date"></small>
+    <h1>Hola, <span class="username"></span></h1>
+    <div class="dashboard">
+      <div class="card mood">
+        <img src="/alegria.png" alt="AlegrIA">
+        <small>Tu ánimo hoy</small>
+        <h2 id="feeling"></h2>
+        <p id="summary"></p>
+        <a href="#chat" class="primary" id="talk">Hablar con AlegrIA →</a>
+      </div>
+      <div class="card">
+        <a href="#evolucion" class="card-link">Tu evolución <span>↗</span></a>
+        <p id="weekSummary"></p>
+        <div id="week"></div>
+        <small>Mensajes por día · Chat</small>
+      </div>
+      <div class="card">
+        <h2>Lo importante para ti</h2>
+        <div id="priority"></div>
+      </div>
+      <div class="card">
+        <h2>Cómo te describes</h2>
+        <div id="traits"></div>
+      </div>
+    </div>
+    <p class="note">Basado en frases de tu chat. Toca una observación para ver el mensaje original.</p>
   </div>
   <div id="objetivos" class="panel" hidden>
     <small>Próximamente</small><h1>Mis objetivos</h1>
@@ -54,6 +78,7 @@
   </div>
   <div id="evolucion" class="panel" hidden>
     <small>Evolución</small><h1>Mi actividad</h1>
+    <h2>Últimos 7 días</h2><div id="daily"></div>
     <p>Todo el historial del chat de esta cuenta</p>
     <div class="stats">
       <div><b id="count"></b>Mensajes tuyos</div>
@@ -66,16 +91,20 @@
     <button id="clear">Borrar conversación</button>
   </div>
   <section id="chat" aria-label="Chat" hidden>
-    <h2><img src="/alegria.png" alt="">AlegrIA</h2>
+    <h2><img src="/alegria.png" alt="">AlegrIA <small>Demo</small></h2>
     <div id="history" role="log"></div>
+    <div id="ask" hidden role="group" aria-label="Respuesta de AlegrIA">
+      <span aria-live="polite">¿Ya te respondo?</span>
+      <button id="yes">Sí</button><button id="later">Todavía no</button>
+    </div>
     <form>
       <button type="button" hidden id="quote"></button>
       <div class="row">
-        <textarea rows="2" maxlength="4000" aria-label="Mensaje" placeholder="Escribe un mensaje…"></textarea>
-        <button id="send">Enviar</button>
+        <textarea rows="1" maxlength="4000" aria-label="Mensaje" placeholder="Escribe un mensaje…"></textarea>
+        <button id="send" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
       </div>
       <div class="row"><span id="status" role="status"></span>
-      <button type="button" id="finish">Ya terminé, respóndeme</button></div>
+      <button type="button" id="finish">Ya terminé</button></div>
     </form>
   </section>
 </main></div>

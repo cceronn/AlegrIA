@@ -1,6 +1,12 @@
-# AlegrIA · 0.2.4
+# AlegrIA · 0.3.0
 
 Consulta el [historial de versiones](CHANGELOG.md).
+
+## Inicio y conversación
+
+El inicio reconoce frases directas como «Me siento feliz», «Soy creativo» y «Mi prioridad es estudiar». Toca cada dato para volver a su fuente. Son reglas de texto limitadas y pueden equivocarse. El gráfico cuenta mensajes propios con fecha de los últimos siete días. Los mensajes anteriores a v0.3.0 carecen de fecha y se excluyen de las métricas diarias.
+
+Enter envía y Mayús + Enter añade una línea. La flecha junto a cada mensaje permite responderle. Tras cinco segundos sin escribir, el chat pregunta si puede responder. «Todavía no» aplaza el aviso por treinta segundos de inactividad. La segunda negativa lo cancela hasta cerrar el turno con «Ya terminé». Los borradores y las respuestas en preparación suspenden el aviso.
 
 ## Cuentas
 
@@ -16,7 +22,7 @@ Con «Recordar usuario» la sesión dura 7 días desde el ingreso. Sin marcarla 
 
 1. Abre esta carpeta en VS Code y pulsa F5. También puedes ejecutar `node server.mjs` y abrir http://127.0.0.1:4173.
 2. Edita los archivos de web, guarda y recarga con Ctrl+R. Reinicia el servidor si modificas server.mjs.
-3. Ejecuta `node --test`. Prueba también citar el saludo, enviar tres mensajes, recargar y cerrar el turno dos veces.
+3. Ejecuta `node --test`. Prueba también responder a el saludo, enviar tres mensajes, recargar y cerrar el turno dos veces.
 4. En Control de código fuente revisa los cambios y haz un commit por función. Una vez conectado GitHub, sincroniza después de cada commit. Si trabajas desde otro equipo, descarga los cambios antes de editar.
 5. Detén el servidor con Mayús+F5 o Ctrl+C según cómo lo iniciaste.
 
@@ -34,7 +40,8 @@ Para un repositorio nuevo usa Publicar en GitHub desde VS Code y elige privado. 
 
 - 0.1.1 · 16 de diciembre de 2026. Retrato ficticio generado con IA y navegación entre Inicio, Chat, Objetivos, Evolución y Perfil. Objetivos queda como vista previa. Panel y chat, citas, borrador y cierre manual. JavaScript nativo para poder iterar sin dependencias.
 - 0.2.0. Registro, sesiones y almacenamiento por cuenta.
-- 0.3. Probar IA con casos ficticios, medir costos y validar seguridad antes de usar datos personales.
+- 0.3.0. Inicio personalizado y chat con avisos por turno.
+- Próxima etapa. Probar IA con casos ficticios, medir costos y validar seguridad antes de usar datos personales.
 - Después, memoria editable, decisiones y seguimiento con horario de descanso. Dejar PWA, Android e integraciones para cuando el flujo esté validado.
 
 El presupuesto de cero pesos con IA ilimitada sigue pendiente de validación.
