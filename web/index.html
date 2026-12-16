@@ -64,6 +64,7 @@
       <div class="card">
         <h2>Lo importante para ti</h2>
         <div id="priority"></div>
+        <a id="goalHint" href="#objetivos" hidden></a>
       </div>
       <div class="card">
         <h2>Cómo te describes</h2>
@@ -72,10 +73,28 @@
     </div>
     <p class="note">Basado en frases de tu chat. Toca una observación para ver el mensaje original.</p>
   </div>
-  <div id="objetivos" class="panel" hidden>
-    <small>Próximamente</small><h1>Mis objetivos</h1>
-    <p>Aquí podrás organizar tus metas y revisar tus avances.</p>
-    <a class="primary" href="#chat">Hablar de una meta →</a>
+  <div id="objetivos" class="workspace" hidden>
+    <small id="goalStats" aria-live="polite"></small>
+    <div class="row"><h1>Mis objetivos</h1><button class="primary" id="newGoal">＋ Nuevo objetivo</button></div>
+    <div id="suggestions"></div>
+    <div id="goalList"></div>
+    <details class="sheet"><summary>¿Cómo se registran mis avances?</summary>
+      <p>Las tareas y los subobjetivos valen lo mismo. Si no tienes pasos de esos tipos, puedes ajustar el porcentaje al editar el objetivo. Los hábitos llevan un registro diario independiente.</p>
+      <p>Después de crear un paso, cuéntame cuando lo completes. Por ejemplo, para «Practicar inglés» escribe «Hoy practiqué inglés». Puedes consultar el mensaje original y desmarcar cualquier avance.</p>
+      <p>Solo reviso tus mensajes incluidos en el historial. Al editar o borrar una conversación se recalculan los avances automáticos. Las metas que aceptes y tus registros manuales se conservan.</p>
+      <a href="#chat">Ir al chat →</a>
+    </details>
+    <dialog id="goalEditor" aria-labelledby="goalHeading">
+      <form id="goalForm" class="sheet">
+        <h2 id="goalHeading"></h2>
+        <label>Nombre<input name="titleText" required maxlength="90" pattern=".*\S.*" placeholder="Aprender inglés"></label>
+        <label id="termLabel">Plazo<select name="term"><option>Corto</option><option>Mediano</option><option>Largo</option></select></label>
+        <label id="kindLabel">Tipo<select name="kind"><option>Tarea</option><option>Subobjetivo</option><option>Hábito diario</option></select></label>
+        <label id="dueLabel">Fecha límite opcional<input name="due" type="date"></label>
+        <label id="percentLabel">Progreso (%)<input name="percent" type="number" min="0" max="100" step="1"></label>
+        <div class="row"><button id="cancelGoal" type="button">Cancelar</button><button class="primary">Guardar</button></div>
+      </form>
+    </dialog>
   </div>
   <div id="evolucion" class="workspace" hidden>
     <small>Tu historia</small><h1>Evolución</h1>

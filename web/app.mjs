@@ -1,4 +1,6 @@
 import {learn,profileUI} from './personal.mjs'
+import {goalsUI} from './goals.mjs'
+let drawGoals
 import {chatSummary,revise} from './chat.mjs'
 import {evolutionUI} from './evolution.mjs'
 let fillProfile, evolution, noticeTimer
@@ -20,6 +22,7 @@ async function request(path,body={}) {
   catch(e) { notice(e.message) }
 }
 function refresh() {
+  drawGoals?.()
   document.querySelectorAll('.username').forEach(node=>node.textContent=state.profile.nick||state.profile.full||name)
   dashboard()
   evolution?.draw()
@@ -530,6 +533,7 @@ el('clear').onclick = () => {
     attachment=null
     el('searchChats').value=''
     delete state.reflection; delete state.activeDay; delete state.thread; delete state.memory
+    delete state.dismissedGoals
     prepareDays(state);selected=null
     for (const key of Object.keys(state.origins)) if(state.origins[key]>=0) {
       delete state.origins[key];delete state.profile[key]
@@ -547,6 +551,7 @@ function navigate() {
     else link.removeAttribute('aria-current')
   }
   if (state) {
+    if(current.id==='objetivos')drawGoals?.()
     if (current.id === 'chat') {rollover();render()}
     else { schedulePrompt(); dashboard() }
   }
@@ -563,6 +568,7 @@ try {
   prepareDays(state)
   const learned=learn(state)
   const tools={commit,request,notice,refresh,source}
+  drawGoals=goalsUI(state,tools)
   fillProfile=profileUI(state,session,tools)
   evolution=evolutionUI(state,tools)
   refresh()

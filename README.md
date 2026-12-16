@@ -1,6 +1,16 @@
-# AlegrIA · 0.7.0
+# AlegrIA · 0.8.0
 
 Consulta el [historial de versiones](CHANGELOG.md).
+
+## Objetivos inteligentes
+
+En Objetivos puedes crear metas de corto, mediano y largo plazo y añadir tareas, subobjetivos y hábitos diarios. Las metas y los pasos puntuales admiten fechas límite. Cada tarea o subobjetivo tiene el mismo peso en la barra. Sin pasos puntuales puedes editar el porcentaje. Al añadir el primero, la barra pasa a reflejar los pasos completados. Los hábitos tienen un registro independiente con los últimos siete días editables y un total acumulado.
+
+Inicio y Objetivos pueden sugerir una meta si detectan una intención en dos semanas distintas, con al menos siete días entre menciones en los últimos 90 días. Puedes consultar los mensajes, descartar la idea o editarla y guardarla. Las sugerencias y recomendaciones se calculan en el dispositivo, sin solicitudes adicionales de IA.
+
+Desde la creación de cada paso, las declaraciones explícitas como «Hoy practiqué inglés» pueden marcar «Practicar inglés». Se usan reglas en español que pueden omitir avances o interpretar mal una frase. Revisa el enlace al chat y corrige la marca si hace falta. Al cambiar o borrar mensajes se recalculan los avances automáticos. Borrar el historial conserva los objetivos aceptados y las marcas manuales.
+
+Las recomendaciones aparecen dentro de Objetivos cuando quedan tres días o menos, vence un plazo o pasan siete días sin avances registrados. La aplicación no envía notificaciones en segundo plano.
 
 ## Chats diarios
 

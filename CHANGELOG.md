@@ -1,5 +1,11 @@
 # Historial de AlegrIA
 
+## v0.8.0 · 2026-12-16
+
+Objetivos por plazo con progreso, tareas, subobjetivos, hábitos diarios y fechas límite. Inicio y Objetivos proponen metas recurrentes. Los avances detectados en el chat se pueden revisar y corregir. Se incorporaron recomendaciones para retomar el ritmo y atender vencimientos.
+
+Commit sugerido — AlegrIA v0.8.0 - Añade objetivos inteligentes, hábitos y seguimiento desde el chat
+
 ## v0.7.0 · 2026-12-16
 
 Chats con títulos automáticos, búsqueda, hora local, indicador de escritura animado y respuestas de hasta tres burbujas. Se añadieron reacciones, edición de mensajes propios, eliminación y adjuntos por cuenta con vista previa de imágenes.
