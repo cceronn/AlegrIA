@@ -1,5 +1,6 @@
 import {dayKey,fold} from './chat.mjs'
 import {action} from './personal.mjs'
+import {forgetAnalyses} from './decisions.mjs'
 
 const ordinal=day=>Date.parse(day+'T00:00:00Z')/86400000
 const week=day=>Math.floor((ordinal(day)+3)/7)
@@ -124,6 +125,7 @@ export function goalsUI(s,{commit,source}){
       if(!title)return
       const today=dayKey(Date.now())
       const record=item||{created:Date.now(),start:today}
+      if(!step && item && (item.title!==title||item.due!==fields.due.value))forgetAnalyses(s,{goal:item.title})
       if(step){
         if(record.kind!==fields.kind.selectedIndex){
           delete record.done
@@ -158,6 +160,7 @@ export function goalsUI(s,{commit,source}){
     const remove=action('Eliminar',()=>{
       if(!confirm('¿Eliminar «'+item.title+'» y sus registros?'))return
       const list=parent?parent.steps:s.goals
+      if(!parent)forgetAnalyses(s,{goal:item.title})
       list.splice(list.indexOf(item),1)
       save()
     })

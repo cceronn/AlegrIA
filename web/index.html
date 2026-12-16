@@ -40,6 +40,7 @@
 <a href="#inicio"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10H15v-7H9v7H3Z"/></svg>Inicio</a>
 <a href="#chat"><svg viewBox="0 0 24 24"><path d="M4 16a9 8 0 1 1 4 3l-5 2Z"/><path d="M8 10h8m-8 4h5"/></svg>Chat</a>
 <a href="#objetivos"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 22 2"/></svg>Objetivos</a>
+<a href="#decisiones"><svg viewBox="0 0 24 24"><path d="M12 21v-6L5 8V3m7 12 7-7V3M2 6l3-3 3 3m8 0 3-3 3 3"/></svg>Decisiones</a>
 <a href="#evolucion"><svg viewBox="0 0 24 24"><path d="M4 19v-5m5 5V9m5 10v-8m5 8V4"/></svg>Evolución</a>
 <a href="#perfil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg>Perfil</a>
 </nav><button id="logout">Salir</button></header>
@@ -47,6 +48,7 @@
   <div id="inicio">
     <small id="date"></small>
     <h1>Hola, <span class="username"></span></h1>
+    <a id="decisionHint" class="sheet" href="#decisiones" hidden></a>
     <div class="dashboard">
       <div class="card mood">
         <img src="/alegria.png" alt="AlegrIA">
@@ -93,6 +95,32 @@
         <label id="dueLabel">Fecha límite opcional<input name="due" type="date"></label>
         <label id="percentLabel">Progreso (%)<input name="percent" type="number" min="0" max="100" step="1"></label>
         <div class="row"><button id="cancelGoal" type="button">Cancelar</button><button class="primary">Guardar</button></div>
+      </form>
+    </dialog>
+  </div>
+  <div id="decisiones" class="workspace" hidden>
+    <small>Asistente de decisiones</small>
+    <div class="row"><h1>Mis decisiones</h1><button class="primary" id="newDecision">＋ Nueva decisión</button></div>
+    <div id="decisionList"></div>
+    <dialog id="decisionEditor" aria-labelledby="decisionHeading">
+      <form class="sheet" id="decisionForm">
+        <h2 id="decisionHeading"></h2>
+        <label>¿Qué estás considerando?<input required name="question" maxlength="160" placeholder="¿Acepto el nuevo trabajo?"></label>
+        <label>Contexto y prioridades<textarea name="context" rows="4" maxlength="1200" placeholder="Qué te importa, qué te preocupa y qué sabes de los costos"></textarea></label>
+        <label>De dos a cuatro opciones, una por línea<textarea name="optionsText" rows="4" required maxlength="600" placeholder="Aceptar la oferta&#10;Seguir en mi trabajo actual"></textarea></label>
+        <label>¿Cuándo quieres revisarlo?<input type="date" name="review" required></label>
+        <small>Te preguntaré en Inicio al llegar la fecha. Guardar no envía tus datos a la IA.</small>
+        <div class="actions"><button class="primary">Guardar</button><button type="button" id="cancelDecision">Cancelar</button></div>
+      </form>
+    </dialog>
+    <dialog id="reviewEditor" aria-labelledby="reviewHeading">
+      <form class="sheet" id="reviewForm">
+        <h2 id="reviewHeading"></h2>
+        <label>¿Qué decidiste?<input list="alternatives" name="choice" maxlength="180" placeholder="Elige una opción o escribe otra"></label>
+        <datalist id="alternatives"></datalist>
+        <label>¿Cómo resultó?<textarea name="outcome" rows="4" maxlength="800" placeholder="Puedes dejarlo en blanco hasta saber cómo te fue"></textarea></label>
+        <label>Próxima revisión<input name="review" type="date" required></label>
+        <div class="actions"><button class="primary">Guardar</button><button id="cancelReview" type="button">Cancelar</button></div>
       </form>
     </dialog>
   </div>
@@ -171,6 +199,7 @@
 <dialog id="messageActions" aria-label="Opciones del mensaje">
   <button id="closeActions" aria-label="Cerrar">×</button>
   <strong>Reaccionar</strong><div id="reactions"></div>
+  <button id="considerDecision">Explorar una decisión</button>
   <label id="editLabel">Editar mensaje<textarea id="editedText" maxlength="4000" rows="4"></textarea></label>
   <div class="row"><button id="deleteMessage">Eliminar</button><button id="saveMessage">Guardar cambios</button></div>
 </dialog>

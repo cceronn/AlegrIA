@@ -1,5 +1,7 @@
 import {learn,profileUI} from './personal.mjs'
 import {goalsUI} from './goals.mjs'
+import {decisionsUI,forgetAnalyses} from './decisions.mjs'
+let decisions
 let drawGoals
 import {chatSummary,revise} from './chat.mjs'
 import {evolutionUI} from './evolution.mjs'
@@ -22,6 +24,7 @@ async function request(path,body={}) {
   catch(e) { notice(e.message) }
 }
 function refresh() {
+  decisions?.draw()
   drawGoals?.()
   document.querySelectorAll('.username').forEach(node=>node.textContent=state.profile.nick||state.profile.full||name)
   dashboard()
@@ -331,6 +334,13 @@ el('closeActions').onclick=()=>actions.close()
 function options(index){
   if(busy)return notice('Espera a que termine el envío.')
   const m=state.messages[index]
+  el('considerDecision').hidden=!m.mine||!!m.excluded
+  el('considerDecision').onclick=()=>{
+    actions.close()
+    location.hash='decisiones'
+    navigate()
+    decisions.fromChat(m.text)
+  }
   el('reactions').replaceChildren()
   for(const emoji of ['❤️','👍','😂','😮','😢','🙏']){
     const button=document.createElement('button')
@@ -348,6 +358,7 @@ function options(index){
   function apply(text){
     actions.close()
     revise(state,index,text)
+    forgetAnalyses(state,{message:index,removed:text==null})
     learn(state);fillProfile();refresh()
     if(!dailyChats(state).some(([day])=>day===selected))selected=state.activeDay
     change();render();highlight(index)
@@ -534,6 +545,7 @@ el('clear').onclick = () => {
     el('searchChats').value=''
     delete state.reflection; delete state.activeDay; delete state.thread; delete state.memory
     delete state.dismissedGoals
+    forgetAnalyses(state,{chatOnly:true})
     prepareDays(state);selected=null
     for (const key of Object.keys(state.origins)) if(state.origins[key]>=0) {
       delete state.origins[key];delete state.profile[key]
@@ -552,6 +564,7 @@ function navigate() {
   }
   if (state) {
     if(current.id==='objetivos')drawGoals?.()
+    if(current.id==='decisiones')decisions?.draw()
     if (current.id === 'chat') {rollover();render()}
     else { schedulePrompt(); dashboard() }
   }
@@ -569,6 +582,7 @@ try {
   const learned=learn(state)
   const tools={commit,request,notice,refresh,source}
   drawGoals=goalsUI(state,tools)
+  decisions=decisionsUI(state,tools)
   fillProfile=profileUI(state,session,tools)
   evolution=evolutionUI(state,tools)
   refresh()

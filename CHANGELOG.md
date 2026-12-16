@@ -1,5 +1,11 @@
 # Historial de AlegrIA
 
+## v0.9.0 · 2026-12-16
+
+Asistente de decisiones con comparación de dos a cuatro opciones, preguntas guía y análisis bajo demanda con Workers AI. Incluye vista previa de antecedentes y metas, acceso desde el chat y seguimiento de la elección y su resultado en Inicio y Decisiones.
+
+Commit sugerido — AlegrIA v0.9.0 - Añade el asistente de decisiones y el seguimiento de resultados
+
 ## v0.8.0 · 2026-12-16
 
 Objetivos por plazo con progreso, tareas, subobjetivos, hábitos diarios y fechas límite. Inicio y Objetivos proponen metas recurrentes. Los avances detectados en el chat se pueden revisar y corregir. Se incorporaron recomendaciones para retomar el ritmo y atender vencimientos.

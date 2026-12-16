@@ -9,6 +9,7 @@ import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 
 const files = new Map([
+  ['/decisions.mjs','text/javascript'],
   ['/goals.mjs','text/javascript'],
   ['/places.json','application/json'], ['/alegria.png', 'image/png'],
   ['/', 'text/html'], ['/style.css', 'text/css'],

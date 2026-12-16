@@ -1,4 +1,4 @@
-# AlegrIA · 0.8.0
+# AlegrIA · 0.9.0
 
 Consulta el [historial de versiones](CHANGELOG.md).
 
@@ -11,6 +11,16 @@ Inicio y Objetivos pueden sugerir una meta si detectan una intención en dos sem
 Desde la creación de cada paso, las declaraciones explícitas como «Hoy practiqué inglés» pueden marcar «Practicar inglés». Se usan reglas en español que pueden omitir avances o interpretar mal una frase. Revisa el enlace al chat y corrige la marca si hace falta. Al cambiar o borrar mensajes se recalculan los avances automáticos. Borrar el historial conserva los objetivos aceptados y las marcas manuales.
 
 Las recomendaciones aparecen dentro de Objetivos cuando quedan tres días o menos, vence un plazo o pasan siete días sin avances registrados. La aplicación no envía notificaciones en segundo plano.
+
+## Asistente de decisiones
+
+En Decisiones, selecciona «Nueva decisión» o usa «Explorar una decisión» en el menú de un mensaje propio. Escribe una pregunta, tus prioridades y entre dos y cuatro alternativas, una por línea. Al guardar tendrás preguntas guía, incluso en el servidor local. Puedes registrar una elección distinta a las opciones iniciales.
+
+Abre «Contexto para la próxima consulta» para revisar qué se enviará. «Analizar con AlegrIA» usa una solicitud de la cuota diaria compartida de Workers AI. Incluye la pregunta, el contexto, las opciones, hasta cinco fragmentos de mensajes propios no excluidos, tres decisiones anteriores con resultado y ocho metas con sus plazos. La selección de antecedentes usa coincidencias de palabras y puede omitir experiencias relevantes. Puedes añadir detalles en el contexto.
+
+El análisis compara ventajas, desventajas, riesgos, consecuencias futuras, impacto económico y emocional, experiencias similares y compatibilidad con objetivos. Es orientativo. Revisa supuestos y datos antes de decidir. Si cambias o eliminas una fuente, se descartan los análisis afectados. El historial del chat y los registros manuales de decisiones son independientes. Si copias un mensaje a una decisión, ese texto se conserva al borrar el chat.
+
+Elige una fecha de revisión, inicialmente dentro de siete días. En Inicio y Decisiones se preguntará qué elegiste y, tras registrar la elección, cómo te fue en la siguiente fecha. Puedes aplazar la revisión o registrar el resultado y cerrar el seguimiento. Los avisos aparecen dentro de la aplicación.
 
 ## Chats diarios
 

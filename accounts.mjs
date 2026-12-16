@@ -1,5 +1,6 @@
 import {Buffer} from 'node:buffer'
 import {recall} from './memory.mjs'
+import {decisionContext,analyzeDecision} from './web/decisions.mjs'
 import {randomBytes, createHash, pbkdf2Sync, timingSafeEqual} from 'node:crypto'
 
 const day = 86400
@@ -135,9 +136,23 @@ export function createApi(run, derivePassword = derive, ai) {
       run('DELETE FROM sessions WHERE name=?',name)
       return result({},200,cookie(''))
     }
-    if (path === '/api/dialogue' || path === '/api/reflection') {
+    if (path === '/api/dialogue' || path === '/api/reflection' || path === '/api/decision') {
       if (!ai) return error('La IA está disponible en Cloudflare. Conservé tu conversación.',503)
       const s=JSON.parse(chat)
+      function quotaExceeded(){
+        const today=Math.floor(now/86400000)
+        run('DELETE FROM ai_usage WHERE day<?',today)
+        const used=run('INSERT INTO ai_usage VALUES(?,1) ON CONFLICT(day) DO UPDATE SET hits=hits+1 RETURNING hits',today)[0]
+        return used.hits>40
+      }
+      if(path==='/api/decision'){
+        const d=s?.decisions?.find(item=>item.id===body.id)
+        if(!d||!Array.isArray(d.options)||d.options.length<2||d.options.length>4)
+          return error('Guarda una decisión con dos a cuatro opciones.',400)
+        if(quotaExceeded())return error('Se alcanzó el límite diario de IA de la demo.',429)
+        try {return result(await analyzeDecision(ai,decisionContext(s,d)))}
+        catch {return error('El análisis quedó incompleto. Puedes volver a intentarlo.',503)}
+      }
       const reflection=path==='/api/reflection'
       const last=s?.messages?.findLastIndex(m=>m.mine&&!m.excluded)??-1
       if(last<0)return error('Cuéntame algo primero.',400)
@@ -150,10 +165,7 @@ export function createApi(run, derivePassword = derive, ai) {
         lines.unshift({i,role:m.mine?'persona':'AlegrIA',date:m.day||null,text:m.text.slice(0,800),
           adjunto:m.file?.name,replyTo:original&&!original.excluded?original.text.slice(0,250):undefined})
       }
-      const today=Math.floor(now/86400000)
-      run('DELETE FROM ai_usage WHERE day<?',today)
-      const used=run('INSERT INTO ai_usage VALUES(?,1) ON CONFLICT(day) DO UPDATE SET hits=hits+1 RETURNING hits',today)[0]
-      if(used.hits>40)return error('Se alcanzó el límite diario de IA de la demo.',429)
+      if(quotaExceeded())return error('Se alcanzó el límite diario de IA de la demo.',429)
       const task=reflection
         ? 'Escribe en primera persona qué piensas de la persona, con franqueza y calidez. Diferencia hechos de hipótesis. Señala un cambio o tensión concreta solo si hay evidencia. Máximo 100 palabras. Si la opinión anterior sigue vigente, responde exactamente IGUAL. En la primera reflexión nunca respondas IGUAL. Devuelve texto simple.'
         : 'Responde al último turno como una conversación natural en 1 a 3 frases. Si no está claro cómo se siente, pregúntalo con tacto sin repetir preguntas. Interpreta solo el ánimo de la persona, a partir de lo que cuenta y de sus respuestas, no el de terceros. Devuelve exclusivamente JSON {"reply":"respuesta","mood":"emoción breve o cadena vacía si no sabes","level":0,"index":0}. level de 1 difícil a 5 positivo, 0 si incierto. index es el i del mensaje de la persona que lo demuestra en el último turno.'
