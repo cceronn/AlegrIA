@@ -123,7 +123,9 @@
     </details>
   </div>
   <div id="chat" hidden>
-    <aside id="inbox" class="sheet"><h2>Chats</h2><div id="threads"></div></aside>
+    <aside id="inbox" class="sheet"><h2>Chats</h2>
+      <input id="searchChats" type="search" aria-label="Buscar conversaciones" placeholder="Buscar en los chats…">
+      <div id="threads"></div></aside>
     <section id="conversation" hidden>
     <h2><button id="back" aria-label="Volver a los chats">‹</button><img src="/alegria.png" alt="">AlegrIA <small id="chatDay"></small></h2>
     <div id="carry" hidden>¿Seguimos con la conversación anterior? <button id="resume">Sí, sigamos</button> <button id="fresh">Empezar otra</button></div>
@@ -134,7 +136,10 @@
     </div>
     <form>
       <button type="button" hidden id="quote"></button>
+      <input hidden type="file" id="attachment" accept=".jpg,.jpeg,.png,.webp,.gif,.heic,.pdf,.txt,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.odt">
+      <button hidden type="button" id="removeFile"></button>
       <div class="row">
+        <button type="button" id="attach" aria-label="Adjuntar foto o documento" title="Adjuntar hasta 5 MB">＋</button>
         <textarea rows="1" maxlength="4000" aria-label="Mensaje" placeholder="Escribe un mensaje…"></textarea>
         <button id="send" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
       </div>
@@ -144,5 +149,11 @@
     <button id="continueToday" hidden>Retomar este chat hoy →</button>
   </section></div>
 </main></div>
+<dialog id="messageActions" aria-label="Opciones del mensaje">
+  <button id="closeActions" aria-label="Cerrar">×</button>
+  <strong>Reaccionar</strong><div id="reactions"></div>
+  <label id="editLabel">Editar mensaje<textarea id="editedText" maxlength="4000" rows="4"></textarea></label>
+  <div class="row"><button id="deleteMessage">Eliminar</button><button id="saveMessage">Guardar cambios</button></div>
+</dialog>
 <footer>AlegrIA usa Workers AI para conversar y reflexionar. Puede equivocarse.</footer>
 </html>

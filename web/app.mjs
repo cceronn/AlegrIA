@@ -1,4 +1,5 @@
 import {learn,profileUI} from './personal.mjs'
+import {chatSummary,revise} from './chat.mjs'
 import {evolutionUI} from './evolution.mjs'
 let fillProfile, evolution, noticeTimer
 function notice(text) {
@@ -26,7 +27,7 @@ function refresh() {
 import {initial, send, finish, insights, waitTime, restartPrompt, defer,dayKey,prepareDays,chooseThread,dailyChats} from './chat.mjs'
 
 const el = id => document.getElementById(id)
-const input = document.querySelector('textarea')
+const input = document.querySelector('#chat textarea')
 const auth = el('auth')
 const rememberedUser = 'alegria.rememberedUser'
 try {
@@ -154,7 +155,7 @@ document.addEventListener('visibilitychange',async()=>{
     rollover(); schedulePrompt(); dashboard()
   } catch { location.reload() }
 })
-let selected=null, busy=false
+let selected=null, busy=false, uploading=false, attachment=null
 function dateTitle(day){
   if(day==='legacy')return 'Sin fecha'
   const date=new Date(day+'T12:00:00')
@@ -169,23 +170,30 @@ function resumeFrom(i){
   chooseThread(state,i)
   change()
 }
-function drawList(){
+el('searchChats').oninput=()=>drawThreads()
+function drawThreads(){
   const list=el('threads')
   list.replaceChildren()
   for(const [day,indexes] of dailyChats(state)){
-    const last=state.messages[indexes.at(-1)]
+    const summary=chatSummary(state.messages,indexes,el('searchChats').value)
+    if(!summary)continue
+    const last=state.messages[summary.match??indexes.at(-1)]
     const item=document.createElement('button')
     const title=document.createElement('b')
     const preview=document.createElement('span')
     const icon=document.createElement('i')
     icon.textContent=day==='legacy'?'…':day.slice(-2)
-    title.textContent=dateTitle(day)
-    preview.textContent=last?.text||'Abrir conversación'
+    title.textContent=summary.title||dateTitle(day)
+    preview.textContent=(summary.title?dateTitle(day)+' · ':'')+(last?.text||'Abrir conversación')
     item.append(icon,title,preview)
-    item.onclick=()=>openDay(day)
+    item.onclick=()=>{openDay(day);if(summary.match!=null)highlight(summary.match)}
     if(selected===day)item.setAttribute('aria-current','true')
     list.append(item)
   }
+  if(!list.childElementCount)list.textContent='No encontré conversaciones.'
+}
+function drawList(){
+  drawThreads()
   const today=selected===state.activeDay
   el('conversation').hidden=!selected
   el('chatDay').textContent=selected?dateTitle(selected):''
@@ -235,7 +243,7 @@ function schedulePrompt() {
   clearTimeout(promptTimer)
   el('ask').hidden = true
   if (!state || document.hidden || el('chat').hidden) return
-  if (busy || selected!==state.activeDay || el('conversation').hidden) return
+  if (busy || attachment || el('messageActions').open || selected!==state.activeDay || el('conversation').hidden) return
   const delay = waitTime(state)
   if (delay == null) return
   promptTimer = setTimeout(()=>{
@@ -301,13 +309,94 @@ function dashboard() {
 }
 function update() {
   input.disabled=busy || state.chooseThread
-  el('send').disabled = input.disabled || !state.draft.trim()
-  el('finish').disabled = busy || !state.pending || !!state.draft.trim()
-  el('status').textContent = busy?'AlegrIA está escribiendo…':state.draft.trim() ? 'Mensaje por enviar'
+  el('attach').disabled=input.disabled
+  el('removeFile').disabled=busy
+  el('removeFile').hidden=!attachment
+  el('removeFile').textContent=attachment?'× '+attachment.name+' · Solo se comparte el nombre con la IA':''
+  el('send').disabled = input.disabled || (!state.draft.trim()&&!attachment)
+  el('finish').disabled = busy || !state.pending || !!state.draft.trim() || !!attachment
+  el('status').classList.toggle('typing',busy&&!uploading)
+  el('status').textContent = uploading?'Subiendo archivo…':busy?'AlegrIA está escribiendo…':state.draft.trim()||attachment ? 'Mensaje por enviar'
     : state.pending ? state.deferrals===2 ? 'Avísame al terminar' : 'Te leo…' : 'Tu turno'
   input.style.height = 'auto'
   input.style.height = Math.min(120,input.scrollHeight || 42)+'px'
   schedulePrompt()
+}
+const actions=el('messageActions')
+actions.onclose=schedulePrompt
+el('closeActions').onclick=()=>actions.close()
+function options(index){
+  if(busy)return notice('Espera a que termine el envío.')
+  const m=state.messages[index]
+  el('reactions').replaceChildren()
+  for(const emoji of ['❤️','👍','😂','😮','😢','🙏']){
+    const button=document.createElement('button')
+    button.textContent=emoji
+    button.setAttribute('aria-pressed',String(m.reaction===emoji))
+    button.onclick=()=>{
+      if(m.reaction===emoji)delete m.reaction
+      else m.reaction=emoji
+      actions.close();change();render();highlight(index)
+    }
+    el('reactions').append(button)
+  }
+  el('editLabel').hidden=el('saveMessage').hidden=!m.mine
+  el('editedText').value=m.text
+  function apply(text){
+    actions.close()
+    revise(state,index,text)
+    learn(state);fillProfile();refresh()
+    if(!dailyChats(state).some(([day])=>day===selected))selected=state.activeDay
+    change();render();highlight(index)
+  }
+  el('saveMessage').onclick=()=>{
+    const text=el('editedText').value.trim()
+    if(!text)return notice('Escribe un mensaje.')
+    apply(text)
+  }
+  el('deleteMessage').onclick=()=>{
+    if(confirm('¿Eliminar este mensaje y su adjunto del historial?'))apply(null)
+  }
+  actions.showModal()
+  schedulePrompt()
+}
+function fileButton(file){
+  const container=document.createElement('div')
+  const button=document.createElement('button')
+  button.className='download'
+  button.textContent='↓ '+file.name
+  button.onclick=async()=>{
+    button.disabled=true
+    const result=await request('file',{id:file.id})
+    button.disabled=false
+    if(!result)return
+    const link=document.createElement('a')
+    const bytes=Uint8Array.from(atob(result.data),c=>c.charCodeAt(0))
+    link.href=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}))
+    link.download=file.name
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),10000)
+  }
+  if(/\.(png|jpe?g|gif|webp)$/i.test(file.name)){
+    const view=document.createElement('button')
+    view.className='download'
+    view.textContent='Ver imagen'
+    view.onclick=async()=>{
+      view.disabled=true
+      const result=await request('file',{id:file.id})
+      view.disabled=false
+      if(!result)return
+      const img=document.createElement('img')
+      img.className='photo'
+      img.alt=file.name
+      img.onerror=()=>{img.replaceWith(view);notice('No se pudo mostrar la imagen.')}
+      img.src='data:image/'+file.name.split('.').pop().toLowerCase().replace(/^jpg$/,'jpeg')+';base64,'+result.data
+      view.replaceWith(img)
+    }
+    container.append(view)
+  }
+  container.append(button)
+  return container
 }
 function render() {
   const log = el('history')
@@ -337,7 +426,16 @@ function render() {
       update(); change()
       input.focus()
     }
-    bubble.append(message.text)
+    if(message.text!=='📎 '+message.file?.name || !message.file)bubble.append(message.text)
+    if(message.file)bubble.append(fileButton(message.file))
+    const meta=document.createElement('button')
+    meta.className='messageMeta'
+    meta.title='Reaccionar o gestionar mensaje'
+    const time=message.at?new Date(message.at).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'}):''
+    meta.textContent=[message.reaction,message.edited?'Editado':'',time,'•••'].filter(Boolean).join('  ')
+    meta.setAttribute('aria-label',meta.title+' '+meta.textContent)
+    meta.onclick=()=>options(index)
+    bubble.append(meta)
     row.append(bubble,cite)
     log.append(row)
   })
@@ -346,7 +444,7 @@ function render() {
   showQuote()
   const count = state.messages.filter(m => m.mine).length
   el('count').textContent = count
-  el('turns').textContent = state.messages.length - count - 1
+  el('turns').textContent = state.messages.filter((m,i)=>!m.mine&&!m.continuation&&!m.greeting&&(i||m.at)).length
   dashboard()
   update()
   log.scrollTop = log.scrollHeight
@@ -362,7 +460,7 @@ input.oninput = () => { state.draft = input.value; restartPrompt(state); update(
 input.onkeydown = event => {
   if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
     event.preventDefault()
-    if (!event.repeat && state.draft.trim()) input.form.requestSubmit()
+    if (!event.repeat && (state.draft.trim()||attachment)) input.form.requestSubmit()
   }
 }
 el('later').onclick = () => {
@@ -372,16 +470,48 @@ el('later').onclick = () => {
   input.focus()
 }
 el('yes').onclick = () => el('finish').click()
-document.querySelector('#chat form').onsubmit = event => {
+el('attach').onclick=()=>el('attachment').click()
+el('removeFile').onclick=()=>{attachment=null;update()}
+function selectFile(file){
+  if(!file || busy)return
+  if(!file.size || file.size>5242880)return notice('Selecciona un archivo de hasta 5 MB que no esté vacío.')
+  if(!el('attachment').accept.split(',').includes('.'+file.name.split('.').pop().toLowerCase()))
+    return notice('Selecciona una imagen, PDF, texto o documento de oficina.')
+  attachment=file
+  update()
+}
+el('attachment').onchange=e=>{selectFile(e.target.files[0]);e.target.value=''}
+input.addEventListener('paste',e=>{
+  if(e.clipboardData.files.length){e.preventDefault();selectFile(e.clipboardData.files[0])}
+})
+document.querySelector('#chat form').onsubmit = async event => {
   event.preventDefault()
   rollover()
   if(busy || state.chooseThread || selected!==state.activeDay)return
-  send(state); learn(state); refresh(); fillProfile(); change()
+  let file
+  if(attachment){
+    busy=uploading=true;update()
+    const pending=attachment
+    try{
+      const data=await new Promise((resolve,reject)=>{
+        const reader=new FileReader()
+        reader.onload=()=>resolve(reader.result.split(',')[1])
+        reader.onerror=reject
+        reader.readAsDataURL(pending)
+      })
+      const result=await request('upload',{data})
+      if(!result || pending!==attachment)return
+      file={id:result.id,name:pending.name}
+      attachment=null
+    }catch{return notice('No se pudo leer el archivo.')}
+    finally{busy=uploading=false;update()}
+  }
+  send(state,file); learn(state); refresh(); fillProfile(); change()
   render()
   input.focus()
 }
 el('finish').onclick = async () => {
-  if(busy||!state.pending||state.draft.trim())return
+  if(busy||attachment||!state.pending||state.draft.trim())return
   busy=true;update()
   const original=state.messages.at(-1)
   const response=await request('dialogue')
@@ -397,6 +527,8 @@ el('finish').onclick = async () => {
 el('clear').onclick = () => {
   if (confirm('¿Borrar el historial, el borrador y los datos y recuerdos extraídos del chat? Se conservan los datos manuales.')) {
     Object.assign(state,initial(),{learned:1,deferrals:0,askAt:null})
+    attachment=null
+    el('searchChats').value=''
     delete state.reflection; delete state.activeDay; delete state.thread; delete state.memory
     prepareDays(state);selected=null
     for (const key of Object.keys(state.origins)) if(state.origins[key]>=0) {

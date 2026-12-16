@@ -1,5 +1,11 @@
 # Historial de AlegrIA
 
+## v0.7.0 · 2026-12-16
+
+Chats con títulos automáticos, búsqueda, hora local, indicador de escritura animado y respuestas de hasta tres burbujas. Se añadieron reacciones, edición de mensajes propios, eliminación y adjuntos por cuenta con vista previa de imágenes.
+
+Commit sugerido — AlegrIA v0.7.0 - Añade reacciones, edición, búsqueda y adjuntos al chat
+
 ## v0.6.0 · 2026-12-16
 
 El chat y las reflexiones recuperan antecedentes de la cuenta entre días y temas, sin sección visual ni solicitudes adicionales de IA.

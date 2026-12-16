@@ -1,8 +1,20 @@
-# AlegrIA · 0.6.0
+# AlegrIA · 0.7.0
 
 Consulta el [historial de versiones](CHANGELOG.md).
 
 ## Chats diarios
+
+Cada chat toma su título de una frase de tus mensajes. Busca por texto o nombre de archivo sin distinguir mayúsculas ni tildes. Al abrir un resultado se resalta la última coincidencia del día.
+
+La hora local y el botón «•••» aparecen al pie de cada burbuja. Los mensajes antiguos sin fecha conservan solo el menú. Puedes reaccionar, quitar la reacción tocándola de nuevo, editar tus mensajes y eliminar mensajes de ambos participantes. Al editar o eliminar se revisan las citas y el perfil aprendido y se descarta la reflexión anterior. Las respuestas ya enviadas no se reescriben.
+
+Mientras AlegrIA prepara la respuesta verás un indicador animado que respeta la preferencia de movimiento reducido. Una respuesta puede ocupar hasta tres burbujas en un solo turno.
+
+## Archivos en el chat
+
+Usa «＋» para elegir una foto o documento, o pega una captura en el campo de mensaje. Puedes enviar un archivo por mensaje, con o sin texto. El límite es de 5 MB por archivo y aproximadamente 25 MB por cuenta. Los archivos se guardan por separado del historial y se descargan desde la conversación. JPG, PNG, GIF y WebP también tienen vista previa. El borrador solo conserva el texto al recargar.
+
+Workers AI recibe el nombre y el texto del mensaje. No tiene acceso al contenido del archivo. La exportación del historial incluye referencias a los adjuntos. Descarga los originales por separado antes de eliminar el mensaje, el historial o la cuenta.
 
 Cada conversación se agrupa según la fecha local del dispositivo. Al abrir un día nuevo se conserva el hilo si quedaba un turno, un borrador o una respuesta pendiente. Si el turno estaba cerrado, puedes continuar o empezar otro tema. Los mensajes históricos sin fecha se conservan juntos. Las citas apuntan al original incluso entre días.
 

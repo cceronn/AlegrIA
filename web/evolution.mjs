@@ -127,11 +127,11 @@ export function evolutionUI(s,{commit,request,source,notice}) {
     const last=s.messages.findLastIndex(m=>m.mine&&!m.excluded)
     const today=dateKey(Date.now())
     if(loading || last<0 || (!force && (s.reflection?.checked===today || s.reflection?.last===last))) return
-    const original=s.messages[last]
+    const original=s.messages[last], revision=s.revision
     loading=true;draw()
     const result=await request('reflection',{force})
     loading=false
-    if(result && s.messages[last]===original){
+    if(result && s.messages[last]===original && s.revision===revision){
       const old=s.reflection||{}
       const changed=result.text && result.text!==old.text
       s.reflection={last,checked:today,text:changed?result.text:old.text,at:changed?Date.now():old.at}

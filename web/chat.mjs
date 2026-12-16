@@ -1,14 +1,14 @@
 export function initial() {
   return {
-    messages: [{text: 'Hola. ¿Qué tienes en mente hoy?'}],
+    messages: [{text: 'Hola. ¿Qué tienes en mente hoy?',at:Date.now(),greeting:true}],
     draft: '', quote: null, pending: 0
   }
 }
 
-export function send(state) {
-  const text = state.draft.trim()
+export function send(state,file) {
+  const text = state.draft.trim() || (file?'📎 '+file.name:'')
   if (!text) return
-  state.messages.push({text, mine: true, quote: state.quote, at: Date.now(),day:dayKey(Date.now()),thread:state.thread||'original'})
+  state.messages.push({text, ...(file?{file}:{}), mine: true, quote: state.quote, at: Date.now(),day:dayKey(Date.now()),thread:state.thread||'original'})
   state.pending++
   restartPrompt(state)
   state.draft = ''
@@ -17,7 +17,11 @@ export function send(state) {
 
 export function finish(state,answer='¿Cómo te sientes con esto?') {
   if (!state.pending || state.draft.trim()) return
-  state.messages.push({text:answer,at:Date.now(),day:dayKey(Date.now()),thread:state.thread||'original'})
+  const at=Date.now()
+  const parts=answer.trim().split(/\n+|(?<=[.!?])\s+(?=[¿¡A-ZÁÉÍÓÚÑ])/u).map(t=>t.trim()).filter(Boolean)
+  if(parts.length>3) parts.push(parts.splice(2).join(' '))
+  for(const [i,text] of parts.entries())
+    state.messages.push({text,at,day:dayKey(at),thread:state.thread||'original',continuation:i>0})
   state.pending = 0
   state.deferrals = 0
   state.askAt = null
@@ -102,4 +106,56 @@ export function dailyChats(state) {
     days.get(m.day).push(i)
   })
   return [...days].sort(([a],[b])=>a==='legacy'?1:b==='legacy'?-1:b.localeCompare(a))
+}
+
+export const fold=text=>text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
+
+export function chatSummary(messages,indexes,search=''){
+  const query=fold(search.trim())
+  let title='',score=-1,match
+  for(const i of indexes){
+    const m=messages[i]
+    if(query && fold(m.text+' '+(m.file?.name||'')).includes(query))match=i
+    if(!m.mine || m.excluded)continue
+    const phrase=m.text.replace(/^(?:hola[,! ]*|buenos días[,! ]*|quiero hablar (?:de|sobre) )+/iu,'')
+      .split(/[.!?\n]/u)[0].trim().replace(/\s+/g,' ')
+    const weight=Math.min(6,new Set(fold(phrase).match(/[a-z]{4,}/g)).size)
+    if(phrase && weight>score){
+      score=weight
+      title=phrase.length>44?phrase.slice(0,43).replace(/\s+\S*$/,'')+'…':phrase
+    }
+  }
+  if(query && match==null && !fold(title).includes(query))return null
+  return {title,match}
+}
+
+export function revise(s,index,text){
+  const m=s.messages[index]
+  if(!m)return
+  if(text==null){
+    if(index>=s.messages.length-s.pending)s.pending--
+    s.messages.splice(index,1)
+    const adjust=i=>i===index?null:i>index?i-1:i
+    s.quote=adjust(s.quote)
+    for(const item of s.messages){
+      if(item.quote!=null)item.quote=adjust(item.quote)
+      if(item.feeling)item.feeling.index=adjust(item.feeling.index)
+    }
+    if(!m.mine && !m.continuation && s.messages[index]?.continuation)
+      s.messages[index].continuation=false
+  }else{
+    if(!m.mine || !text.trim())return
+    s.messages[index]={...m,text:text.trim(),edited:true}
+    delete s.messages[index].feeling
+  }
+  delete s.reflection
+  s.revision=(s.revision||0)+1
+  delete s.memory
+  s.learned=0
+  for(const key of Object.keys(s.origins||{}))if(s.origins[key]>=0){
+    delete s.origins[key]
+    delete s.profile[key]
+  }
+  if(!s.messages.some(item=>item.mine))s.chooseThread=false
+  restartPrompt(s)
 }
