@@ -1,5 +1,10 @@
 # Historial de AlegrIA
 
+## v0.23.1 · 2026-12-17
+
+- Unifica los colores de la interfaz, el retrato y los iconos con la paleta azul de AlegrIA.
+- Aplica la misma identidad a la descarga, el historial de versiones, la brújula, los avisos sin conexión y la app para Android.
+
 ## v0.23.0 · 2026-12-17
 
 - Inicio muestra la versión actual y un historial desplegable con resúmenes por serie y todos los números de versión desde la 0.1.0.

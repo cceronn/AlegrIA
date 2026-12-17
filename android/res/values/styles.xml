@@ -1,9 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="alegria_ink">#102b46</color>
+    <color name="alegria_sky">#77ccf4</color>
+    <color name="alegria_paper">#f3f8fc</color>
+    <color name="alegria_action">#2f5b7a</color>
     <style name="AlegriaTheme" parent="android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:statusBarColor">#103c32</item>
-        <item name="android:navigationBarColor">#103c32</item>
-        <item name="android:windowBackground">#f3f8fc</item>
+        <item name="android:statusBarColor">@color/alegria_ink</item>
+        <item name="android:navigationBarColor">@color/alegria_ink</item>
+        <item name="android:windowBackground">@color/alegria_paper</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:colorAccent">@color/alegria_action</item>
+        <item name="android:colorControlHighlight">@color/alegria_sky</item>
         <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
     </style>
 </resources>

@@ -2,7 +2,7 @@ param(
     [string]$Jdk,
     [string]$BuildTools,
     [string]$PlatformJar,
-    [string]$Version = '0.23.0',
+    [string]$Version = '0.23.1',
     [switch]$InitializeSigning
 )
 
@@ -63,6 +63,7 @@ try {
     $resources = Join-Path $work 'res'
     $icons = Join-Path $resources 'drawable-nodpi'
     $classes = Join-Path $work 'classes'
+    $sources = Join-Path $work 'sources'
     $dex = Join-Path $work 'dex'
     New-Item -ItemType Directory -Force -Path $icons,$classes,$dex | Out-Null
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'res/values') -Destination $resources -Recurse
@@ -75,8 +76,10 @@ try {
     Invoke-AndroidTool $aapt @('compile','--dir',$resources,'-o',$compiled)
     Invoke-AndroidTool $aapt @('link','-I',$PlatformJar,'--manifest',(Join-Path $PSScriptRoot 'AndroidManifest.xml'),
         '--min-sdk-version','26','--target-sdk-version','35','--version-name',$Version,'--version-code',
-        "$versionCode",'-o',$unsigned,$compiled)
-    Invoke-AndroidTool $javac @('-encoding','UTF-8','--release','8','-classpath',$PlatformJar,'-d',$classes,(Join-Path $PSScriptRoot 'src/MainActivity.java'))
+        "$versionCode",'--java',$sources,'-o',$unsigned,$compiled)
+    $resourceSource = Join-Path $sources 'co/noguia/alegria/R.java'
+    Invoke-AndroidTool $javac @('-encoding','UTF-8','--release','8','-classpath',$PlatformJar,'-d',$classes,
+        (Join-Path $PSScriptRoot 'src/MainActivity.java'),$resourceSource)
     $classPaths = Get-ChildItem -LiteralPath $classes -Recurse -Filter '*.class' | ForEach-Object FullName
     Invoke-AndroidTool $java (@('-cp',$d8,'com.android.tools.r8.D8','--release','--min-api','26','--lib',$PlatformJar,'--output',$dex) + $classPaths)
     Invoke-AndroidTool $jar @('--update','--file',$unsigned,'--no-compress','-C',$dex,'classes.dex')

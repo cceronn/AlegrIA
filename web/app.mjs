@@ -528,6 +528,10 @@ function update() {
   schedulePrompt()
 }
 const actions=el('messageActions')
+const reactionLabels=new Map([
+  ['❤️','Me encanta'], ['👍','Me gusta'], ['😂','Me divierte'],
+  ['😮','Me sorprende'], ['😢','Me entristece'], ['🙏','Gracias']
+])
 actions.onclose=schedulePrompt
 el('closeActions').onclick=()=>actions.close()
 function options(index){
@@ -541,9 +545,9 @@ function options(index){
   el('linkPerson').hidden=!m.mine||m.private||m.excluded||m.open||state.chats.some(c=>c.id===m.thread&&c.private)
   el('linkPerson').onclick=()=>{actions.close();people.link(m)}
   el('reactions').replaceChildren()
-  for(const emoji of ['❤️','👍','😂','😮','😢','🙏']){
+  for(const [emoji,label] of reactionLabels){
     const button=document.createElement('button')
-    button.textContent=emoji
+    button.textContent=label
     button.setAttribute('aria-pressed',String(m.reaction===emoji))
     button.onclick=()=>{
       if(m.reaction===emoji)delete m.reaction
@@ -669,7 +673,7 @@ function render() {
     meta.className='messageMeta'
     meta.title='Reaccionar o gestionar mensaje'
     const time=message.fromMirror?new Date(message.at).toLocaleString('es-CO'):message.at?new Date(message.at).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'}):''
-    meta.textContent=[message.reaction,feedbackLabels[message.conversationFeedback],message.edited?'Editado':'',time,'•••'].filter(Boolean).join('  ')
+    meta.textContent=[reactionLabels.get(message.reaction),feedbackLabels[message.conversationFeedback],message.edited?'Editado':'',time,'•••'].filter(Boolean).join('  ')
     meta.setAttribute('aria-label',meta.title+' '+meta.textContent)
     meta.onclick=()=>options(index)
     trace(bubble,message)

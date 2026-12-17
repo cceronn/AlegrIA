@@ -1,4 +1,6 @@
-# AlegrIA · 0.23.0
+# AlegrIA · 0.23.1
+
+La paleta visual de AlegrIA combina azul tinta `#102B46`, celeste `#77CCF4` y fondo claro `#F3F8FC`. Los tonos secundarios de la interfaz se derivan de esos tres colores.
 
 ## Instalar AlegrIA
 
@@ -13,7 +15,7 @@ La tarjeta **Versiones de AlegrIA**, al final de Inicio, muestra la versión act
 
 El APK firmado se publica como recurso estático de Cloudflare en `web/downloads/alegria-android.apk`. El mismo enlace sirve siempre el instalador incluido en el despliegue vigente. Conserva el identificador `co.noguia.alegria`, firma con la clave original e incrementa la versión al compilar.
 
-En Windows, el script `pwsh -File android/build.ps1 -Version 0.23.0` usa JDK 21, Android SDK Platform 35 y Build Tools 35.0.0. En otro equipo puedes indicar las rutas con `-Jdk`, `-BuildTools` y `-PlatformJar`. El script verifica la firma y deja el APK listo para el siguiente despliegue de la web.
+En Windows, el script `pwsh -File android/build.ps1 -Version 0.23.1` usa JDK 21, Android SDK Platform 35 y Build Tools 35.0.0. En otro equipo puedes indicar las rutas con `-Jdk`, `-BuildTools` y `-PlatformJar`. El script verifica la firma y deja el APK listo para el siguiente despliegue de la web.
 
 La clave inicial se creó con `-InitializeSigning` y quedó en `%LOCALAPPDATA%\AlegrIA\signing\alegria-release.p12`. La contraseña está cifrada con DPAPI en `alegria-release.dpapi` y se puede recuperar desde el usuario de Windows que la generó. Haz una copia privada del `.p12` y guarda su contraseña en tu gestor de claves para poder firmar desde otro equipo. En esa cuenta de Windows, puedes recuperar la contraseña en una terminal privada con este comando:
 
@@ -226,6 +228,7 @@ Para un repositorio nuevo usa Publicar en GitHub desde VS Code y elige privado. 
 - 0.3.0. Inicio personalizado y chat con avisos por turno.
 - 0.5.0. Chats diarios, reflexión persistente y ubicación por catálogo.
 - 0.4.0. Evolución, perfil, memoria editable y seguridad de cuenta.
+- 0.23.1. Paleta azul unificada en la web, los iconos, la PWA y el APK firmado.
 - 0.23.0. Historial público de versiones dentro de Inicio, PWA para iPhone y iPad, APK firmado y descarga directa para Android.
 
 El presupuesto de cero pesos con IA ilimitada sigue pendiente de validación.

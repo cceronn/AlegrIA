@@ -1,8 +1,9 @@
 const offlinePage = '/offline'
-const offlineCache = 'alegria-offline-v2'
+const offlineCache = 'alegria-offline-v3'
+const offlineAssets = ['/style.css', '/brand/icon-64.png', '/brand/icon-192.png']
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(offlineCache).then(cache => cache.add(offlinePage)))
+  event.waitUntil(caches.open(offlineCache).then(cache => cache.addAll([offlinePage, ...offlineAssets])))
 })
 
 self.addEventListener('activate', event => {
@@ -12,11 +13,13 @@ self.addEventListener('activate', event => {
 })
 
 self.addEventListener('fetch', event => {
-  // Only the public entry can fall back to the offline page. API and downloads use the network directly.
+  // The public entry and its offline assets use the network first.
   const {request} = event
   const url = new URL(request.url)
-  if (request.mode !== 'navigate' || request.method !== 'GET' ||
-      url.origin !== self.location.origin || url.pathname !== '/') return
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return
+  const fallback = request.mode === 'navigate' && url.pathname === '/' ? offlinePage :
+    offlineAssets.includes(url.pathname) ? url.pathname : null
+  if (!fallback) return
   event.respondWith(fetch(request).catch(async () =>
-    (await caches.match(offlinePage)) ?? Response.error()))
+    (await (await caches.open(offlineCache)).match(fallback)) ?? Response.error()))
 })
