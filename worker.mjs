@@ -5,12 +5,17 @@ import {workerPassword} from './worker-password.mjs'
 export class Accounts extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env)
-    this.handle = createApi((sql,...args) => ctx.storage.sql.exec(sql,...args).toArray(), workerPassword, env.AI, env.ALEGRIA_UNLIMITED_AI_USER)
+    this.handle = createApi((sql,...args) => ctx.storage.sql.exec(sql,...args).toArray(), workerPassword,
+      env.AI, env.ALEGRIA_UNLIMITED_AI_USER,{subject:'https://alegria.cceronn.workers.dev'})
   }
   fetch(request) { return this.handle(request) }
+  async tick() { await this.handle.scheduled(Date.now()) }
 }
 
 export default {
+  async scheduled(controller,env) {
+    await env.AUTH.getByName('accounts-v1').tick()
+  },
   async fetch(request, env) {
     try {
       return await env.AUTH.getByName('accounts-v1').fetch(request)

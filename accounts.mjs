@@ -10,6 +10,7 @@ import {dialogueStyle} from './web/conversation.mjs'
 import {dayKey} from './web/chat.mjs'
 import {evolutionAnswer,evolutionEvidence,evolutionIntent,validDay} from './web/evolution-data.mjs'
 import {identityPrompt} from './identity.mjs'
+import {initiativeService} from './initiative-server.mjs'
 
 const day = 86400
 const token = () => randomBytes(32).toString('hex')
@@ -20,7 +21,7 @@ const result = (data,status=200,cookie) => Response.json(data,{
 })
 const error = (message,status) => result({message},status)
 
-export function createApi(run, derivePassword = derive, ai, unlimitedAiUser) {
+export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, notificationOptions) {
   const exemptUser = unlimitedAiUser?.trim().toLowerCase()
   const answeringNow=new Set()
   async function once(key,perform){
@@ -43,7 +44,8 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser) {
   }
   run('CREATE TABLE IF NOT EXISTS ai_usage (day INTEGER PRIMARY KEY, hits INTEGER)')
   run('CREATE TABLE IF NOT EXISTS files (owner TEXT, id TEXT, part INTEGER, data TEXT, staged INTEGER, PRIMARY KEY(owner,id,part))')
-  return async request => {
+  const initiatives=initiativeService(run,notificationOptions)
+  const handle=async request => {
     const url = new URL(request.url)
     if (request.method !== 'POST' || request.headers.get('origin') !== url.origin ||
         request.headers.get('content-type') !== 'application/json') return error('Solicitud inválida.',403)
@@ -58,6 +60,10 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser) {
       (!value ? '; Max-Age=0' : ttl ? '; Max-Age='+ttl : '')+(secure?'; Secure':'')
     const id = digest(request.headers.get('cookie')?.split(/; */).find(x=>x.startsWith(key+'='))?.slice(key.length+1) || '')
     const path = url.pathname
+    if(path==='/api/initiative-android'){
+      const item=initiatives.android(body.token,body.after,now)
+      return item?result(item):error('Vuelve a activar los avisos en AlegrIA.',401)
+    }
     if (path === '/api/logout') {
       run('DELETE FROM sessions WHERE id=?',id)
       return result({},200,cookie(''))
@@ -93,7 +99,20 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser) {
     const [user] = run('SELECT users.*,sessions.expires FROM users JOIN sessions USING(name) WHERE id=? AND expires>?',id,now)
     if (!user) return error('Inicia sesión de nuevo.',401)
     const {name,version,chat} = user
-    if (path === '/api/session') return result({name,version,state:JSON.parse(chat),expires:user.expires,duration:user.duration})
+    if (path === '/api/session') return result({name,version,state:JSON.parse(chat),expires:user.expires,duration:user.duration,
+      notificationDevice:initiatives.device(id)})
+    if(path==='/api/initiative'){
+      const state=JSON.parse(chat)
+      if(!state)return result({items:[]})
+      initiatives.start(name,state,body.zone,now)
+      if(!body.suspend)initiatives.tick(name,now)
+      return result(initiatives.read(name,state,body.cursor,now))
+    }
+    if(path==='/api/initiative-device'){
+      if(body.kind==='status')return result({kind:initiatives.device(id),key:(await initiatives.keys())?.publicKey})
+      const device=await initiatives.register(name,id,body)
+      return device?result(device):error('Este dispositivo no pudo activar los avisos.',400)
+    }
     if (body.name !== name || body.version !== version) return error('Sesión o historial actualizado. Recarga la página.',409)
     if(path==='/api/upload'){
       const data=body.data
@@ -131,6 +150,7 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser) {
       if (!timingSafeEqual(Buffer.from(derivePassword(pass,user.salt)),Buffer.from(user.verifier,'hex')))
         return error('La contraseña actual es incorrecta.',403)
       if (path==='/api/delete') {
+        initiatives.remove(name)
         run('DELETE FROM files WHERE owner=?',name)
         run('DELETE FROM sessions WHERE name=?',name)
         run('DELETE FROM users WHERE name=?',name)
@@ -148,6 +168,7 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser) {
       const verifier = password ? Buffer.from(derivePassword(password,salt)).toString('hex') : user.verifier
       run('UPDATE users SET name=?,salt=?,verifier=?,duration=?,version=version+1 WHERE name=?',next,salt,verifier,body.duration,name)
       run('UPDATE files SET owner=? WHERE owner=?',next,name)
+      if(next!==name)initiatives.rename(name,next)
       run('DELETE FROM sessions WHERE name=?',name)
       return result({},200,cookie(''))
     }
@@ -314,6 +335,7 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser) {
       const files=run('SELECT id,staged FROM files WHERE owner=? AND part=0',name)
       if([...attached].some(id=>!files.some(f=>f.id===id)))return error('Vuelve a adjuntar el archivo.',400)
       run('UPDATE users SET chat=?,version=version+1,activity=? WHERE name=?',data,now,name)
+      initiatives.save(name,body.state,body.state.initiativeZone,now)
       for(const f of files){
         if(f.staged && attached.has(f.id))run('UPDATE files SET staged=0 WHERE owner=? AND id=?',name,f.id)
         if(!f.staged && !attached.has(f.id))run('DELETE FROM files WHERE owner=? AND id=?',name,f.id)
@@ -322,4 +344,6 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser) {
     }
     return error('Ruta desconocida.',404)
   }
+  handle.scheduled=initiatives.scheduled
+  return handle
 }

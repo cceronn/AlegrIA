@@ -4,6 +4,7 @@
   "main":"worker.mjs", "ai":{"binding":"AI"},
   "compatibility_date":"2026-12-10",
   "compatibility_flags":["nodejs_compat"],
+  "triggers":{"crons":["*/5 * * * *"]},
   "assets":{"directory":"./web","run_worker_first":["/api/*"]},
   "durable_objects":{"bindings":[{"name":"AUTH","class_name":"Accounts"}]},
   "migrations":[{"tag":"v1","new_sqlite_classes":["Accounts"]}]

@@ -2,7 +2,7 @@ param(
     [string]$Jdk,
     [string]$BuildTools,
     [string]$PlatformJar,
-    [string]$Version = '0.23.1',
+    [string]$Version = '0.24.0',
     [switch]$InitializeSigning
 )
 
@@ -78,8 +78,9 @@ try {
         '--min-sdk-version','26','--target-sdk-version','35','--version-name',$Version,'--version-code',
         "$versionCode",'--java',$sources,'-o',$unsigned,$compiled)
     $resourceSource = Join-Path $sources 'co/noguia/alegria/R.java'
-    Invoke-AndroidTool $javac @('-encoding','UTF-8','--release','8','-classpath',$PlatformJar,'-d',$classes,
-        (Join-Path $PSScriptRoot 'src/MainActivity.java'),$resourceSource)
+    $javaSources = Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'src') -Filter '*.java' | ForEach-Object FullName
+    Invoke-AndroidTool $javac (@('-encoding','UTF-8','--release','8','-classpath',$PlatformJar,'-d',$classes) +
+        $javaSources + @($resourceSource))
     $classPaths = Get-ChildItem -LiteralPath $classes -Recurse -Filter '*.class' | ForEach-Object FullName
     Invoke-AndroidTool $java (@('-cp',$d8,'com.android.tools.r8.D8','--release','--min-api','26','--lib',$PlatformJar,'--output',$dex) + $classPaths)
     Invoke-AndroidTool $jar @('--update','--file',$unsigned,'--no-compress','-C',$dex,'classes.dex')

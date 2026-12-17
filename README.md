@@ -1,4 +1,4 @@
-# AlegrIA · 0.23.1
+# AlegrIA · 0.24.0
 
 La paleta visual de AlegrIA combina azul tinta `#102B46`, celeste `#77CCF4` y fondo claro `#F3F8FC`. Los tonos secundarios de la interfaz se derivan de esos tres colores.
 
@@ -133,7 +133,7 @@ Inicio y Objetivos pueden sugerir una meta si detectan una intención en dos sem
 
 Desde la creación de cada paso, las declaraciones explícitas como «Hoy practiqué inglés» pueden marcar «Practicar inglés». Se usan reglas en español que pueden omitir avances o interpretar mal una frase. Revisa el enlace al chat y corrige la marca si hace falta. Al cambiar o borrar mensajes se recalculan los avances automáticos. Borrar el historial conserva los objetivos aceptados y las marcas manuales.
 
-Las recomendaciones aparecen dentro de Objetivos cuando quedan tres días o menos, vence un plazo o pasan siete días sin avances registrados. La aplicación no envía notificaciones en segundo plano.
+Las recomendaciones aparecen dentro de Objetivos cuando quedan tres días o menos, vence un plazo o pasan siete días sin avances registrados. En Iniciativa también puedes activar las preguntas sobre metas y avances.
 
 ## Asistente de decisiones
 
@@ -141,17 +141,17 @@ En **Chat → Tomar decisión**, cuéntale a AlegrIA qué estás considerando. T
 
 ## Iniciativa de AlegrIA
 
-El horario inicial va de las 07:00 a las 22:00 del dispositivo, con cierre desde las 20:00 y hasta tres invitaciones al día. El máximo diario se puede ajustar entre una y cinco. La intensidad tranquila deja al menos 60 minutos desde la última actividad del chat y 3 horas entre invitaciones. La normal usa 30 y 90 minutos. La activa usa 20 y 60 minutos. Cada tipo de iniciativa aparece hasta una vez al día. En la charla casual se alternan temas y se deja un mínimo de 45 días antes de volver a mostrar la misma pregunta.
+Activa la función en **Perfil → Iniciativa y notificaciones**. La campana abre los avisos y cada aviso lleva al mensaje en **Mensajes de AlegrIA**. El horario inicial es de 07:00 a 22:00, todos los días, con un máximo de tres mensajes. Puedes elegir de 1 a 24 al día, con al menos una hora entre mensajes. Para habilitar las 24 horas, elige 00:00 a 23:59. Los horarios usan la zona del dispositivo desde el que guardaste los ajustes.
 
-Las invitaciones aparecen en Inicio y Chat con la app visible. «Responder» lleva la pregunta al chat activo, «Ahora no» descarta esa invitación y deja al menos tres horas antes de otra, y «Silenciar hoy» pausa las invitaciones hasta la medianoche. Los turnos abiertos, los borradores, las citas y los adjuntos pendientes tienen prioridad. Una señal reciente como «Estoy ocupado» o «Estoy muy triste» puede aplazar las invitaciones hasta cuatro horas. El chat manual queda disponible.
+En **Temas** selecciona saludos, reflexiones, eventos, compromisos, metas, hábitos, seguimiento de ideas y preguntas espontáneas. Puedes pausar la iniciativa por un día o una semana. Después de dos mensajes espontáneos sin respuesta, AlegrIA espera a que envíes un mensaje en un chat público. Los recordatorios que pediste con frases como «Recuérdame llamar a Ana hoy» pueden seguir llegando en los horarios activos. Los turnos abiertos y los borradores tienen prioridad. Una despedida confirmada sigue pausando la iniciativa durante al menos seis horas.
 
-La selección combina un catálogo local con intereses expresados, asuntos recientes, plazos de metas, acontecimientos y frases de aplazamiento. El reconocimiento de disponibilidad, ánimo y límites temáticos usa expresiones del chat y reglas locales, por lo que puede pasar por alto formulaciones indirectas. Prueba «Mañana tengo una entrevista», «El viernes tengo una reunión» o «Prometí llamar a Ana hoy». También reconoce fechas AAAA-MM-DD. Para detectar una pausa se buscan dos días completos sin registros de un hábito o de conversación tras al menos cuatro días con actividad en los siete anteriores.
+En **Avisos en este dispositivo** permite los avisos del sistema si quieres recibirlos con la app cerrada. En iPhone y iPad se requiere iOS o iPadOS 16.4 o posterior y abrir AlegrIA desde su icono en la pantalla de inicio. En Android instala el APK de la versión actual. Android consulta los avisos en segundo plano con la programación del sistema, que puede retrasarlos. Los avisos muestran el texto de AlegrIA y dependen de que la sesión siga activa.
 
-Una despedida confirmada como único mensaje de un turno, por ejemplo «Hasta mañana», lo cierra con una respuesta breve y pausa las invitaciones hasta el siguiente inicio de horario, durante al menos seis horas. Puedes escribir cuando quieras. La iniciativa se evalúa en el navegador al abrir o volver a la vista y cada 30 segundos mientras está visible. La selección funciona sin llamadas adicionales a Workers AI. Esta versión solo ofrece avisos en la aplicación. Las notificaciones con la pestaña cerrada requerirían permisos, un canal de envío y ejecución programada en el servidor.
+En Cloudflare, el disparador configurado revisa las cuentas activadas cada cinco minutos. La clave de Web Push se genera y conserva en el mismo Durable Object. La selección aprovecha el catálogo y las reglas de conversación sin llamadas adicionales a Workers AI. El servidor local permite probar la bandeja con la app abierta.
 
 ## Conversaciones y privacidad
 
-Cada chat se llama **AlegrIA N**. El número se asigna al crearlo, vuelve a empezar cada día y se conserva al borrar otros chats. **Eliminar** borra una conversación. **Eliminar todos los chats** vacía la bandeja, incluidos borradores y adjuntos, con confirmación. Puedes buscar por contenido, título, fecha o archivo.
+Los chats que creas se llaman **AlegrIA N**. El número se asigna al crearlo, vuelve a empezar cada día y se conserva al borrar otros chats. **Eliminar** borra una conversación. **Eliminar todos los chats** vacía la bandeja, incluidos borradores y adjuntos, con confirmación. Puedes buscar por contenido, título, fecha o archivo.
 
 Los chats privados se guardan en la cuenta y se incluyen en la exportación. Workers AI recibe el hilo privado activo, las preferencias de tono y sus propias reacciones al responder. Las reacciones privadas se aplican solo dentro de ese hilo. El contenido privado queda fuera del perfil, metas, decisiones, memoria, evolución, iniciativa y El Espejo. En los chats públicos, Workers AI puede recibir una selección de reacciones y temas pertinentes dentro de la solicitud de respuesta habitual. Se reutiliza el modelo actual sin reentrenamiento.
 
@@ -187,7 +187,7 @@ Cambiar usuario, contraseña o duración requiere la contraseña actual y cierra
 - **Solicitudes.** `accounts.mjs` autentica y resuelve las preguntas de Evolución reconocidas antes de consultar la cuota. `context.mjs` aplica el contexto y las exclusiones en solicitudes al modelo. Una consulta duplicada mientras se responde un turno no suma otro cargo a la cuota. Se retiró de la interfaz la reflexión general automática al iniciar sesión o cerrar un turno.
 - **Regresión.** En Node 26 pasaron 89 pruebas, con una prueba opcional de Workers AI omitida. La suite cubre aislamiento de cuentas, memoria, chats privados y archivados, aclaraciones, adjuntos, turnos, espera de cinco segundos, despedidas, aprendizaje, límites de IA y las nuevas lecturas. Las siete pantallas se comprobaron en Chromium a 1 440, 390 y 320 px sin desbordamiento horizontal. La prueba del proveedor real requiere habilitación explícita y consume cuota.
 - **Límites.** El motor local reconoce expresiones en español y coincidencias de tema, así que puede omitir alusiones indirectas, atribuir al mismo tema experiencias distintas o requerir una reformulación. Las fechas son las del registro salvo fechas de eventos explícitas. El historial antiguo sin fecha queda fuera de las comparaciones. Los archivos aportan a Chat únicamente su nombre y, si se autorizó el envío, un extracto de TXT o CSV. La programación de avisos e informes se evalúa con la app abierta. El límite de la demo y el del proveedor siguen vigentes.
-- **Pendientes del documento maestro.** PWA instalable para iPhone, app Android, notificaciones en segundo plano, integraciones autorizadas con calendario, ubicación y actividad del teléfono, deduplicación de avisos entre dispositivos, simulador y árbol de decisiones, y registro específico de arrepentimientos. También quedan pendientes la extracción de episodios estructurados con políticas de retención, la interpretación de fotos y documentos, el vencimiento por 96 horas de inactividad, un modo de seguridad con ayuda urgente y contactos de confianza, y el uso ilimitado sostenible a $0 COP.
+- **Pendientes del documento maestro.** Integraciones autorizadas con calendario, ubicación y actividad del teléfono, deduplicación de avisos del sistema entre dispositivos, simulador y árbol de decisiones, y registro específico de arrepentimientos. También quedan pendientes la extracción de episodios estructurados con políticas de retención, la interpretación de fotos y documentos, el vencimiento por 96 horas de inactividad, un modo de seguridad con ayuda urgente y contactos de confianza, y el uso ilimitado sostenible a $0 COP.
 
 ## Cuentas
 

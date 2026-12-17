@@ -63,12 +63,20 @@
 <a href="#objetivos"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 22 2"/></svg>Objetivos</a>
 <a href="#evolucion"><svg viewBox="0 0 24 24"><path d="M4 19v-5m5 5V9m5 10v-8m5 8V4"/></svg>Evolución</a>
 <a href="#perfil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg>Perfil</a>
-</nav><button id="logout">Salir</button></header>
+</nav><div class="header-actions">
+  <button id="openNotifications" aria-label="Notificaciones" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17h16l-2-3v-4a6 6 0 0 0-12 0v4zM10 21h4"/></svg>
+    <span id="unreadNotifications" hidden></span>
+  </button><button id="logout">Salir</button>
+</div></header>
 <div id="feedback" role="status" hidden></div><main>
-  <aside class="invitation sheet" hidden aria-label="AlegrIA quiere conversar">
-    <div><strong>AlegrIA</strong><p id="invitationText" aria-live="polite"></p></div>
-    <div class="actions"><button id="acceptInvite">Responder</button><button id="skipInvite">Ahora no</button><button id="pauseInvites">Silenciar hoy</button></div>
-  </aside>
+  <dialog id="notifications" aria-labelledby="notificationsHeading">
+    <div class="row"><h2 id="notificationsHeading">Notificaciones</h2>
+      <form method="dialog"><button aria-label="Cerrar notificaciones">Cerrar</button></form></div>
+    <div id="notificationList"></div>
+    <div class="notification-actions"><button type="button" id="readNotifications" hidden>Marcar todas como leídas</button>
+      <button type="button" id="notificationSettings">Configurar avisos</button></div>
+  </dialog>
   <div id="inicio">
     <small id="date"></small>
     <h1>Hola, <span class="username"></span></h1>
@@ -186,26 +194,63 @@
       </details>
     </details>
     <details class="sheet"><summary>Personalizar a AlegrIA</summary><form id="preferences" class="fields"></form></details>
-    <details class="sheet"><summary>Iniciativa de AlegrIA</summary>
-      <p>Puedo proponerte conversación en Inicio o Chat cuando la app está visible. Las invitaciones aparecen aquí mismo. Si te despides, te daré espacio hasta el próximo horario de inicio, al menos seis horas.</p>
+    <details class="sheet" id="initiativeSettings"><summary>Iniciativa y notificaciones</summary>
+      <p>AlegrIA puede escribirte primero. Tras dos preguntas sin respuesta, pausa las espontáneas hasta que vuelvas a escribirle.</p>
       <form id="initiativeForm" class="fields">
         <label class="full"><input type="checkbox" name="enabled"> Permitir que AlegrIA inicie conversaciones</label>
-        <label><input type="checkbox" name="morning"> Buenos días personalizados</label>
-        <label><input type="checkbox" name="evening"> Preguntarme cómo terminó mi día</label>
-        <label><input type="checkbox" name="events"> Eventos importantes del chat</label>
-        <label><input type="checkbox" name="commitments"> Compromisos y plazos de objetivos</label>
-        <label class="full"><input type="checkbox" name="routine"> Cambios en hábitos registrados y frecuencia de conversación</label>
-        <label><input type="checkbox" name="revisit"> Temas que dijiste que querías retomar</label>
-        <label><input type="checkbox" name="casual"> Charla casual y preguntas nuevas</label>
-        <label class="full"><input type="checkbox" name="personal"> Adaptar la charla casual a mis gustos y permitir preguntas personales</label>
-        <label>Desde<input required type="time" name="start"></label>
-        <label>Hasta<input required type="time" name="end"></label>
-        <label>Pregunta de cierre desde<input required type="time" name="night"></label>
-        <label>Máximo por día<select name="limit"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
-        <label>Intensidad<select name="intensity"><option value="gentle">Tranquila</option><option value="normal">Normal</option><option value="lively">Activa</option></select></label>
-        <small class="full">Horario local. Dejo al menos 3 horas, 90 minutos o 1 hora entre invitaciones según la intensidad. En los temas personales tú decides qué contar.</small>
+        <label>Máximo de mensajes al día<input name="limit" type="number" min="1" max="24" step="1" required></label>
+        <small>Deja al menos una hora entre mensajes. AlegrIA escribe si tiene algo que preguntarte.</small>
+        <details class="full initiative-options"><summary>Temas</summary>
+          <div class="initiative-grid">
+            <label><input type="checkbox" name="morning"> Inicio del día</label>
+            <label><input type="checkbox" name="checkin"> Cómo va tu día</label>
+            <label><input type="checkbox" name="evening"> Cierre del día</label>
+            <label><input type="checkbox" name="prepare"> Preparar eventos próximos</label>
+            <label><input type="checkbox" name="events"> Seguimiento de eventos</label>
+            <label><input type="checkbox" name="commitments"> Compromisos y recordatorios</label>
+            <label><input type="checkbox" name="goals"> Metas y avances</label>
+            <label><input type="checkbox" name="routine"> Hábitos y cambios de rutina</label>
+            <label><input type="checkbox" name="revisit"> Conversaciones pendientes</label>
+            <label><input type="checkbox" name="followup"> Cómo te fue al probar una idea</label>
+            <label><input type="checkbox" name="pause"> Pausas breves</label>
+            <label><input type="checkbox" name="weekly"> Reflexión semanal</label>
+            <label><input type="checkbox" name="casual"> Preguntas espontáneas</label>
+            <label class="full"><input type="checkbox" name="personal"> Incluir gustos y preguntas personales en la charla casual</label>
+          </div>
+        </details>
+        <details class="full initiative-options"><summary>Horarios</summary>
+          <div class="initiative-grid">
+            <label>Desde<input required type="time" name="start"></label>
+            <label>Hasta<input required type="time" name="end"></label>
+            <label>Cierre del día desde<input required type="time" name="night"></label>
+            <label>Espera tras tu último mensaje<select name="intensity">
+              <option value="gentle">1 hora</option><option value="normal">30 minutos</option><option value="lively">20 minutos</option>
+            </select></label>
+            <fieldset class="initiative-days full"><legend>Días activos</legend>
+              <label><input type="checkbox" name="days" value="1"> Lun</label>
+              <label><input type="checkbox" name="days" value="2"> Mar</label>
+              <label><input type="checkbox" name="days" value="3"> Mié</label>
+              <label><input type="checkbox" name="days" value="4"> Jue</label>
+              <label><input type="checkbox" name="days" value="5"> Vie</label>
+              <label><input type="checkbox" name="days" value="6"> Sáb</label>
+              <label><input type="checkbox" name="days" value="0"> Dom</label>
+            </fieldset>
+            <small id="initiativeZone" class="full"></small>
+          </div>
+        </details>
         <button class="primary">Guardar iniciativa</button>
       </form>
+      <details class="initiative-options"><summary>Pausar mensajes</summary>
+        <div class="notification-actions">
+          <button id="pauseDay" type="button">Un día</button><button id="pauseWeek" type="button">Una semana</button>
+          <button id="resumeInitiative" type="button" hidden>Reanudar</button>
+        </div>
+        <small id="initiativePauseStatus" role="status"></small>
+      </details>
+      <details class="initiative-options" id="notificationDevicePanel"><summary>Avisos en este dispositivo</summary>
+        <p id="notificationDeviceStatus" role="status"></p>
+        <button type="button" id="notificationDevice" disabled>Activar avisos</button>
+      </details>
     </details>
     <details class="sheet"><summary>Privacidad y datos</summary>
       <p>Los archivos descargados contienen datos privados sin cifrar. El correo es de contacto, sin verificación ni recuperación de contraseña.</p>

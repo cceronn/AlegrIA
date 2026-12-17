@@ -104,8 +104,8 @@ function dateOf(m,t){
   d.setDate(d.getDate()+offset)
   return dayKey(d)
 }
-export function events(s,now=new Date()){
-  const rows=[],today=dayKey(now)
+export function events(s,now=new Date(),today=dayKey(now)){
+  const rows=[]
   for(const m of personal(s)){
     if(m.at>+now)continue
     const parts=corrected(m).split(/[.!;\n]/)

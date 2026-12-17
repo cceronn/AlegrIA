@@ -38,7 +38,17 @@ export const topics=[
   ['relationships','relaciones',/\b(relacion\w*|pareja\w*|novi[oa]s?)\b/,
     ['Si te provoca hablar de relaciones, ¿qué detalle cotidiano te hace sentir en confianza con alguien?']],
   ['worries','preocupaciones',/\b(preocup\w*|miedo\w*|angustia\w*)\b/,
-    ['Si te provoca conversarlo, ¿hay algo que te esté dando vueltas últimamente?']]
+    ['Si te provoca conversarlo, ¿hay algo que te esté dando vueltas últimamente?']],
+  ['nature','naturaleza',/\b(naturaleza|montana\w*|rio\w*|bosque\w*|oceano|playa\w*)\b/,
+    ['Si pudieras pasar una tarde junto a un río o frente al mar, ¿qué escogerías?', '¿Qué paisaje te gustaría ver al amanecer?']],
+  ['art','arte',/\b(arte|dibujo\w*|pintura\w*|fotografia\w*|escultura\w*)\b/,
+    ['Si hicieras una exposición de fotos sobre tu ciudad, ¿qué rincón incluirías?', '¿Qué objeto cotidiano elegirías para dibujarlo con detalle?']],
+  ['games','juegos',/\b(juego\w*|videojuego\w*|rompecabeza\w*|ajedrez)\b/,
+    ['¿Qué juego le enseñarías a alguien que tiene cinco minutos libres?', 'Si diseñaras un juego de mesa, ¿en qué consistiría?']],
+  ['science','ciencia',/\b(ciencia\w*|astronomia|planeta\w*|experimento\w*)\b/,
+    ['¿Qué pregunta sobre el universo te gustaría que alguien pudiera responder?', '¿Qué experimento sencillo te daría curiosidad probar?']],
+  ['free-time','tiempo libre',/\b(tiempo libre|aficion\w*|pasatiempo\w*|hobb\w+)\b/,
+    ['Si pudieras regalarte una hora libre esta semana, ¿en qué la usarías?', '¿Qué actividad recomendarías para una tarde de lluvia?']]
 ]
 
 export const topicKeys=text=>topics.filter(([, ,pattern])=>pattern.test(fold(text||''))).map(([key])=>key)

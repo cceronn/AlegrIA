@@ -3,9 +3,10 @@ import {download} from './download.mjs'
 import {action} from './personal.mjs'
 import {moodSources,emotion,resolutions} from './follow.mjs'
 import {corrected,drawKnowledge,trace,sentences,invalidate} from './knowledge.mjs'
-import {prepareChats,active,switchChat,newChat,fold} from './chat.mjs'
+import {prepareChats,active,switchChat,newChat,numberChats,fold} from './chat.mjs'
 import {learn,profileUI} from './personal.mjs'
-import {defaults,invitation,respond,sayGoodbye} from './initiative.mjs'
+import {defaults,sayGoodbye} from './initiative.mjs'
+import {notificationDevice} from './notifications.mjs'
 import {feedbackLabels} from './conversation.mjs'
 import {goalsUI} from './goals.mjs'
 import {forgetAnalyses} from './decisions.mjs'
@@ -185,12 +186,13 @@ document.addEventListener('visibilitychange',async()=>{
     const current = await api('session')
     if (current.name !== name || (!dirty && !saving && current.version !== version)) return location.reload()
     el('private').hidden = false
-    rollover(); schedulePrompt(); dashboard();checkInvitation()
+    rollover(); schedulePrompt(); dashboard();syncInitiative()
   } catch { location.reload() }
 })
 let selected=null, busy=false, uploading=false, attachment=null
 const staged=new Map()
-function openChat(id){
+const initiativeThread='alegria-iniciativa'
+function openChat(id,notificationId){
   if(id&&id!==state.thread){
     if(busy)return notice('Espera a que termine el envío.')
     staged.set(state.thread,attachment)
@@ -200,6 +202,7 @@ function openChat(id){
     change()
   }
   selected=id
+  if(id===initiativeThread)markNotifications(notificationId)
   render()
 }
 function create(privateChat,{decision=false,draft=''}={}){
@@ -253,6 +256,7 @@ function updateNote(item,m,note){
 el('deleteChat').onclick=()=>{
   if(busy||!confirm('¿Eliminar esta conversación, su borrador y sus adjuntos?'))return
   const id=state.thread
+  if(id===initiativeThread)state.initiativeClearedAt=Date.now()
   const privateChat=active(state)?.private
   const removed=state.messages.filter(m=>m.thread===id)
   if(!privateChat)forgetRelationshipSources(removed)
@@ -277,6 +281,7 @@ el('deleteAllChats').onclick=()=>{
   forgetRelationshipSources(removed)
   state.messages=[]
   state.chats=[]
+  state.initiativeClearedAt=Date.now()
   delete state.reflection
   delete state.memory
   delete state.invitations
@@ -304,7 +309,7 @@ function drawThreads(){
   const query=el('searchChats').value.trim()
   for(const c of state.chats){
     const indexes=groups.get(c.id)
-    const heading='AlegrIA '+c.number
+    const heading=c.id===initiativeThread?'Mensajes de AlegrIA':'AlegrIA '+c.number
     const date=c.day==='legacy'?'Sin fecha':new Date(c.day+'T12:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'short',year:'numeric'})
     const kind=c.decisionMode?'Tomar decisión':c.compassField?compassFields[c.compassField]?.[0]:c.mirror?'El Espejo':c.private?'Privado':''
     const description=[date,kind].filter(Boolean).join(' · ')
@@ -344,76 +349,158 @@ function rollover(){
   prepareDays(state)
   change();render();refresh()
 }
-const invitationBox=document.querySelector('.invitation')
 const initiativeForm=el('initiativeForm')
+const initiativeZone=Intl.DateTimeFormat().resolvedOptions().timeZone
 function configureInitiative(){
   const prefs={...defaults,...state.initiative}
   for(const key of Object.keys(defaults)){
     const field=initiativeForm.elements[key]
-    if(field.type==='checkbox')field.checked=prefs[key]
+    if(key==='days')for(const day of field)day.checked=prefs.days.includes(Number(day.value))
+    else if(field.type==='checkbox')field.checked=prefs[key]
     else field.value=prefs[key]
   }
-  initiativeForm.onsubmit=e=>{
+  el('initiativeZone').textContent='Zona horaria: '+(state.initiativeZone||initiativeZone).replaceAll('_',' ')
+  initiativeForm.addEventListener('invalid',event=>{
+    const details=event.target.closest('details')
+    if(details)details.open=true
+  },true)
+  initiativeForm.onsubmit=async e=>{
     e.preventDefault()
     const p={}
     for(const key of Object.keys(defaults)){
       const field=initiativeForm.elements[key]
-      p[key]=field.type==='checkbox'?field.checked:field.value
+      p[key]=key==='days'?[...field].filter(day=>day.checked).map(day=>Number(day.value)):
+        field.type==='checkbox'?field.checked:field.value
     }
     p.limit=Number(p.limit)
-    if(p.start>=p.end)return notice('La hora de inicio debe ser anterior a la de cierre.')
-    if(p.evening&&(p.night<p.start||p.night>=p.end))return notice('Elige una hora de cierre del día dentro del horario permitido.')
-    if(p.morning&&p.start>='12:00')return notice('Para recibir buenos días elige un inicio antes del mediodía.')
-    if(p.evening&&p.night<'12:00')return notice('Elige el cierre del día a partir del mediodía.')
-    if(p.enabled&&![p.morning,p.evening,p.events,p.commitments,p.routine,p.casual,p.revisit].some(Boolean))
+    if(p.start>=p.end||p.enabled&&!p.days.length){
+      initiativeForm.elements.start.closest('details').open=true
+      return notice(p.start>=p.end?'La hora de inicio debe ser anterior a la de cierre.':'Elige al menos un día activo.')
+    }
+    if(p.enabled&&!Object.keys(defaults).some(key=>typeof defaults[key]==='boolean'&&!['enabled','personal'].includes(key)&&p[key])){
+      initiativeForm.elements.morning.closest('details').open=true
       return notice('Selecciona al menos un tema para iniciar conversaciones.')
-    if(state.invitations)delete state.invitations.active
+    }
     state.initiative=p
-    commit()
+    state.initiativeZone=initiativeZone
+    el('initiativeZone').textContent='Zona horaria: '+initiativeZone.replaceAll('_',' ')
+    await commit()
+    syncInitiative()
   }
+  function pauseStatus(){
+    const paused=state.quietUntil>Date.now()
+    el('resumeInitiative').hidden=!paused
+    el('initiativePauseStatus').textContent=paused?'En pausa hasta el '+new Date(state.quietUntil).toLocaleString('es-CO',{dateStyle:'medium',timeStyle:'short'}):''
+  }
+  for(const [id,days] of [['pauseDay',1],['pauseWeek',7],['resumeInitiative',0]]){
+    el(id).onclick=async()=>{
+      state.quietUntil=days?Date.now()+days*86400000:0
+      pauseStatus()
+      await commit()
+      syncInitiative()
+    }
+  }
+  pauseStatus()
 }
-function availableInvitation(){
-  const available=state&&!document.hidden&&!el('private').hidden&&!busy&&!attachment&&
-    ![...staged.values()].some(Boolean)&&!el('mirrorFile').files.length&&
-    (!el('inicio').hidden||(!el('chat').hidden&&(!selected||selected===state.thread)))&&
-    !document.querySelector('dialog[open]')
-  if(!available)return null
-  const before=state?.invitations?.at
-  const item=invitation(state)
-  if(item&&state.invitations.at!==before)change()
-  return item
-}
-function checkInvitation(){
-  const item=availableInvitation()
-  invitationBox.hidden=!item
-  if(!item){el('invitationText').textContent='';return}
-  if(el('invitationText').textContent!==item.text)el('invitationText').textContent=item.text
-  el('acceptInvite').onclick=()=>{
-    rollover()
-    const current=availableInvitation()
-    if(!current||(current.key||current.kind)!==(item.key||item.kind))return checkInvitation()
-    if(!active(state))newChat(state)
-    respond(state,current)
+function markNotifications(id){
+  const messages=state.messages.filter(m=>m.notificationId&&(!id||m.notificationId===id)&&!m.notificationRead)
+  if(messages.length){
+    for(const message of messages)message.notificationRead=true
     change()
-    selected=state.thread
-    location.hash='chat'
-    navigate()
-    input.focus()
   }
-  el('skipInvite').onclick=()=>{
-    delete state.invitations.active
-    state.invitations.skippedAt=state.invitations.at
-    change();checkInvitation()
+  drawNotifications()
+}
+function drawNotifications(){
+  const messages=state.messages.filter(m=>m.notificationId&&!m.excluded).sort((a,b)=>b.notificationId-a.notificationId)
+  const unread=messages.filter(m=>!m.notificationRead).length
+  const badge=el('unreadNotifications')
+  badge.hidden=!unread
+  badge.textContent=unread>99?'99+':unread
+  el('openNotifications').setAttribute('aria-label',unread?'Notificaciones, '+unread+' sin leer':'Notificaciones')
+  el('readNotifications').hidden=!unread
+  if(!el('notifications').open)return
+  const list=el('notificationList')
+  list.replaceChildren()
+  for(const message of messages.slice(0,40)){
+    const button=document.createElement('button')
+    button.type='button'
+    button.className='notification-message'
+    button.dataset.unread=String(!message.notificationRead)
+    const date=document.createElement('small')
+    date.textContent=new Date(message.at).toLocaleString('es-CO',{dateStyle:'medium',timeStyle:'short'})
+    if(!message.notificationRead)date.append(' · Sin leer')
+    button.append(message.text,date)
+    button.onclick=()=>{location.hash='notificacion-'+message.notificationId;followNotification()}
+    list.append(button)
   }
-  el('pauseInvites').onclick=()=>{
-    const tomorrow=new Date()
-    tomorrow.setHours(24,0,0,0)
-    state.quietUntil=Math.max(state.quietUntil||0,+tomorrow)
-    delete state.invitations.active
-    change();checkInvitation()
+  if(!messages.length)list.textContent='Todavía no tienes notificaciones.'
+}
+function followNotification(){
+  const id=Number(location.hash.match(/^#notificacion-(\d+)$/)?.[1])
+  if(!id||busy)return false
+  const index=state.messages.findIndex(m=>m.notificationId===id)
+  if(index<0)return false
+  el('notifications').close()
+  openChat(state.messages[index].thread,id)
+  history.replaceState(null,'','#chat')
+  navigate()
+  requestAnimationFrame(()=>highlight(index))
+  return true
+}
+let syncingInitiative=false
+async function syncInitiative(){
+  if(syncingInitiative||!state||document.hidden||el('private').hidden||busy||!navigator.onLine)return
+  if(!state.initiative?.enabled&&!location.hash.startsWith('#notificacion-'))return
+  syncingInitiative=true
+  try{
+    await save()
+    if(dirty||busy)return
+    const {cursor,items}=await api('initiative',{
+      cursor:state.initiativeCursor,zone:initiativeZone,
+      suspend:!!(attachment||[...staged.values()].some(Boolean)||el('mirrorFile').files.length||input.value.trim())
+    })
+    if(busy||dirty)return
+    const appended=items.filter(item=>item.at>(state.initiativeClearedAt||0)&&
+      !state.messages.some(message=>message.notificationId===item.id))
+    if(appended.length&&!state.chats.some(chat=>chat.id===initiativeThread)){
+      state.chats.unshift({id:initiativeThread,day:appended[0].day})
+      numberChats(state)
+    }
+    for(const {id,...message} of appended)
+      state.messages.push({...message,thread:initiativeThread,initiative:true,notificationId:id})
+    if(cursor&&cursor>Number(state.initiativeCursor||0)){
+      state.initiativeCursor=cursor
+      change()
+    }
+    if(appended.length){
+      drawNotifications()
+      if(!el('chat').hidden)render()
+    }
+    if(location.hash.startsWith('#notificacion-')&&!followNotification()){
+      history.replaceState(null,'','#chat')
+      navigate()
+      notice('Este mensaje ya no está disponible.')
+    }
+  }catch(error){
+    if(location.hash.startsWith('#notificacion-'))notice(error.message)
+  }finally{
+    syncingInitiative=false
   }
 }
-setInterval(()=>{if(!document.hidden){rollover();checkInvitation()}},30000)
+el('openNotifications').onclick=()=>{el('notifications').showModal();drawNotifications();syncInitiative()}
+el('readNotifications').onclick=()=>markNotifications()
+el('notificationSettings').onclick=()=>{
+  el('notifications').close()
+  location.hash='perfil'
+  el('initiativeSettings').open=true
+  requestAnimationFrame(()=>el('initiativeSettings').scrollIntoView({block:'start'}))
+}
+setInterval(()=>{if(!document.hidden){rollover();syncInitiative()}},30000)
+window.addEventListener('online',syncInitiative)
+navigator.serviceWorker?.addEventListener('message',event=>{
+  if(Number.isSafeInteger(event.data?.initiativeNotification))
+    location.hash='notificacion-'+event.data.initiativeNotification
+})
 el('back').onclick=()=>openChat(null)
 el('resume').onclick=()=>{state.chooseThread=false;change();render();input.focus()}
 el('fresh').onclick=()=>create(false)
@@ -505,7 +592,6 @@ function dashboard() {
   }
 }
 function update() {
-  checkInvitation()
   input.disabled=busy || state.chooseThread
   el('attach').disabled=input.disabled
   el('removeFile').disabled=busy
@@ -765,7 +851,6 @@ document.querySelector('#chat form').onsubmit = async event => {
     attachment=null
   }
   send(state,file)
-  if(state.invitations&&!active(state).private)delete state.invitations.active
   learn(state); refresh(); fillProfile(); commit(true)
   render()
   if(state.pending && (active(state).decisionMode||state.prefs?.replyMode==='Al enviar'))el('finish').click()
@@ -818,11 +903,16 @@ el('clear').onclick = () => {
     state.people=state.people?.filter(p=>Object.values(p.fields||{}).some(Boolean)||p.entries?.length)
     delete state.invitations
     delete state.initiativeHistory
+    state.initiativeClearedAt=Date.now()
     forgetAnalyses(state,{})
     refreshAfterHistoryDeletion()
   }
 }
 function navigate() {
+  if(state&&location.hash.startsWith('#notificacion-')){
+    if(followNotification())return
+    syncInitiative()
+  }
   const pages = [...document.querySelectorAll('main > [id]')]
   const current = pages.find(page => '#' + page.id === location.hash) ?? el('inicio')
   for (const page of pages) page.hidden = page !== current
@@ -838,7 +928,6 @@ function navigate() {
     if(current.id==='objetivos')drawGoals?.()
     if (current.id === 'chat') {rollover();render()}
     else { schedulePrompt(); dashboard() }
-    checkInvitation()
   }
   window.scrollTo(0, 0)
 }
@@ -854,6 +943,7 @@ try {
   if(state.pending||location.hash==='#chat'&&state.draft)selected=state.thread
   const learned=learn(state)
   configureInitiative()
+  notificationDevice(api,session.notificationDevice,notice)
   compass=compassUI(state,{commit,refresh,messageLink,conversation:compassConversation,canEdit:()=>!busy,notice})
   const tools={canArchive:()=>!busy,commit,request,notice,refresh,source,fileButton,validFile,fileLabel,upload,relatedPeople,evidenceLink,
     showCompassEvidence,relatedCompass:compass.related}
@@ -870,6 +960,8 @@ try {
   expireAt(session.expires)
   navigate()
   render()
+  drawNotifications()
+  syncInitiative()
 } catch(e) {
   if (e.message !== 'Inicia sesión de nuevo.') el('notice').textContent = e.message
   el('enter').disabled = false

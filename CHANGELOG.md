@@ -1,5 +1,12 @@
 # Historial de AlegrIA
 
+## v0.24.0 · 2026-12-17
+
+- Devuelve al retrato de AlegrIA sus colores originales en Inicio y Chat.
+- Añade mensajes de iniciativa y una bandeja con avisos sin leer que abren el mensaje correspondiente.
+- Permite elegir hasta 24 mensajes al día, con al menos una hora entre ellos, días activos, horarios, pausas y temas independientes. Dos preguntas sin respuesta detienen los mensajes espontáneos. Los recordatorios solicitados siguen disponibles dentro del horario permitido.
+- Habilita Web Push en la app instalada en iPhone y avisos en segundo plano en el APK firmado de Android.
+
 ## v0.23.1 · 2026-12-17
 
 - Unifica los colores de la interfaz, el retrato y los iconos con la paleta azul de AlegrIA.

@@ -1,12 +1,15 @@
 package co.noguia.alegria;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Build;
 import android.util.Base64;
 import android.view.Gravity;
 import android.view.View;
@@ -32,15 +35,18 @@ import java.io.OutputStream;
 import org.json.JSONObject;
 
 public final class MainActivity extends Activity {
-    private static final Uri SITE = Uri.parse("https://alegria.cceronn.workers.dev");
+    static final Uri SITE = Uri.parse("https://alegria.cceronn.workers.dev");
     private static final String APK_PATH = "/downloads/alegria-android.apk";
     private static final int PICK_FILE = 1;
     private static final int SAVE_FILE = 2;
+    private static final int ALLOW_NOTIFICATIONS = 3;
     private WebView web;
     private View offline;
     private boolean pageFailed;
     private ValueCallback<Uri[]> filePicker;
     private WebMessagePort downloadPort;
+    private WebMessagePort notificationPort;
+    private WebMessagePort requestingPermission;
     private byte[] pendingDownload;
 
     @Override public void onCreate(Bundle state) {
@@ -74,6 +80,7 @@ public final class MainActivity extends Activity {
             @Override public void onPageStarted(WebView view, String url, Bitmap icon) {
                 pageFailed = false;
                 closeDownloadPort();
+                closeNotificationPort();
             }
 
             @Override public void onPageFinished(WebView view, String url) {
@@ -89,6 +96,7 @@ public final class MainActivity extends Activity {
                     }
                 });
                 web.postWebMessage(new WebMessage("alegria-file-download", new WebMessagePort[]{ports[1]}), SITE);
+                connectNotifications(view);
             }
 
             @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
@@ -119,7 +127,67 @@ public final class MainActivity extends Activity {
             Uri uri = Uri.parse(url);
             if (isSite(uri) && APK_PATH.equals(uri.getEncodedPath())) openBrowser(uri);
         });
-        web.loadUrl(SITE + "/");
+        openLaunchIntent(getIntent());
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        openLaunchIntent(intent);
+    }
+
+    private void openLaunchIntent(Intent intent) {
+        long id = intent.getLongExtra("initiative_notification", 0);
+        if (id <= 0) {
+            if (web.getUrl() == null) web.loadUrl(SITE + "/");
+            return;
+        }
+        String hash = "#notificacion-" + id;
+        if (!pageFailed && web.getUrl() != null && isSite(Uri.parse(web.getUrl()))) {
+            web.evaluateJavascript("location.hash='" + hash + "'", null);
+        } else {
+            web.loadUrl(SITE + "/" + hash);
+        }
+    }
+
+    private void connectNotifications(WebView view) {
+        closeNotificationPort();
+        WebMessagePort[] ports = view.createWebMessageChannel();
+        notificationPort = ports[0];
+        notificationPort.setWebMessageCallback(new WebMessagePort.WebMessageCallback() {
+            @Override public void onMessage(WebMessagePort port, WebMessage message) {
+                if (port != notificationPort || message.getData() == null) return;
+                String action = message.getData();
+                if (action.equals("permission")) {
+                    if (Build.VERSION.SDK_INT >= 33 &&
+                        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                        requestingPermission = port;
+                        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, ALLOW_NOTIFICATIONS);
+                    } else replyPermission(port);
+                } else if (action.equals("disable")) {
+                    NotificationJob.disable(MainActivity.this);
+                    port.postMessage(new WebMessage("disabled"));
+                } else if (action.matches("enable:[a-f0-9]{64}")) {
+                    boolean enabled = NotificationJob.enable(MainActivity.this, action.substring(7));
+                    port.postMessage(new WebMessage(enabled ? "enabled" : "failed"));
+                }
+            }
+        });
+        view.postWebMessage(new WebMessage("alegria-notifications", new WebMessagePort[]{ports[1]}), SITE);
+    }
+
+    private void replyPermission(WebMessagePort port) {
+        if (port != null && port == notificationPort) {
+            port.postMessage(new WebMessage(NotificationJob.allowed(this) ? "allowed" : "denied"));
+        }
+    }
+
+    @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(request, permissions, results);
+        if (request == ALLOW_NOTIFICATIONS) {
+            replyPermission(requestingPermission);
+            requestingPermission = null;
+        }
     }
 
     private static boolean isSite(Uri uri) {
@@ -220,6 +288,13 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private void closeNotificationPort() {
+        if (notificationPort != null) {
+            notificationPort.close();
+            notificationPort = null;
+        }
+    }
+
     @Override public void onBackPressed() {
         if (web.getVisibility() == View.VISIBLE && web.canGoBack()) web.goBack();
         else super.onBackPressed();
@@ -227,6 +302,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         closeDownloadPort();
+        closeNotificationPort();
         if (filePicker != null) filePicker.onReceiveValue(null);
         if (web.getParent() instanceof FrameLayout) ((FrameLayout) web.getParent()).removeView(web);
         web.destroy();
