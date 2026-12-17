@@ -5,7 +5,7 @@ import {createApi} from './accounts.mjs'
 
 mkdirSync(new URL('./privado/',import.meta.url),{recursive:true})
 const db = new DatabaseSync(new URL('./privado/local.sqlite',import.meta.url))
-const handle = createApi((sql,...args)=>db.prepare(sql).all(...args),undefined,workersAI)
+const handle = createApi((sql,...args)=>db.prepare(sql).all(...args),undefined,workersAI,process.env.ALEGRIA_UNLIMITED_AI_USER)
 import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 

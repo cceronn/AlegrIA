@@ -1,5 +1,9 @@
 # Historial de AlegrIA
 
+## v0.16.1 · 2026-12-17
+
+- Una cuenta existente puede quedar exenta del límite diario de la demo mediante la configuración del servidor. La excepción evita que la cuota compartida interrumpa sus consultas de IA.
+
 ## v0.16.0 · 2026-12-16
 
 - Evolución incorpora Mis aprendizajes con seis vistas, fuentes y revisión de propuestas generadas desde conversaciones y decisiones.

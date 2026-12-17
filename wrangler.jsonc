@@ -1,5 +1,6 @@
 {
   "name":"alegria",
+  "vars":{"ALEGRIA_UNLIMITED_AI_USER":"carlos"},
   "main":"worker.mjs", "ai":{"binding":"AI"},
   "compatibility_date":"2026-12-10",
   "compatibility_flags":["nodejs_compat"],

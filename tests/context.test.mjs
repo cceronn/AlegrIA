@@ -8,10 +8,11 @@ import {scope,selectContext} from '../context.mjs'
 import {learn} from '../web/personal.mjs'
 import {workersAI} from '../local-ai.mjs'
 
-function account(t,ai){
+function account(t,ai,unlimitedAiUser){
   const db=new DatabaseSync(':memory:')
   t.after(()=>db.close())
-  const api=createApi((sql,...args)=>db.prepare(sql).all(...args),undefined,ai)
+  const run=(sql,...args)=>db.prepare(sql).all(...args)
+  let api=createApi(run,undefined,ai)
   const origin='https://demo.example'
   return async name=>{
     let cookie='',version=0
@@ -23,6 +24,10 @@ function account(t,ai){
       return response
     }
     await call('register',{password:'Ejemplo1234'})
+    if(name===unlimitedAiUser){
+      api=createApi(run,undefined,ai,unlimitedAiUser)
+      run('INSERT INTO ai_usage VALUES(?,40)',Math.floor(Date.now()/86400000))
+    }
     return call
   }
 }
@@ -61,6 +66,25 @@ test('Perfil, exclusiones, cambio de cuenta y confirmación pasan por la API',as
   await b('save',{state:other})
   await b('dialogue',{confirmed:true})
   assert.doesNotMatch(inputs[1],/Ceramista|Cali/)
+})
+test('Solo la cuenta configurada puede conversar con la cuota agotada',async t=>{
+  let calls=0
+  const register=account(t,{run:async()=>{
+    calls++
+    return {response:{reply:'Respuesta de prueba',level:0,index:0,mood:''}}
+  }},'titular')
+  const titular=await register('titular'),otra=await register('otra')
+  for(const call of [titular,otra]){
+    const state=chat()
+    append(state,'Hola')
+    assert.ok((await call('save',{state})).ok)
+  }
+  assert.equal((await otra('dialogue',{confirmed:true})).status,429)
+  assert.equal((await otra('dialogue',{name:'titular',confirmed:true})).status,409)
+  const answer=await titular('dialogue',{confirmed:true})
+  assert.equal(answer.status,200)
+  assert.equal((await answer.json()).text,'Respuesta de prueba')
+  assert.equal(calls,1)
 })
 test('Turnos intercalados, cita, adjunto, título estable y privacidad',()=>{
   let s=chat()

@@ -1,4 +1,4 @@
-# AlegrIA · 0.16.0
+# AlegrIA · 0.16.1
 
 ## Aprendizaje personal
 
@@ -34,7 +34,7 @@ En Perfil → Lo que AlegrIA sabe de mí puedes consultar las aclaraciones con s
 
 ## El espejo
 
-Entra en El espejo desde la navegación principal. Con dos mensajes propios fechados y cerrados puedes pedir la primera lectura con «Confróntame». Abrir la sección no consume IA. También puedes escribir directamente. Abre las citas para verificar el contexto, responde con Enter y usa Mayús + Enter para saltos de línea. «Buscar otra contradicción» inicia otro tema en el mismo historial. Cada consulta usa una solicitud de la cuota diaria.
+Entra en El espejo desde la navegación principal. Con dos mensajes propios fechados y cerrados puedes pedir la primera lectura con «Confróntame». Abrir la sección no consume IA. También puedes escribir directamente. Abre las citas para verificar el contexto, responde con Enter y usa Mayús + Enter para saltos de línea. «Buscar otra contradicción» inicia otro tema en el mismo historial. Cada consulta usa una solicitud de IA.
 
 El tono frontal, con posibles groserías, se limita a El espejo. La búsqueda compara hasta 80 mensajes propios del chat principal, con 400 caracteres por mensaje. Las citas requieren al menos dos fuentes. Las interpretaciones pueden equivocarse.
 
@@ -46,7 +46,9 @@ En Chat y El Espejo, Enter envía y Mayús + Enter añade una línea. Cada enví
 
 Para usar el servidor local, instala las dependencias con `npm ci` y usa `npx wrangler login` si no tienes sesión de Cloudflare. Ejecuta `node server.mjs` y abre la dirección que muestra. Si el puerto está ocupado, usa `$env:PORT=4174` en PowerShell antes de arrancar. Con varias cuentas de Cloudflare define CLOUDFLARE_ACCOUNT_ID.
 
-El servidor usa la sesión de Wrangler sin enviar el token al navegador. Requiere internet. Consulta más abajo cómo se selecciona el contexto. El límite de solicitudes es independiente en cada base de datos. Las pruebas reales también consumen cuota.
+El servidor usa la sesión de Wrangler sin enviar el token al navegador. Requiere internet. Consulta más abajo cómo se selecciona el contexto. AlegrIA aplica una cuota de demo de 40 solicitudes de IA por día UTC, compartida entre las cuentas de cada base de datos. Las pruebas con el proveedor real también consumen cuota de Workers AI.
+
+Para eximir a una cuenta existente, configura `ALEGRIA_UNLIMITED_AI_USER` con su nombre de usuario en `wrangler.jsonc` o, para el servidor local, en PowerShell antes de ejecutar `node server.mjs`. La excepción cubre Chat, El Espejo, reflexiones y análisis de decisiones. El nombre configurado queda reservado. Si cambias el nombre de la cuenta, actualiza también la variable. Workers AI sigue aplicando sus propios límites.
 
 Consulta el [historial de versiones](CHANGELOG.md).
 
@@ -64,7 +66,7 @@ Las recomendaciones aparecen dentro de Objetivos cuando quedan tres días o meno
 
 En Decisiones, selecciona «Nueva decisión» o usa «Explorar una decisión» en el menú de un mensaje propio. Escribe una pregunta, tus prioridades y entre dos y cuatro alternativas, una por línea. Al guardar tendrás preguntas guía, incluso en el servidor local. Puedes registrar una elección distinta a las opciones iniciales.
 
-Abre «Contexto para la próxima consulta» para revisar qué se enviará. «Analizar con AlegrIA» usa una solicitud de la cuota diaria compartida de Workers AI. Incluye la pregunta, el contexto, las opciones, hasta cinco fragmentos de mensajes propios no excluidos, tres decisiones anteriores con resultado y ocho metas con sus plazos. También se aplica el contexto compartido de la cuenta. La selección de antecedentes usa coincidencias de palabras y puede omitir experiencias relevantes. Puedes añadir detalles en el contexto.
+Abre «Contexto para la próxima consulta» para revisar qué se enviará. «Analizar con AlegrIA» usa una solicitud de IA. Incluye la pregunta, el contexto, las opciones, hasta cinco fragmentos de mensajes propios no excluidos, tres decisiones anteriores con resultado y ocho metas con sus plazos. También se aplica el contexto compartido de la cuenta. La selección de antecedentes usa coincidencias de palabras y puede omitir experiencias relevantes. Puedes añadir detalles en el contexto.
 
 El análisis compara ventajas, desventajas, riesgos, consecuencias futuras, impacto económico y emocional, experiencias similares y compatibilidad con objetivos. Es orientativo. Revisa supuestos y datos antes de decidir. Si cambias o eliminas una fuente, se descartan los análisis afectados. El historial del chat y los registros manuales de decisiones son independientes. Si copias un mensaje a una decisión, ese texto se conserva al borrar el chat.
 
@@ -110,7 +112,7 @@ En Perfil → Lo que AlegrIA sabe de mí, revisa frases de Chat y El Espejo por 
 
 Workers AI responde al cerrar el turno y estima el ánimo a partir de la conversación. Puede preguntar si necesita contexto. Las declaraciones explícitas también se reconocen localmente. Las emociones son orientativas y se pueden consultar con sus fuentes. En Evolución se conserva la última reflexión y se revisa al abrir la app o terminar un turno si hay mensajes nuevos y no se ha actualizado ese día. «Actualizar ahora» permite pedir una revisión en cualquier momento. No hay tareas en segundo plano con la app cerrada.
 
-El modelo recibe el turno completo más hasta 20 mensajes anteriores del hilo para conversar o 40 del historial para reflexionar, con hasta 800 caracteres por mensaje anterior y referencias breves a las citas. Se respetan las exclusiones guardadas. La reflexión anterior se conserva si no hay cambios. La demo limita a 40 solicitudes por día UTC entre todas las cuentas para controlar el consumo. El servidor local consulta Workers AI por HTTPS. Comprueba las cuotas del plan de Cloudflare.
+El modelo recibe el turno completo más hasta 20 mensajes anteriores del hilo para conversar o 40 del historial para reflexionar, con hasta 800 caracteres por mensaje anterior y referencias breves a las citas. Se respetan las exclusiones guardadas. La reflexión anterior se conserva si no hay cambios. La cuota diaria de la demo controla el consumo. El servidor local consulta Workers AI por HTTPS.
 
 El perfil extrae datos explícitos como «Me llamo Ana» y respeta las ediciones manuales. La ubicación se selecciona desde un catálogo local. Para Colombia se usa [DIVIPOLA de Datos Abiertos](https://www.datos.gov.co/d/gdxc-w37w) con nombres normalizados y agrupados por departamento o distrito. Para otros países y territorios se utiliza [GeoNames cities500](https://download.geonames.org/export/dump/) bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), filtrando localidades y agrupando nombres únicos por código de país. El catálogo no incluye todas las localidades del mundo.
 

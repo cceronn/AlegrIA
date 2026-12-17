@@ -14,7 +14,8 @@ const result = (data,status=200,cookie) => Response.json(data,{
 })
 const error = (message,status) => result({message},status)
 
-export function createApi(run, derivePassword = derive, ai) {
+export function createApi(run, derivePassword = derive, ai, unlimitedAiUser) {
+  const exemptUser = unlimitedAiUser?.trim().toLowerCase()
   const answeringNow=new Set()
   async function once(key,perform){
     if(answeringNow.has(key))throw Error('Turno en curso')
@@ -70,7 +71,7 @@ export function createApi(run, derivePassword = derive, ai) {
       const salt = user?.salt ?? token()
       const hash = Buffer.from(derivePassword(password,salt))
       if (path === '/api/register') {
-        if (user) return error('Ese usuario ya existe.',409)
+        if (user || name === exemptUser) return error('Ese usuario ya existe.',409)
         run('INSERT INTO users(name,salt,verifier,activity) VALUES(?,?,?,?)',name,salt,hash.toString('hex'),now)
       } else if (!user || !timingSafeEqual(hash,Buffer.from(user.verifier,'hex'))) {
         return error('Usuario o contraseña incorrectos.',401)
@@ -132,7 +133,7 @@ export function createApi(run, derivePassword = derive, ai) {
       const next = String(body.username||'').trim().toLowerCase()
       if (!/^[a-z0-9_]{3,30}$/.test(next) || ![1,3,7,14,30].includes(body.duration))
         return error('Revisa el usuario y la duración.',400)
-      if (next!==name && run('SELECT name FROM users WHERE name=?',next).length)
+      if (next!==name && (next===exemptUser || run('SELECT name FROM users WHERE name=?',next).length))
         return error('Ese usuario ya está ocupado.',409)
       const password = body.password
       if (password && (typeof password!=='string'||password.length<8||password.length>128||!/\p{L}/u.test(password)||!/\d/.test(password)))
@@ -173,6 +174,7 @@ export function createApi(run, derivePassword = derive, ai) {
       }:ai
       const model=contextualAI(provider,s,JSON.stringify(query||[]),used,dependencies,path==='/api/decision'?decision:undefined)
       function quotaExceeded(){
+        if(name===exemptUser)return false
         const today=Math.floor(now/86400000)
         run('DELETE FROM ai_usage WHERE day<?',today)
         const used=run('INSERT INTO ai_usage VALUES(?,1) ON CONFLICT(day) DO UPDATE SET hits=hits+1 RETURNING hits',today)[0]
