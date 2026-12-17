@@ -1,4 +1,35 @@
-# AlegrIA · 0.22.0
+# AlegrIA · 0.23.0
+
+## Instalar AlegrIA
+
+Abre [AlegrIA](https://alegria.cceronn.workers.dev/) y usa tu cuenta habitual. La web, la PWA y la app Android guardan el historial en la misma cuenta de producción. Cada dispositivo puede pedirte iniciar sesión. Con dos dispositivos abiertos, recarga para ver los cambios del otro antes de seguir editando.
+
+- **iPhone y iPad.** Abre el sitio en Safari, toca **Compartir → Agregar a pantalla de inicio**, activa **Abrir como app web** si aparece y toca **Agregar**. El icono abre AlegrIA como una app. Si se pierde la conexión, AlegrIA muestra un aviso y necesita internet para volver a consultar tu cuenta.
+- **Android.** Pulsa **Descargar para Android** en la pantalla de acceso o al final de Inicio. Abre el APK descargado. Android puede pedirte autorizar la instalación desde el navegador o gestor de archivos que lo abre. Para actualizar, vuelve a descargarlo desde ese mismo enlace e instálalo sobre tu app. El APK requiere Android 8 o posterior.
+
+La tarjeta **Versiones de AlegrIA**, al final de Inicio, muestra la versión actual y permite desplegar los resúmenes de todas las series, con sus números de versión.
+
+### Publicar otra versión de Android
+
+El APK firmado se publica como recurso estático de Cloudflare en `web/downloads/alegria-android.apk`. El mismo enlace sirve siempre el instalador incluido en el despliegue vigente. Conserva el identificador `co.noguia.alegria`, firma con la clave original e incrementa la versión al compilar.
+
+En Windows, el script `pwsh -File android/build.ps1 -Version 0.23.0` usa JDK 21, Android SDK Platform 35 y Build Tools 35.0.0. En otro equipo puedes indicar las rutas con `-Jdk`, `-BuildTools` y `-PlatformJar`. El script verifica la firma y deja el APK listo para el siguiente despliegue de la web.
+
+La clave inicial se creó con `-InitializeSigning` y quedó en `%LOCALAPPDATA%\AlegrIA\signing\alegria-release.p12`. La contraseña está cifrada con DPAPI en `alegria-release.dpapi` y se puede recuperar desde el usuario de Windows que la generó. Haz una copia privada del `.p12` y guarda su contraseña en tu gestor de claves para poder firmar desde otro equipo. En esa cuenta de Windows, puedes recuperar la contraseña en una terminal privada con este comando:
+
+```powershell
+$credentialPath = Join-Path $env:LOCALAPPDATA 'AlegrIA/signing/alegria-release.dpapi'
+$securePassword = Get-Content -LiteralPath $credentialPath | ConvertTo-SecureString
+[System.Net.NetworkCredential]::new('', $securePassword).Password
+```
+
+En el nuevo equipo, coloca el `.p12` en la misma ruta y cifra la contraseña con la nueva cuenta local. Cierra la terminal después de guardar la contraseña en un lugar privado.
+
+```powershell
+$credentialPath = Join-Path $env:LOCALAPPDATA 'AlegrIA/signing/alegria-release.dpapi'
+Read-Host 'Contraseña de firma de AlegrIA' -AsSecureString |
+  ConvertFrom-SecureString | Set-Content -LiteralPath $credentialPath -NoNewline
+```
 
 ## Identidad de AlegrIA
 
@@ -195,6 +226,6 @@ Para un repositorio nuevo usa Publicar en GitHub desde VS Code y elige privado. 
 - 0.3.0. Inicio personalizado y chat con avisos por turno.
 - 0.5.0. Chats diarios, reflexión persistente y ubicación por catálogo.
 - 0.4.0. Evolución, perfil, memoria editable y seguridad de cuenta.
-- Después, decisiones y seguimiento. Dejar PWA, Android e integraciones para cuando el flujo esté validado.
+- 0.23.0. Historial público de versiones dentro de Inicio, PWA para iPhone y iPad, APK firmado y descarga directa para Android.
 
 El presupuesto de cero pesos con IA ilimitada sigue pendiente de validación.

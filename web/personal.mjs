@@ -1,4 +1,5 @@
 import {corrected} from './knowledge.mjs'
+import {download} from './download.mjs'
 
 const el = id => document.getElementById(id)
 const fields = {
@@ -39,13 +40,6 @@ export function learn(s,rebuild=false) {
   }
   s.learned=s.messages.length
   return start!==s.learned
-}
-export function download(filename,text) {
-  const link=document.createElement('a')
-  link.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}))
-  link.download=filename
-  link.click()
-  setTimeout(()=>URL.revokeObjectURL(link.href),3000)
 }
 export function action(label,fn) {
   const b=document.createElement('button')
@@ -144,8 +138,8 @@ export function profileUI(s,session,{commit,request,notice,refresh,source}) {
   }
   security.parentNode.ontoggle=()=>{if(security.parentNode.open) devices()}
   el('revoke').onclick=()=>revoke('all')
-  el('export').onclick=()=>download('AlegrIA.json',JSON.stringify({usuario:session.name,duracion:session.duration,...s},null,2))
-  el('transcript').onclick=()=>download('Chat.txt',s.messages.map(m=>(m.at?new Date(m.at).toLocaleString()+' ':'')+(m.mine?session.name:'AlegrIA')+' — '+m.text).join('\n\n'))
+  el('export').onclick=()=>download('AlegrIA.json',new Blob([JSON.stringify({usuario:session.name,duracion:session.duration,...s},null,2)],{type:'application/json'}))
+  el('transcript').onclick=()=>download('Chat.txt',new Blob([s.messages.map(m=>(m.at?new Date(m.at).toLocaleString()+' ':'')+(m.mine?session.name:'AlegrIA')+' — '+m.text).join('\n\n')],{type:'text/plain;charset=utf-8'}))
   fill()
   return fill
 }

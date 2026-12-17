@@ -12,6 +12,12 @@ import {readFile} from 'node:fs/promises'
 const port=Number(process.env.PORT||4173)
 const origin='http://127.0.0.1:'+port
 const files = new Map([
+  ['/releases.mjs','text/javascript'], ['/install.mjs','text/javascript'],
+  ['/download.mjs','text/javascript'],
+  ['/service-worker.js','text/javascript'], ['/manifest.webmanifest','application/manifest+json'],
+  ['/offline','text/html'], ['/downloads/alegria-android.apk','application/vnd.android.package-archive'],
+  ['/brand/icon-64.png','image/png'], ['/brand/icon-192.png','image/png'],
+  ['/brand/icon-512.png','image/png'], ['/brand/apple-touch-icon.png','image/png'],
   ['/learning.mjs','text/javascript'],
   ['/evolution-data.mjs','text/javascript'],
   ['/follow.mjs','text/javascript'],
@@ -43,14 +49,18 @@ createServer(async (req, res) => {
   }
   if (!files.has(url)) return res.writeHead(404).end()
   try {
-    const file = url === '/' ? '/index.html' : url
+    const file = url === '/' ? '/index.html' : url === '/offline' ? '/offline.html' : url
     const data = await readFile(new URL('./web' + file, import.meta.url))
+    const type = files.get(url)
+    const isApk = type === 'application/vnd.android.package-archive'
     res.writeHead(200, {
-      'Content-Type': files.get(url) + '; charset=utf-8',
+      'Content-Type': type.startsWith('text/') ? type + '; charset=utf-8' : type,
+      'Content-Length': data.length,
       'Cache-Control': 'no-store',
+      ...(isApk && {'Content-Disposition':'attachment; filename="AlegrIA-Android.apk"'}),
       'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'"
-    }).end(data)
-  } catch {
-    res.writeHead(500).end()
+    }).end(req.method === 'HEAD' ? undefined : data)
+  } catch (error) {
+    res.writeHead(error.code === 'ENOENT' ? 404 : 500).end()
   }
 }).listen(port, '127.0.0.1', () => console.log('Local '+origin))

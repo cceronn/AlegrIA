@@ -219,3 +219,36 @@ article summary {cursor:pointer;margin-top:8px}
 @media(max-width:930px){
   .compass-launch {bottom:calc(74px + env(safe-area-inset-bottom))}
 }
+.brand-wordmark {display:flex;align-items:center;gap:8px}
+.brand-wordmark>span {color:inherit}
+.brand-wordmark img {border-radius:9px}
+.release-card {margin-top:18px}
+.release-heading {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px}
+.version-current {color:#103c32;background:#e3f2ec;padding:5px 10px;border-radius:14px;font-size:14px}
+.release-history {margin-top:12px}
+.release-history summary,.install-options summary {padding:10px 0;cursor:pointer;min-height:44px}
+#releaseHistory {padding-inline-start:14px;border-inline-start:2px solid #dcebe5}
+#releaseHistory details+details {border-top:1px solid #e8eff3}
+#releaseHistory p {margin:4px 0 12px;overflow-wrap:anywhere}
+.install-options {display:flex;align-items:baseline;flex-wrap:wrap;gap:0 18px;margin-top:14px}
+.android-download {display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:8px 14px;border-radius:14px;background:#103c32;color:#fff;font-size:14px;font-weight:650}
+.android-download:hover {background:#195447}
+.ios-install {max-width:100%;font-size:14px}
+.ios-install ol {padding-inline-start:22px;margin:0 0 8px;text-align:start}
+.ios-install li+li {margin-top:4px}
+.access-install {justify-content:center;align-items:center;margin-top:22px;color:#e2f3ff}
+.access-install .android-download {background:#dcefe8;color:#103c32}
+.access-install .android-download:hover {background:#fff}
+#connectionMessage {position:fixed;z-index:10;inset:auto 0 calc(82px + env(safe-area-inset-bottom));width:fit-content;max-width:92%;margin:auto;padding:8px 14px;border-radius:12px;background:#fff1cc;color:#513a10;box-shadow:0 2px 12px #0003;font-size:14px}
+body {padding-inline:max(5%,env(safe-area-inset-left)) max(5%,env(safe-area-inset-right));padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+@media(max-width:930px){
+  body:has(#private:not([hidden])) {padding-inline:max(4%,env(safe-area-inset-left)) max(4%,env(safe-area-inset-right));padding-top:env(safe-area-inset-top)}
+  .release-card {margin-bottom:48px}
+}
+@media(max-width:520px){
+  .install-options {flex-direction:column;align-items:flex-start}
+  .access-install {align-items:center}
+}
+.keyboard-open:has(#chat:not([hidden])) nav {visibility:hidden}
+.keyboard-open #chat,.keyboard-open main:has(.invitation:not([hidden])) #chat {height:calc(var(--visible-height) - 90px);min-height:170px}
+.keyboard-open #connectionMessage {inset:auto 0 8px}

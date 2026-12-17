@@ -1,17 +1,36 @@
 <!doctype html>
 <html lang="es">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#103c32">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>AlegrIA</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="64x64" href="/brand/icon-64.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon.png">
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/extra.css">
 <script type="module" src="/app.mjs"></script>
+<script type="module" src="/releases.mjs"></script>
+<script type="module" src="/install.mjs"></script>
+<p id="connectionMessage" role="status" hidden>Sin conexión. Conéctate a internet para sincronizar y conversar con AlegrIA.</p>
+<template id="install-options">
+  <a class="android-download" href="/downloads/alegria-android.apk" download>Descargar para Android <span aria-hidden="true">↓</span></a>
+  <details class="ios-install">
+    <summary>Instalar en iPhone o iPad</summary>
+    <ol>
+      <li>Abre AlegrIA en Safari y toca <b>Compartir</b>.</li>
+      <li>Elige <b>Agregar a pantalla de inicio</b>.</li>
+      <li>Activa <b>Abrir como app web</b> si aparece y toca <b>Agregar</b>.</li>
+    </ol>
+  </details>
+</template>
 <div id="access">
   <h1 id="welcome">Alegr<span>IA</span></h1>
   <p class="greeting" id="greeting">Te damos la bienvenida</p>
   <form id="auth" method="post">
     <div class="login-bar">
-      <img src="/alegria.png" alt="AlegrIA" width="172" height="172">
+      <img src="/brand/icon-192.png" alt="" width="172" height="172">
       <div class="credentials">
         <input aria-label="Usuario" placeholder="Usuario" name="username" autocomplete="username" required pattern="[a-zA-Z0-9_]{3,30}" maxlength="30" aria-describedby="hint">
         <div class="password-field">
@@ -33,9 +52,10 @@
     <div id="notice" role="alert"></div>
     <button type="button" id="switch">Crear cuenta</button>
   </form>
+  <div class="install-options access-install" data-install-options></div>
 </div>
 <div id="private" hidden>
-<header><strong>Alegr<span>IA</span></strong>
+<header><strong class="brand-wordmark"><img src="/brand/icon-64.png" width="32" height="32" alt=""><span>Alegr<span>IA</span></span></strong>
 <nav aria-label="Principal">
 <a href="#inicio"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10H15v-7H9v7H3Z"/></svg>Inicio</a>
 <a href="#chat"><svg viewBox="0 0 24 24"><path d="M4 16a9 8 0 1 1 4 3l-5 2Z"/><path d="M8 10h8m-8 4h5"/></svg>Chat</a>
@@ -71,6 +91,17 @@
     <a href="#brujula" class="compass-launch" aria-label="Abrir mi brújula personal" title="Mi brújula personal">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5Z"/></svg>
     </a>
+    <section class="sheet release-card" aria-labelledby="releaseHeading">
+      <div class="release-heading">
+        <h2 id="releaseHeading">Versiones de AlegrIA</h2>
+        <span class="version-current">Versión actual <b id="currentVersion"></b></span>
+      </div>
+      <details class="release-history">
+        <summary>Ver historial de versiones</summary>
+        <div id="releaseHistory"></div>
+      </details>
+      <div class="install-options" data-install-options></div>
+    </section>
   </div>
   <div id="brujula" class="workspace" hidden>
     <a href="#inicio">← Inicio</a>

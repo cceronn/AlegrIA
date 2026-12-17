@@ -1,0 +1,42 @@
+// Public functional history, grouped by feature release. Each entry lists all shipped patch numbers.
+const releases = [
+  ['0.23', ['0.23.0'], 'Instala AlegrIA en Android o desde Safari en iPhone y iPad. Usa tu cuenta en la web y las apps, descarga el APK más reciente y consulta el historial desde Inicio. La interfaz se adapta a celular, tablet y PC.'],
+  ['0.22', ['0.22.0'], 'Inicio reúne tu ánimo y una lectura de tu personalidad con sus fuentes. Las decisiones pasan a un chat guiado con recomendaciones. Chat incorpora citas por mensaje, numeración diaria y borrado de toda la bandeja. Evolución se centra en patrones, calendario, aprendizajes y actividad. Mi brújula personal tiene acceso directo desde Inicio.'],
+  ['0.21', ['0.21.0'], 'AlegrIA puede contarte su historia ficticia, sus estudios, su vínculo con Colombia y el origen del producto en NoguIA.'],
+  ['0.20', ['0.20.0'], 'Evolución incorpora comparaciones con evidencias fechadas, informes, recuerdos positivos y patrones. Inicio reúne ánimo, próximos acontecimientos y avances. Chat y El Espejo pueden guardar mensajes aunque la IA no responda.'],
+  ['0.19', ['0.19.0'], 'Inicio y Chat ofrecen conversaciones opcionales ajustadas a tus intereses, horarios y límites. Puedes elegir la intensidad y el máximo diario. Las respuestas adaptan la escucha, la franqueza, el humor y la ayuda práctica según tus reacciones.'],
+  ['0.18', ['0.18.0'], 'Mi brújula personal organiza tus valores y prioridades en 17 temas, con declaraciones editables, fuentes, historial y revisiones. AlegrIA puede considerar lo que confirmes cuando exploran decisiones, metas y experiencias.'],
+  ['0.17', ['0.17.0'], 'Personas importantes reúne fichas editables, fuentes y asuntos pendientes. Puedes aclarar identidades, unir duplicados y controlar qué información se usa en las conversaciones.'],
+  ['0.16', ['0.16.0', '0.16.1'], 'Mis aprendizajes organiza experiencias y propuestas revisables con sus fuentes. Las decisiones incorporan ocho dimensiones y criterios ponderados. La 0.16.1 permite configurar una excepción al límite diario de IA para una cuenta habilitada.'],
+  ['0.15', ['0.15.0'], 'Puedes archivar temas de El Espejo en Chat. Las aclaraciones se comparten entre ambas vistas. Inicio incorpora correcciones de ánimo, diario y seguimiento de resultados. Los asuntos pendientes se pueden corregir, posponer, cerrar o silenciar.'],
+  ['0.14', ['0.14.0'], 'Chat y El Espejo comparten antecedentes relevantes de la cuenta y permiten confirmar cada turno antes de responder. Perfil incorpora estudios y recuerdos revisables. Chat ofrece historial buscable, conversaciones privadas y adjuntos TXT y CSV con extracto opcional.'],
+  ['0.13', ['0.13.0'], 'El Espejo estrena su propio chat persistente con observaciones directas, citas enlazadas y espacio para refutar sus interpretaciones.'],
+  ['0.12', ['0.12.0'], 'El Espejo llega a Evolución para comparar tus mensajes a petición, señalar posibles contradicciones y vincular cada observación con sus fuentes.'],
+  ['0.11', ['0.11.0'], 'Chat, reflexiones y decisiones pueden usar Workers AI en desarrollo. Puedes recibir respuesta al enviar o mantener el modo por turnos. El chat considera tu nombre y tus metas.'],
+  ['0.10', ['0.10.0'], 'AlegrIA ofrece saludos, recordatorios e invitaciones opcionales en Inicio y Chat. Puedes configurar horarios, temas y frecuencia. Si te despides, las invitaciones se pausan.'],
+  ['0.9', ['0.9.0'], 'El asistente de decisiones ayuda a comparar entre dos y cuatro opciones, pregunta por tus criterios y permite registrar la elección y revisar su resultado.'],
+  ['0.8', ['0.8.0'], 'Objetivos incorpora plazos, progreso, tareas, subobjetivos y hábitos. Puedes revisar los avances detectados en Chat y recibir propuestas de objetivos desde Inicio.'],
+  ['0.7', ['0.7.0'], 'Los chats ganan títulos automáticos, búsqueda, hora local e indicador de escritura. Puedes reaccionar, editar y borrar mensajes, o adjuntar archivos con vista previa de imágenes.'],
+  ['0.6', ['0.6.0'], 'Chat y las reflexiones recuperan antecedentes de tu cuenta de distintos días y conversaciones.'],
+  ['0.5', ['0.5.0'], 'El chat se organiza por días y responde con Workers AI. Se añade una estimación de ánimo, una reflexión diaria que puedes actualizar y un selector de departamento y municipio en Colombia.'],
+  ['0.4', ['0.4.0'], 'Evolución añade calendario, gráficas e informes descargables. Perfil incorpora edición, recuerdos, preferencias, exportación de datos y controles de sesiones y cuenta.'],
+  ['0.3', ['0.3.0'], 'Inicio personaliza las tarjetas de ánimo, actividad semanal, prioridades y rasgos. El chat gana respuestas a mensajes concretos, atajos de teclado y avisos para cerrar el turno.'],
+  ['0.2', ['0.2.0', '0.2.1', '0.2.2', '0.2.3', '0.2.4'], 'La 0.2.0 presenta registro, inicio y cierre de sesión e historial separado por cuenta. La 0.2.1 simplifica el registro. La 0.2.2 mejora los mensajes de error de acceso. La 0.2.3 renueva la pantalla de acceso. La 0.2.4 permite ver la contraseña y conservar la sesión durante siete días.'],
+  ['0.1', ['0.1.0', '0.1.1', '0.1.2', '0.1.3'], 'La 0.1.0 presenta el panel y chat por turnos con citas y borradores. La 0.1.1 añade el retrato y la navegación por cinco secciones. La 0.1.2 prepara la demo web y la 0.1.3 configura su publicación en Cloudflare Workers.']
+]
+
+export const currentVersion = releases[0][1].at(-1)
+
+document.querySelector('#currentVersion').textContent = currentVersion
+const history = document.querySelector('#releaseHistory')
+for (const [series, versions, description] of releases) {
+  const entry = document.createElement('details')
+  const title = document.createElement('summary')
+  title.textContent = `Versión ${series}`
+  const numbers = document.createElement('small')
+  numbers.textContent = versions.join(' · ')
+  const summary = document.createElement('p')
+  summary.textContent = description
+  entry.append(title, numbers, summary)
+  history.append(entry)
+}

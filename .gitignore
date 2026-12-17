@@ -7,3 +7,7 @@ privado/
 !.vscode/launch.json
 
 .wrangler/
+*.jks
+*.keystore
+*.p12
+*.dpapi

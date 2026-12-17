@@ -1,4 +1,5 @@
 import {drawLessons} from './learning.mjs'
+import {download} from './download.mjs'
 import {action} from './personal.mjs'
 import {moodSources,emotion,resolutions} from './follow.mjs'
 import {corrected,drawKnowledge,trace,sentences,invalidate} from './knowledge.mjs'
@@ -600,12 +601,8 @@ function fileButton(file){
     const result=await request('file',{id:file.id})
     button.disabled=false
     if(!result)return
-    const link=document.createElement('a')
     const bytes=Uint8Array.from(atob(result.data),c=>c.charCodeAt(0))
-    link.href=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}))
-    link.download=file.name
-    link.click()
-    setTimeout(()=>URL.revokeObjectURL(link.href),10000)
+    download(file.name,new Blob([bytes],{type:'application/octet-stream'}))
   }
   if(/\.(png|jpe?g|gif|webp)$/i.test(file.name)){
     const view=document.createElement('button')

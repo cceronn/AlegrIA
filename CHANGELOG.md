@@ -1,5 +1,12 @@
 # Historial de AlegrIA
 
+## v0.23.0 · 2026-12-17
+
+- Inicio muestra la versión actual y un historial desplegable con resúmenes por serie y todos los números de versión desde la 0.1.0.
+- AlegrIA se puede agregar a la pantalla de inicio desde Safari en iPhone y iPad. Incorpora un nuevo logo y un aviso cuando se pierde la conexión.
+- Primer APK firmado de Android, con acceso a la misma cuenta de la web. La descarga directa queda disponible en el acceso y al final de Inicio.
+- Se ajustan la navegación, las áreas seguras y el chat con teclado para celular, tablet y PC.
+
 ## v0.22.0 · 2026-12-17
 
 - Inicio muestra el ánimo del día o un guion cuando falta, y sustituye Próximos pasos por una lectura de personalidad con sus fuentes.
