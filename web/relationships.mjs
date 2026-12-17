@@ -327,6 +327,7 @@ export function invalidatePersonData(s,ids,rows=[]){
     delete m.used
     delete m.dependencies
     delete m.ids
+    delete m.evidence
   }
   if(s.invitations)delete s.invitations.active
   s.revision=(s.revision||0)+1

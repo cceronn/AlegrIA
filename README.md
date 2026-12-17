@@ -1,4 +1,16 @@
-# AlegrIA · 0.17.0
+# AlegrIA · 0.18.0
+
+## Mi brújula personal
+
+Abre **Perfil → Mi brújula personal**. Allí puedes explorar quién eres y quién quieres llegar a ser, tus valores, principios, prioridades, límites, motivaciones, temores y lo que estás dispuesto a sacrificar. También puedes definir éxito y felicidad, escribir tu visión a uno, tres, cinco y diez años y pensar en el legado que quieres dejar.
+
+Pulsa **Conversar** en un tema para empezar en Chat con una pregunta reflexiva. Prueba también con «Valoro la honestidad» o anota en el diario «Rechacé el ascenso porque para mí era más importante cuidar a mi familia». AlegrIA reconoce expresiones en español en Chat, el diario, El Espejo y los resultados de Decisiones. Las propuestas muestran su fuente. Puedes revisarlas, reformularlas y confirmarlas, descartarlas o escribir tu propia declaración en Perfil. La extracción usa reglas locales y puede pasar por alto expresiones indirectas. Los chats privados, los adjuntos y los turnos abiertos quedan fuera de las propuestas.
+
+Chat y el análisis de Decisiones pueden preguntar cómo encaja un plan con tus declaraciones vigentes. Los objetivos muestran declaraciones relacionadas al consultar la meta. En **El Espejo → Revisar coherencia**, AlegrIA puede señalar tensiones y reconocer decisiones o acciones que respaldan tus prioridades. Abre las citas para consultar los mensajes, la declaración confirmada, la elección, su resultado o un hábito marcado en Objetivos. Para el uso del tiempo se basa en lo que registraste o contaste. Tiene en cuenta las aclaraciones y la fecha de confirmación. Si corriges o borras una fuente, se retiran las propuestas y las declaraciones confirmadas que dependían de ella. Las declaraciones que escribiste manualmente se conservan.
+
+En **Evolución → Mi brújula personal** puedes volver a Perfil, consultar la última revisión o iniciar otra. La revisión pregunta qué sigue siendo importante, qué cambió y qué te gustaría replantear. Puedes dejar notas y elegir un recordatorio en la app a los 30, 90, 180 o 365 días. El historial en Perfil guarda las versiones fechadas, incluidas las razones que escribas al editar. Una prioridad nueva empieza a regir cuando la guardas. Las observaciones y revisiones se expresan en palabras, sin puntuaciones personales.
+
+Las propuestas, ediciones, revisiones y el historial funcionan localmente y se sincronizan en el historial de la cuenta. Las comparaciones de IA reutilizan las solicitudes y cuotas existentes. Esta versión mantiene el presupuesto de $0 COP y no añade servicios, dependencias ni migraciones de base de datos.
 
 ## Personas importantes
 

@@ -201,3 +201,11 @@ article summary {cursor:pointer;margin-top:8px}
 .relationshipTimeline>details{border-top:1px solid #dbe7f1;padding:.55rem 0;overflow-wrap:anywhere}
 .relationshipTimeline summary{cursor:pointer}
 .relationshipTimeline form,#people details>form{display:grid;gap:.6rem;margin:.65rem 0}
+.compass-entry {
+  padding-block: .75rem;
+  border-bottom: 1px solid var(--line, #dce8f1);
+  overflow-wrap: anywhere;
+}
+.compass-entry p, #compassEvolution p { white-space: pre-wrap; }
+#compassContent details { margin-block: .85rem; }
+#compassDialog .fields { display: grid; grid-template-columns: 1fr; }

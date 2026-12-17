@@ -50,7 +50,7 @@ export function resolutions(s){
       const type=classification(text)||(resolutionTypes.includes(m.resolution)&&m.resolution)
       const cited=s.messages[m.quote]||history.find(x=>m.quoteAt&&x.at===m.quoteAt)
       const prompt=cited||history.findLast(x=>!x.mine)
-      const opening=history.findLast(x=>x.ids?.length)
+      const opening=history.findLast(x=>x.ids?.length||x.evidence?.length)
       if(type||prompt&&/contradic|no cuadra|excusa|incoheren/i.test(prompt.text)&&/^(porque |es que |pero |no[, ]|en realidad|lo que paso|lo hice porque)/i.test(text)){
         const refs=new Set([m,prompt,opening,...(opening?.ids||[]).map(i=>s.messages[i])])
         const terms=keywords(text+' '+(prompt?.text||''))

@@ -140,7 +140,7 @@
   <div id="espejo" class="workspace" hidden>
     <small>Memoria compartida</small><h1>El espejo</h1>
     <div class="sheet">
-      <div class="row"><strong>Sin tapujos</strong><button id="closeMirror">Finalizar tema</button><button id="mirrorRun">Buscar otra contradicción</button></div>
+      <div class="row"><strong>Sin tapujos</strong><button id="closeMirror">Finalizar tema</button><button id="mirrorRun">Revisar coherencia</button></div>
       <p>Te voy a cuestionar de frente. Si me equivoco, refútame. Lo que hablemos aquí también lo recordaré en Chat.</p>
       <div id="mirrorResults" role="log" aria-label="Conversación con El espejo"></div>
       <p id="mirrorInfo" role="status"></p>
@@ -151,6 +151,7 @@
   </div>
   <div id="evolucion" class="workspace" hidden>
     <small>Tu historia</small><h1>Evolución</h1>
+    <section id="compassEvolution" class="sheet"></section>
     <section id="lessons" class="sheet"></section>
 
     <div class="sheet reflection">
@@ -170,6 +171,7 @@
   </div>
   <div id="perfil" class="workspace" hidden>
     <small>Mi cuenta</small><h1 class="username"></h1>
+    <details id="compassPanel" class="sheet"><summary>Mi brújula personal</summary><div id="compassContent"></div></details>
     <details class="sheet"><summary>Lo que AlegrIA sabe de mí</summary><div id="knowledge"></div></details>
     <details class="sheet" id="peoplePanel"><summary>Personas importantes</summary><div id="people"></div></details>
     <details open class="sheet"><summary>Información personal</summary>
@@ -242,6 +244,7 @@
     <button id="continueToday" hidden>Retomar este chat hoy →</button>
   </section></div>
 </main></div>
+<dialog id="compassDialog" aria-label="Mi brújula personal"><form class="fields"></form></dialog>
 <dialog id="messageActions" aria-label="Opciones del mensaje">
   <button id="closeActions" aria-label="Cerrar">×</button>
   <strong>Reaccionar</strong><div id="reactions"></div>

@@ -4,6 +4,7 @@ import {trace,invalidate,corrected} from './knowledge.mjs'
 import {dayKey,fold} from './chat.mjs'
 import {action} from './personal.mjs'
 import {decisionText,goalText,relationshipBlocked,relationshipIndex} from './relationships.mjs'
+import {relevantCompass} from './compass.mjs'
 
 export const dimensions={
   corto:'Esta semana',medio:'En los próximos meses',largo:'En un año o más',
@@ -159,7 +160,7 @@ function matrixUI(d,commit){
   return panel
 }
 
-export function decisionsUI(s,{commit,request,notice,source,relatedPeople}){
+export function decisionsUI(s,{commit,request,notice,source,relatedPeople,relatedCompass}){
   const editor=el('decisionEditor'),reviewer=el('reviewEditor')
   const pending=new Set()
   const expanded=new Set()
@@ -226,6 +227,7 @@ export function decisionsUI(s,{commit,request,notice,source,relatedPeople}){
         forgetAnalyses(s,{decision:d.id})
       }
       if(outcome!==d.outcome)d.outcomeAt=outcome?Date.now():null
+      if(choice!==d.choice)d.choiceAt=choice?Date.now():null
       Object.assign(d,{choice,outcome,review:f.review.value})
       reviewer.close()
       save()
@@ -256,7 +258,8 @@ export function decisionsUI(s,{commit,request,notice,source,relatedPeople}){
   function comparison(d){
     const box=node('div')
     if(d.context)box.append(node('p',d.context))
-    if(relationshipBlocked(relationshipIndex(s),decisionText(d),'decision')){
+    const index=relationshipIndex(s)
+    if(relationshipBlocked(index,decisionText(d),'decision')){
       box.append(node('p','El análisis de IA está excluido en la ficha de una persona mencionada.'),matrixUI(d,commit))
       return box
     }
@@ -267,7 +270,9 @@ export function decisionsUI(s,{commit,request,notice,source,relatedPeople}){
     for(const m of context.experiences)details.append(source(m.text,m.index))
     for(const p of context.previous)details.append(node('p',p.question+' · '+p.choice+' · '+p.outcome))
     for(const g of context.goals)details.append(node('p','Meta · '+g.title+(g.due?' · '+dateText(g.due):'')))
-    if(!context.experiences.length&&!context.previous.length&&!context.goals.length)
+    const compass=relevantCompass(s,[d.question,d.context,...d.options].join(' '),{mode:'decision',index,overview:true})
+    for(const row of compass)details.append(node('p','Mi brújula · '+row.label+' · '+row.text.slice(0,400)))
+    if(!context.experiences.length&&!context.previous.length&&!context.goals.length&&!compass.length)
       details.append(node('small','Sin antecedentes relacionados ni metas guardadas.'))
     const button=action(pending.has(d.id)?'Comparando opciones…':d.analysis?'Actualizar análisis':'Analizar con AlegrIA',()=>analyze(d,button))
     button.className='primary'
@@ -313,6 +318,7 @@ export function decisionsUI(s,{commit,request,notice,source,relatedPeople}){
       const due=followUp(d,today)
       card.append(node('small',d.outcome?'Resultado registrado':(d.choice?'Seguimiento':'Por decidir')+' · '+dateText(d.review)),node('h2',d.question))
       relatedPeople?.(card,decisionText(d))
+      relatedCompass?.(card,decisionText(d),'decision')
       if(d.choice)card.append(node('p','Elegiste · '+d.choice))
       if(d.outcome)card.append(node('p','Resultado · '+d.outcome,'advice'))
       if(d.outcome&&d.snapshot?.expected&&d.snapshot.choice===d.choice)card.append(node('p','Esperabas · '+d.snapshot.expected))

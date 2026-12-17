@@ -1,10 +1,11 @@
 import {resolutionPrompt,resolutionTypes} from './web/follow.mjs'
-import {analysisMode,contextualAI,scope} from './context.mjs'
+import {analysisMode,contextualAI,providerTextAllowed,scope} from './context.mjs'
 import {mirrorLines,analyzeMirror,debate,mirrorContext} from './web/mirror.mjs'
 import {Buffer} from 'node:buffer'
 import {decisionContext,analyzeDecision} from './web/decisions.mjs'
 import {randomBytes, createHash, pbkdf2Sync, timingSafeEqual} from 'node:crypto'
 import {relationshipIndex,relationshipBlocked,decisionText} from './web/relationships.mjs'
+import {canCompareCompass,compassRecords,compassMirrorLines} from './web/compass.mjs'
 
 const day = 86400
 const token = () => randomBytes(32).toString('hex')
@@ -157,6 +158,7 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser) {
       const index=relationshipIndex(s,{liveThread:dialogue?s.thread||'chat':answering?'live-mirror':undefined})
       if(decision&&mode==='decision'&&relationshipBlocked(index,decisionText(decision),mode))
         return error('Esta decisión menciona a una persona excluida de este análisis.',400)
+      const compassSources=compassRecords(s)
       const local=scope(s,path,answering,index)
       const turn=s.messages.flatMap((m,i)=>m.open&&!m.excluded?[i]:[])
       if(s.chats&&mirror&&!answering&&s.mirrorTurn?.pending)return error('Termina el turno pendiente.',400)
@@ -184,7 +186,8 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser) {
         run:(...args)=>once(JSON.stringify([name,path,version]),()=>ai.run(...args))
       }:ai
       const model=contextualAI(provider,s,JSON.stringify(query||[]),used,dependencies,path==='/api/decision'?decision:undefined,
-        {index,mode,turn:current||[],query:query?.flat().filter(Boolean).join(' ')||'',local})
+        {index,mode,turn:current||[],query:query?.flat().filter(Boolean).join(' ')||'',local,compassRecords:compassSources,
+          compassTopic:dialogue&&!local&&s.chats?.find(c=>c.id===s.thread)?.compassField})
       function quotaExceeded(){
         if(name===exemptUser)return false
         const today=Math.floor(now/86400000)
@@ -203,8 +206,9 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser) {
           try{return result({...await debate(model,s,[]),used,dependencies})}
           catch{return error('No pude responder. Tu mensaje quedó guardado.',503)}
         }
-        const lines=mirrorLines(s?.messages||[],s)
-        if(lines.length<2)return error('Necesito dos mensajes tuyos para comparar.',400)
+        const lines=compassMirrorLines(s,mirrorLines(s.messages,s),index,compassSources)
+          .filter(line=>providerTextAllowed(line.texto)&&providerTextAllowed(line.campo||''))
+        if(!canCompareCompass(lines))return error('Necesito declaraciones y experiencias registradas para comparar.',400)
         if(quotaExceeded())return error('Se alcanzó el límite diario de IA de la demo.',429)
         try{return result({...await analyzeMirror(model,lines,mirrorContext(s)),used,dependencies})}
         catch{return error('No pude completar El espejo. Intenta de nuevo.',503)}

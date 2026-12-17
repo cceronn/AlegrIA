@@ -1,5 +1,12 @@
 # Historial de AlegrIA
 
+## v0.18.0 · 2026-12-17
+
+- Perfil incorpora Mi brújula personal con 17 temas, conversaciones guiadas, propuestas con fuente, confirmación y edición manual.
+- Chat, Decisiones, Objetivos, Evolución y El Espejo usan declaraciones vigentes para explorar qué respalda una elección y dónde podrían competir las prioridades. El Espejo contrasta mensajes, decisiones y hábitos registrados con citas fechadas y considera aclaraciones.
+- Se guardan versiones de las declaraciones y revisiones voluntarias con recordatorio opcional en la app. Se retiran los datos dependientes al corregir o eliminar su fuente.
+- Se mantiene el presupuesto de $0 COP. Las propuestas se generan localmente y las comparaciones reutilizan las consultas existentes. Se añaden pruebas de confirmación, cambios fechados, evidencia, privacidad y contexto.
+
 ## v0.17.0 · 2026-12-17
 
 - Perfil incorpora Personas importantes con campos editables, fuentes, aclaración de identidades, unión de duplicados, separación de mensajes y control de pendientes.

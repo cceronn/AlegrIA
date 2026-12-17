@@ -99,7 +99,7 @@ function node(tag,text,css){
   return n
 }
 const dateLabel=day=>new Date(day+'T12:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'short',year:'numeric'})
-export function goalsUI(s,{commit,source,relatedPeople}){
+export function goalsUI(s,{commit,source,relatedPeople,relatedCompass}){
   const dialog=el('goalEditor'),form=el('goalForm'),fields=form.elements
   el('newGoal').onclick=()=>edit()
   el('cancelGoal').onclick=()=>dialog.close()
@@ -279,6 +279,7 @@ export function goalsUI(s,{commit,source,relatedPeople}){
       for(const {goal,result} of group){
         const item=card(goal,result,today)
         relatedPeople?.(item,goalText(goal))
+        relatedCompass?.(item,goalText(goal))
         list.append(item)
       }
     })

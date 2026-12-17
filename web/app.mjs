@@ -10,12 +10,14 @@ import {decisionsUI,forgetAnalyses} from './decisions.mjs'
 import {mirrorUI} from './mirror.mjs'
 import {preparePeople,relationshipIndex,invalidatePersonData} from './relationships.mjs'
 import {peopleUI} from './people-ui.mjs'
+import {compassActivity,compassDate,compassFields,currentCompass,reconcileCompass} from './compass.mjs'
+import {compassUI} from './compass-ui.mjs'
 let drawMirror
 let decisions
 let drawGoals
 import {chatSummary,revise,resetLearning} from './chat.mjs'
 import {evolutionUI} from './evolution.mjs'
-let fillProfile, evolution, people, peopleIndex, noticeTimer
+let fillProfile, evolution, people, peopleIndex, compass, noticeTimer
 function notice(text) {
   clearTimeout(noticeTimer)
   el('feedback').textContent=text
@@ -35,6 +37,7 @@ async function request(path,body={}) {
 }
 function refresh() {
   if(preparePeople(state))change()
+  if(reconcileCompass(state))change()
   peopleIndex=relationshipIndex(state)
   drawMemory()
   if(!el('perfil').hidden&&el('peoplePanel').open)people?.draw()
@@ -43,6 +46,7 @@ function refresh() {
   document.querySelectorAll('.username').forEach(node=>node.textContent=state.profile.nick||state.profile.full||name)
   dashboard()
   evolution?.draw()
+  compass?.draw()
   if(location.hash==='#evolucion')drawLessons(state,refresh,commit)
   drawMirror?.()
 }
@@ -137,6 +141,11 @@ function save() {
       dirty = false
       try {
         preparePeople(state)
+        if(reconcileCompass(state)){
+          drawMirror?.()
+          compass?.draw()
+          if(!el('chat').hidden)render()
+        }
         const data = await api('save',{name,version,state})
         version = data.version
 
@@ -266,7 +275,8 @@ function drawThreads(){
   const query=el('searchChats').value.trim()
   for(const c of state.chats){
     const indexes=groups.get(c.id)
-    const heading=(c.diary?'Diario · ':c.private?'🔒 Privado · ':'')+threadTitle(state.messages,indexes,dateTitle(c.day))
+    const heading=c.compassField&&compassFields[c.compassField]?'Mi brújula · '+compassFields[c.compassField][0]:
+      (c.diary?'Diario · ':c.private?'🔒 Privado · ':'')+threadTitle(state.messages,indexes,dateTitle(c.day))
     if(c.id===state.thread)el('chatDay').textContent=heading
     const summary=chatSummary(state.messages,indexes,query)
     if(!summary&&!fold(heading).includes(fold(query)))continue
@@ -579,6 +589,7 @@ function render() {
       const original=state.messages[i]
       if(original?.mine&&!original.excluded)bubble.append(source('«'+original.text.slice(0,400)+'» · '+original.day,i))
     }
+    if(!message.excluded)showCompassEvidence(bubble,message.evidence)
     row.append(bubble)
     if(!message.fromMirror)row.append(cite)
     log.append(row)
@@ -720,7 +731,7 @@ function navigate() {
   }
   if (state) {
     if(current.id==='evolucion')drawLessons(state,refresh,commit)
-    if(current.id==='perfil'){drawMemory();if(el('peoplePanel').open)people?.draw()}
+    if(current.id==='perfil'){drawMemory();compass?.draw();if(el('peoplePanel').open)people?.draw()}
     if(current.id==='espejo')drawMirror?.()
     if(current.id==='objetivos')drawGoals?.()
     if(current.id==='decisiones')decisions?.draw()
@@ -742,7 +753,9 @@ try {
   if(state.pending||location.hash==='#chat'&&state.draft)selected=state.thread
   const learned=learn(state)
   configureInitiative()
-  const tools={canArchive:()=>!busy,commit,request,notice,refresh,source,fileButton,validFile,fileLabel,upload,relatedPeople}
+  compass=compassUI(state,{commit,refresh,messageLink,conversation:compassConversation,canEdit:()=>!busy,notice})
+  const tools={canArchive:()=>!busy,commit,request,notice,refresh,source,fileButton,validFile,fileLabel,upload,relatedPeople,
+    showCompassEvidence,relatedCompass:compass.related}
   people=peopleUI(state,{commit,refresh:()=>{learn(state);fillProfile();refresh()},notice,messageLink,canEdit:()=>!busy})
   el('peoplePanel').ontoggle=()=>{if(el('peoplePanel').open)people.draw()}
   drawGoals=goalsUI(state,tools)
@@ -795,6 +808,34 @@ function messageLink(label,m){
       row?.animate([{outline:'3px solid #2196d9'},{outline:'3px solid transparent'}],1600)
     })
   })
+}
+function compassConversation(field){
+  if(busy)return
+  create(false)
+  const chat=active(state)
+  chat.compassField=field
+  const at=Date.now()
+  state.messages.push({thread:chat.id,day:dayKey(at),at,text:compassFields[field][1],greeting:true})
+  location.hash='chat'
+  render()
+  change()
+  requestAnimationFrame(()=>input.focus())
+}
+function showCompassEvidence(box,keys){
+  if(!keys?.length)return
+  const anchors=new Map(currentCompass(state).map(row=>[row.key,row]))
+  const activity=new Map(compassActivity(state).map(row=>[row.key,row]))
+  for(const key of keys){
+    const anchor=anchors.get(key),event=activity.get(key)
+    if(anchor)box.append(action(anchor.label+' · '+compassDate(anchor.at)+' · «'+anchor.text+'»',()=>compass.view(anchor.field)))
+    if(event){
+      const label=event.label+' · '+compassDate(event.at)+' · «'+event.text+'»'
+      box.append(event.decision?messageLink(label,event):action(label,()=>{
+        location.hash='objetivos'
+        requestAnimationFrame(()=>[...el('goalList').querySelectorAll('h2')].find(title=>title.textContent===event.goal)?.scrollIntoView({block:'center'}))
+      }))
+    }
+  }
 }
 function relatedPeople(box,text,message){
   const index=peopleIndex??=relationshipIndex(state)
