@@ -2,6 +2,7 @@ import {hints,lessons} from './learning.mjs'
 import {dayKey,fold} from './chat.mjs'
 import {action} from './personal.mjs'
 import {forgetAnalyses} from './decisions.mjs'
+import {goalText} from './relationships.mjs'
 
 const ordinal=day=>Date.parse(day+'T00:00:00Z')/86400000
 const week=day=>Math.floor((ordinal(day)+3)/7)
@@ -14,7 +15,7 @@ const simplify=text=>clean(text).replace(/\b(el|la|los|las|un|una|mi|de|del|al|a
 export function history(messages,today){
   const interests=new Map(), facts=[]
   messages.forEach((m,index)=>{
-    if(!m.mine||m.excluded||!m.at||m.text.startsWith('📎 '))return
+    if(!m.mine||m.excluded||m.relForgotten||!m.at||m.text.startsWith('📎 '))return
     const day=m.day && m.day!=='legacy'?m.day:dayKey(m.at)
     if(!Number.isFinite(ordinal(day))||day>today)return
     for(const sentence of m.text.split(/[.!;\n]+/u)){
@@ -98,7 +99,7 @@ function node(tag,text,css){
   return n
 }
 const dateLabel=day=>new Date(day+'T12:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'short',year:'numeric'})
-export function goalsUI(s,{commit,source}){
+export function goalsUI(s,{commit,source,relatedPeople}){
   const dialog=el('goalEditor'),form=el('goalForm'),fields=form.elements
   el('newGoal').onclick=()=>edit()
   el('cancelGoal').onclick=()=>dialog.close()
@@ -275,7 +276,11 @@ export function goalsUI(s,{commit,source}){
       const group=entries.filter(e=>e.goal.term===i)
       if(!group.length)return
       list.append(node('h3',term+' plazo · '+group.length))
-      for(const {goal,result} of group)list.append(card(goal,result,today))
+      for(const {goal,result} of group){
+        const item=card(goal,result,today)
+        relatedPeople?.(item,goalText(goal))
+        list.append(item)
+      }
     })
   }
   return draw

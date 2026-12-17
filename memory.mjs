@@ -24,7 +24,7 @@ export function recall(messages, lines, relevantOnly=false) {
   const seen = new Set()
   for(let i=messages.length-1;i>=0;i--){
     const m=messages[i]
-    if(!m.mine || m.excluded || typeof m.text!=='string') continue
+    if(!m.mine || m.excluded || m.relForgotten || typeof m.text!=='string') continue
     const key=normalize(m.text.trim())
     if(!key || seen.has(key)) continue
     seen.add(key)

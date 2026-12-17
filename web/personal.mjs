@@ -17,7 +17,7 @@ export function learn(s) {
   const start = s.learned ?? 0
   for (let i=start;i<s.messages.length;i++) {
     const m=s.messages[i]
-    if (!m.mine || m.excluded) continue
+    if (!m.mine || m.excluded || m.relForgotten) continue
     for (const phrase of m.text.split(/(?<=[.!])\s+|\n/u)) {
       const line=phrase.trim().replace(/[.!]$/,'')
       for (const [key,[,rx]] of Object.entries(fields)) {

@@ -1,4 +1,16 @@
-# AlegrIA · 0.16.1
+# AlegrIA · 0.17.0
+
+## Personas importantes
+
+En **Perfil → Personas importantes** puedes consultar o crear fichas, corregir sus campos, unir duplicados y separar a dos personas moviendo un mensaje a otra ficha. Cada ficha reúne una línea de tiempo, la última interacción mencionada y los pendientes que puedes cerrar o reabrir. Puedes añadir, editar o quitar entradas. Las entradas extraídas de conversaciones enlazan al mensaje original y muestran la fecha del relato.
+
+Prueba «Mi hermana se llama Laura. Su apodo es Lau», luego «Ayer discutí con ella» y «Quiero aclarar lo ocurrido con Lau». Cierra cada turno. Si el nombre, el apodo, el parentesco o un pronombre admiten varias lecturas, AlegrIA pide aclaración. Puedes responder «Me refiero a Laura», usar **Referencias por aclarar** o elegir **Vincular a una persona** desde las opciones del mensaje. Los pronombres requieren un antecedente cercano en el mismo hilo o una cita clara. El reconocimiento usa reglas de español y puede omitir referencias indirectas. Los campos sin evidencia quedan vacíos.
+
+Chat y El Espejo pueden recuperar relatos pertinentes para hablar de conflictos, límites, cambios y momentos positivos. Las interpretaciones se identifican como propias, y el análisis puede ayudarte a considerar otras explicaciones o preparar una conversación con ejemplos concretos. Las fichas también se pueden abrir desde los recuerdos, acontecimientos, decisiones, objetivos y registros de evolución que contengan una referencia reconocida.
+
+Cada ficha permite excluir a la persona de iniciativas automáticas, El Espejo, análisis de decisiones y análisis de evolución. Los chats privados y el contenido de los adjuntos quedan fuera de la extracción relacional. Al borrar una ficha, se quitan sus vínculos y se retiran los resultados que usaron esos datos. Los mensajes originales quedan en su conversación y se pueden eliminar desde Chat. Los mensajes ya desvinculados por ese borrado quedan fuera de futuras recuperaciones. Una mención nueva puede iniciar una ficha nueva. Si editas, silencias o borras una fuente, la línea de tiempo se recalcula y los análisis dependientes se invalidan.
+
+La extracción y las fichas funcionan en el navegador con los datos de la cuenta. Al solicitar una respuesta de IA, AlegrIA puede enviar al proveedor una selección de información relacional pertinente como parte de la misma solicitud. Se mantienen el esquema de SQLite, las cuotas y los permisos de iniciativa existentes.
 
 ## Aprendizaje personal
 

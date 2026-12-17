@@ -187,3 +187,17 @@ article summary {cursor:pointer;margin-top:8px}
 #follow .source {text-align:left;white-space:normal}
 #fixMood,#journal {font-size:13px;color:#ddf3ff;background:transparent;text-decoration:underline;padding:6px}
 #summary {overflow-wrap:anywhere}
+
+.peopleFields{display:grid;gap:.65rem;margin:.75rem 0}
+.peopleFields fieldset{border:1px solid #dbe7f1;border-radius:.7rem}
+.peopleFields fieldset label{display:flex;flex-direction:row;align-items:center;gap:.5rem}
+.peopleFields fieldset input{width:auto}
+#people textarea{box-sizing:border-box;width:100%;min-height:3.8rem;resize:vertical;border:1px solid #d3e4f1;border-radius:15px;background:#f4f8fc}
+.peopleActions{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin:.7rem 0}
+.peopleActions select{max-width:100%;width:auto}
+#people dl{display:grid;gap:.25rem;margin:1rem 0}
+#people dt{font-weight:700}
+#people dd{margin:0 0 .35rem;overflow-wrap:anywhere}
+.relationshipTimeline>details{border-top:1px solid #dbe7f1;padding:.55rem 0;overflow-wrap:anywhere}
+.relationshipTimeline summary{cursor:pointer}
+.relationshipTimeline form,#people details>form{display:grid;gap:.6rem;margin:.65rem 0}

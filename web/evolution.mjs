@@ -2,6 +2,7 @@ import {protectedSources} from './follow.mjs'
 import {trace} from './knowledge.mjs'
 import {action} from './personal.mjs'
 import {mood} from './chat.mjs'
+import {relationshipBlocked,relationshipIndex} from './relationships.mjs'
 const el=id=>document.getElementById(id)
 const dateKey=t=>new Date(t).toLocaleDateString('sv-SE')
 const localDate=t=>new Date(t).toLocaleDateString('es-CO',{day:'numeric',month:'short'})
@@ -20,10 +21,10 @@ const rules=[
  ['Cambios de perspectiva',/^(?:antes (?:creía|pensaba)|ahora (?:creo|pienso|entiendo)|cambié de opinión|me di cuenta)/iu]
 ]
 export function evolutionData(s,from,to) {
-  const blocked=protectedSources(s)
+  const blocked=protectedSources(s),relationships=relationshipIndex(s)
   const days=new Map(), groups=rules.map(()=>[]), lines=[]
   s.messages.forEach((m,index)=>{
-    if(!m.mine||m.excluded||!(m.at>=from && m.at<to)) return
+    if(!m.mine||m.private||m.excluded||relationshipBlocked(relationships,m,'evolution')||!(m.at>=from && m.at<to)) return
     lines.push({index,text:m.text,at:m.at})
     for(const phrase of m.text.split(/(?<=[.!?])\s+|\n/u)){
       const text=phrase.trim()
@@ -73,7 +74,7 @@ function curve(data,from,to) {
     circle.append(t);chart.append(circle);last={x,y,at:d.at}
   }
 }
-export function evolutionUI(s,{commit,request,source,notice}) {
+export function evolutionUI(s,{commit,request,source,notice,relatedPeople}) {
   let month=new Date(), data, start, end, loading=false
   month.setDate(1);month.setHours(0,0,0,0)
   function calendar() {
@@ -119,7 +120,10 @@ export function evolutionUI(s,{commit,request,source,notice}) {
       const heading=document.createElement('b');heading.textContent=label
       row.append(heading)
       if(!entries.length) row.append('Sin evidencia suficiente')
-      for(const item of entries) row.append(source(localDate(item.at)+' · '+item.text.slice(0,180),item.index))
+      for(const item of entries){
+        row.append(source(localDate(item.at)+' · '+item.text.slice(0,180),item.index))
+        relatedPeople?.(row,item.text,s.messages[item.index])
+      }
       el(i<3?'progress':i<5?'changes':'personality').append(row)
     })
     const first=moods[0],last=moods.at(-1)

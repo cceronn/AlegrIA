@@ -2,7 +2,7 @@ import {dayKey,fold,mood} from './chat.mjs'
 import {corrected} from './knowledge.mjs'
 
 export function personal(s){
-  return [...s.messages,...(s.mirror||[])].filter(m=>m.mine&&!m.private&&!m.excluded&&!m.open&&m.at)
+  return [...s.messages,...(s.mirror||[])].filter(m=>m.mine&&!m.private&&!m.excluded&&!m.relForgotten&&!m.open&&m.at)
     .sort((a,b)=>a.at-b.at)
 }
 
@@ -41,7 +41,7 @@ export function classification(text){
 export function resolutions(s){
   const rows=[],threads=new Map()
   for(const m of [...s.messages,...(s.mirror||[])]){
-    if(m.private||m.excluded)continue
+    if(m.private||m.excluded||m.relForgotten)continue
     const key=(s.mirror||[]).includes(m)?'mirror':m.thread||'original'
     const history=threads.get(key)||[]
     threads.set(key,history)
@@ -56,7 +56,7 @@ export function resolutions(s){
         const terms=keywords(text+' '+(prompt?.text||''))
         for(const x of history.filter(x=>x.mine&&related(x.text,terms)).slice(-4))refs.add(x)
         if(!opening&&!cited&&prompt&&/contradic|excusa|cuadra|incoheren/i.test(prompt.text))for(const x of history.filter(x=>x.mine).slice(-2))refs.add(x)
-        rows.push({type:type||'Contradicción aclarada',m,refs:[...refs].filter(x=>x&&!x.private&&!x.excluded)})
+        rows.push({type:type||'Contradicción aclarada',m,refs:[...refs].filter(x=>x&&!x.private&&!x.excluded&&!x.relForgotten)})
       }
     }
     history.push(m)

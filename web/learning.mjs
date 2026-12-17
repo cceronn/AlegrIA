@@ -2,6 +2,7 @@ import {protectedSources} from './follow.mjs'
 import {fold} from './chat.mjs'
 import {corrected,invalidate} from './knowledge.mjs'
 import {action} from './personal.mjs'
+import {decisionText,relationshipBlocked,relationshipIndex} from './relationships.mjs'
 
 export const labels={situation:'Situación',goal:'Objetivo',choice:'Elección',why:'Razones',risk:'Riesgo previsto',expected:'Expectativa',
   outcome:'Resultado',positive:'A favor',negative:'En contra',feeling:'Cómo me sentí',lesson:'Aprendizaje',next:'Próximo intento'}
@@ -57,7 +58,7 @@ export function lessons(s){
   const blocked=protectedSources(s)
   const hidden=new Set(s.chats?.filter(c=>c.private).map(c=>c.id))
   function visible(m){
-    if(!m?.mine||blocked.has(m)||m.private||hidden.has(m.thread)||m.open||m.excluded||m.file||
+    if(!m?.mine||blocked.has(m)||m.private||hidden.has(m.thread)||m.open||m.excluded||m.relForgotten||m.file||
       Object.values(m.follow||{}).some(r=>r.status==='Silenciado'))return ''
     const text=corrected(m).trim()
     return /^(?:📎|["“«>])|\?|^(?:si |supongamos|imagina)/i.test(text)?'':text
@@ -113,7 +114,9 @@ export function categories(rows,now=Date.now()){
       similar(r,r.kind==='Funcionó'?'Dificultad':'Funcionó')}
 }
 export function drawLessons(s,refresh,commit){
-  const box=document.getElementById('lessons'),rows=lessons(s)
+  const box=document.getElementById('lessons'),relationships=relationshipIndex(s)
+  const rows=lessons(s).filter(row=>!relationshipBlocked(relationships,row.owner.text?row.owner:decisionText(row.owner),'evolution')&&
+    !relationshipBlocked(relationships,row.prior,'evolution'))
   const groups=categories(rows)
   const select=node('select','')
   select.setAttribute('aria-label','Filtrar aprendizajes')

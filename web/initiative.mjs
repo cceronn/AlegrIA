@@ -1,6 +1,7 @@
 import {events,adjustEvent} from './follow.mjs'
 import {dayKey,fold,finish} from './chat.mjs'
 import {history,evaluate} from './goals.mjs'
+import {goalText,relationshipBlocked,relationshipIndex} from './relationships.mjs'
 
 export const defaults={enabled:false,morning:true,events:true,commitments:true,routine:true,evening:true,
   start:'07:00',night:'20:00',end:'22:00',limit:3}
@@ -62,7 +63,7 @@ export function agenda(messages,now,facts=[]){
       const kind=event?'events':'commitments'
       const key=kind+':'+m.at+':'+items.length
       const question=event?(due===today?'¿Cómo te sientes al respecto?':'¿Cómo te fue?'):'¿Te queda algo pendiente de eso?'
-      items.push({kind,key,text:'Me dijiste «'+title+'». '+question})
+      items.push({kind,key,source:m,text:'Me dijiste «'+title+'». '+question})
     }
   }
   return items.reverse()
@@ -78,20 +79,35 @@ function candidates(s,now,p){
     list.push({kind:'morning',text:'Buenos días'+who+'. '+(formal?'¿Cómo amaneció?':'¿Cómo amaneciste?')+(s.prefs?.emoji==='Sí'?' ☀️':'')})
   if(p.evening&&time>=minutes(p.night))
     list.push({kind:'evening',text:(formal?'¿Cómo terminó su día':'¿Cómo terminó tu día')+who+'? ¿Hubo algo que valga la pena recordar?'})
-  const facts=p.commitments||p.routine?history(s.messages,today).facts:[]
+  const relationships=relationshipIndex(s)
+  const blocked=value=>relationshipBlocked(relationships,value,'initiative')
+  const available=s.messages.filter(m=>!blocked(m))
+  const facts=p.commitments||p.routine?history(available,today).facts:[]
   const archived=new Set(s.messages.filter(m=>m.fromMirror).flatMap(m=>m.ids||[]).map(i=>s.messages[i]))
   if(p.events)for(const row of events(s,now).reverse()){
+    if(blocked(row.m)||blocked(row.update)||blocked(row.title))continue
     if(!row.manual&&(row.m.fromMirror||archived.has(row.m)))continue
     if(!row.manual&&row.due<dayKey(shift(now,-7)))continue
     if(!row.due||row.due>today||!['Hoy','Pasado','Aplazado'].includes(row.status))continue
     const after=row.due<today||row.status==='Pasado'
     const key='event:'+row.key+':'+(after?'after':'today')
     if(row.asked===key&&(s.invitations?.day!==today||s.invitations.active!==key))continue
-    list.push({kind:'events',key,row,text:'Me contaste «'+row.title+'». '+(after?'¿Cómo te fue?':'¿Cómo te sientes al respecto?')})
+    list.push({kind:'events',key,row,dependencies:[row.m.at,...(relationships.sourcePeople.get(row.m)||[]).map(p=>'person:'+p.id)],
+      text:'Me contaste «'+row.title+'». '+(after?'¿Cómo te fue?':'¿Cómo te sientes al respecto?')})
   }
-  if(p.commitments)list.push(...agenda(s.messages.filter(m=>!m.private&&!m.open&&!m.fromMirror&&!archived.has(m)&&!Object.values(m.follow||{}).some(r=>r.status)),now,facts).filter(item=>item.kind==='commitments'))
+  if(p.commitments)list.push(...agenda(available.filter(m=>!m.private&&!m.open&&!m.fromMirror&&!archived.has(m)&&!Object.values(m.follow||{}).some(r=>r.status)),now,facts).filter(item=>item.kind==='commitments'))
+  if(p.commitments)for(const person of relationships.people.values()){
+    if(!person.label||person.exclude.initiative)continue
+    const row=person.timeline.find(row=>row.kind==='pending'&&!row.closed&&row.at&&now-row.at<7*86400000&&dayKey(row.at)<today)
+    if(!row||person.timeline.some(later=>later.at>row.at&&['interaction','change','conflict','positive'].includes(later.kind)))continue
+    const key='relationship:'+person.id+':'+row.at
+    if((row.m?.relAsked?.includes(row.pos)||row.asked)&&s.invitations?.active!==key)continue
+    list.push({kind:'commitments',key,relationship:row,dependencies:[row.at,'person:'+person.id],
+      text:'La última vez mencionaste un pendiente con '+person.label+'. ¿Pudiste retomarlo?'})
+  }
   if((p.routine||p.commitments)&&s.goals?.length){
     for(const goal of s.goals){
+      if(blocked(goalText(goal)))continue
       const result=evaluate(goal,facts,today)
       if(result.percent===100)continue
       const due=[goal,...result.steps.filter(step=>!step.done).map(step=>step.item)].find(item=>item.due===today)
@@ -105,7 +121,7 @@ function candidates(s,now,p){
     }
   }
   if(p.routine){
-    const days=new Set(s.messages.filter(m=>m.mine&&!m.excluded).map(m=>m.day))
+    const days=new Set(available.filter(m=>m.mine&&!m.private&&!m.excluded).map(m=>m.day))
     const active=n=>days.has(dayKey(shift(now,-n)))
     if(!active(1)&&!active(2)&&[3,4,5,6,7,8,9].filter(active).length>=4)
       list.push({kind:'routine',text:'Solíamos conversar varios días por semana y hemos tenido una pausa. ¿Cómo han sido estos días?'})
@@ -133,6 +149,11 @@ export function invitation(s,now=new Date()){
   if(!next)return null
   if(next.row)adjustEvent(next.row,{asked:next.key})
   log.seen.push(next.kind)
+  if(next.relationship){
+    const {m,pos}=next.relationship
+    if(m)(m.relAsked??=[]).push(pos)
+    else next.relationship.asked=true
+  }
   log.active=next.key||next.kind
   log.at=+now
   s.invitations=log
@@ -142,6 +163,7 @@ export function invitation(s,now=new Date()){
 export function respond(s,item,now=new Date()){
   const day=dayKey(now)
   if(s.chooseThread){if(!s.chats)s.thread=day;s.chooseThread=false}
-  s.messages.push({text:item.text,day,at:+now,thread:s.thread||'original',initiative:true})
+  s.messages.push({text:item.text,day,at:+now,thread:s.thread||'original',initiative:true,
+    dependencies:item.dependencies||(item.source?[item.source.at]:undefined)})
   delete s.invitations.active
 }

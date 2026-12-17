@@ -1,5 +1,11 @@
 # Historial de AlegrIA
 
+## v0.17.0 · 2026-12-17
+
+- Perfil incorpora Personas importantes con campos editables, fuentes, aclaración de identidades, unión de duplicados, separación de mensajes y control de pendientes.
+- Chat y El Espejo recuperan antecedentes pertinentes y distinguen relatos, interpretaciones, límites y sentimientos expresados. Las fichas se enlazan desde Memoria, Acontecimientos, Decisiones, Objetivos y Evolución.
+- Se añaden exclusiones por persona, supresión de datos derivados, protección de chats privados y pruebas de reconocimiento, archivo, seguimiento y contexto de IA.
+
 ## v0.16.1 · 2026-12-17
 
 - Una cuenta existente puede quedar exenta del límite diario de la demo mediante la configuración del servidor. La excepción evita que la cuota compartida interrumpa sus consultas de IA.

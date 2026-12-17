@@ -1,6 +1,7 @@
 import {classification,protectedSources,resolutionTypes,resolutionPrompt} from './follow.mjs'
 import {sayGoodbye} from './initiative.mjs'
 import {dayKey} from './chat.mjs'
+import {relationshipBlocked,relationshipIndex} from './relationships.mjs'
 
 export function archiveMirror(s){
   if(!s.mirror?.length||s.mirrorTurn?.pending||s.mirrorTurn?.draft?.trim())return
@@ -19,11 +20,11 @@ export function archiveMirror(s){
 import {trace} from './knowledge.mjs'
 import {restartPrompt,waitTime} from './chat.mjs'
 export function mirrorLines(messages,state={messages}){
-  const blocked=protectedSources(state)
+  const blocked=protectedSources(state),relationships=relationshipIndex(state)
   const lines=[]
   for(let i=messages.length-1;i>=0 && lines.length<80;i--){
     const m=messages[i]
-    if(blocked.has(m)||!m.mine||m.excluded||m.open||m.private||!m.at||!m.text?.trim()||m.text.startsWith('📎 '))continue
+    if(blocked.has(m)||!m.mine||m.excluded||m.open||m.private||!m.at||!m.text?.trim()||m.text.startsWith('📎 ')||relationshipBlocked(relationships,m,'mirror'))continue
     lines.unshift({id:i,fecha:m.day||new Date(m.at).toISOString().slice(0,10),texto:m.text.slice(0,400)})
   }
   return lines
@@ -73,7 +74,7 @@ export async function debate(ai,s,memories){
   const opening=s.mirror[start]
   const sources=(opening?.ids||[]).map(i=>s.messages[i]).filter(m=>m?.mine&&!m.excluded)
     .map(m=>({fecha:m.day,texto:m.text.slice(0,400)}))
-  const explanation=s.mirror.slice(-(s.mirrorTurn?.pending||1)).map(m=>m.text).join(' ')
+  const explanation=s.mirror.slice(-(s.mirrorTurn?.pending||1)).filter(m=>!m.excluded).map(m=>m.text).join(' ')
   const category=classification(explanation)
   const context={aclaracionDetectada:category,mensajesDelTurno:s.mirrorTurn?.pending,fuentes:sources,lecturaInicial:opening?.text,recuerdos:memories,
     hilo:mirrorContext(s).slice(-Math.max(s.mirrorTurn?.pending||0,start<0?s.mirror.length:s.mirror.length-start))}

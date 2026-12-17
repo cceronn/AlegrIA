@@ -22,6 +22,7 @@ const files = new Map([
   ['/places.json','application/json'], ['/alegria.png', 'image/png'],
   ['/', 'text/html'], ['/style.css', 'text/css'],
   ['/personal.mjs','text/javascript'], ['/evolution.mjs','text/javascript'], ['/extra.css','text/css'],
+  ['/relationships.mjs','text/javascript'], ['/people-ui.mjs','text/javascript'],
   ['/app.mjs', 'text/javascript'], ['/chat.mjs', 'text/javascript']
 ])
 createServer(async (req, res) => {

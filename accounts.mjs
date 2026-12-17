@@ -1,9 +1,10 @@
 import {resolutionPrompt,resolutionTypes} from './web/follow.mjs'
-import {contextualAI,scope} from './context.mjs'
+import {analysisMode,contextualAI,scope} from './context.mjs'
 import {mirrorLines,analyzeMirror,debate,mirrorContext} from './web/mirror.mjs'
 import {Buffer} from 'node:buffer'
 import {decisionContext,analyzeDecision} from './web/decisions.mjs'
 import {randomBytes, createHash, pbkdf2Sync, timingSafeEqual} from 'node:crypto'
+import {relationshipIndex,relationshipBlocked,decisionText} from './web/relationships.mjs'
 
 const day = 86400
 const token = () => randomBytes(32).toString('hex')
@@ -151,7 +152,12 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser) {
       if(!s)return error('Guarda el historial primero.',400)
       const dialogue=path==='/api/dialogue', mirror=path==='/api/mirror'
       const answering=mirror&&body.reply
-      const local=scope(s,path,answering)
+      const decision=s.decisions?.find(d=>d.id===body.id)
+      const mode=analysisMode(path)
+      const index=relationshipIndex(s,{liveThread:dialogue?s.thread||'chat':answering?'live-mirror':undefined})
+      if(decision&&mode==='decision'&&relationshipBlocked(index,decisionText(decision),mode))
+        return error('Esta decisión menciona a una persona excluida de este análisis.',400)
+      const local=scope(s,path,answering,index)
       const turn=s.messages.flatMap((m,i)=>m.open&&!m.excluded?[i]:[])
       if(s.chats&&mirror&&!answering&&s.mirrorTurn?.pending)return error('Termina el turno pendiente.',400)
       if(s.chats&&(dialogue||answering)){
@@ -166,13 +172,19 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser) {
         if(part)m.excerpt=Buffer.from(part.chunk,'base64').toString('utf8').slice(0,2000)
       }
       const used=[],dependencies=[]
-      const decision=s.decisions?.find(d=>d.id===body.id)
+      const latest=(answering?s.mirror:s.messages)?.filter(m=>m.mine&&!m.excluded)
+      const current=answering?latest?.filter(m=>m.open):dialogue?turn.map(i=>s.messages[i]):[]
+      if(!local&&current?.some(m=>index.unclear.some(row=>row.m===m&&row.ask)))
+        return result({text:'¿A cuál persona te refieres? Puedes indicarme su nombre, apodo o relación contigo.',
+          used,dependencies})
       const query=path==='/api/decision'?[decision?.question,decision?.context,decision?.options]:
-        (answering?s.mirror:s.messages)?.filter(m=>m.mine&&!m.excluded).slice(-(answering?s.mirrorTurn?.pending||1:dialogue?turn.length||1:8)).map(m=>m.text)
+        (dialogue||answering?current?.length?current:latest?.filter(m=>!dialogue||(m.thread||'original')===(s.thread||'original')).slice(-1):
+          latest?.slice(-8))?.map(m=>m.text)
       const provider=dialogue||answering?{
         run:(...args)=>once(JSON.stringify([name,path,version]),()=>ai.run(...args))
       }:ai
-      const model=contextualAI(provider,s,JSON.stringify(query||[]),used,dependencies,path==='/api/decision'?decision:undefined)
+      const model=contextualAI(provider,s,JSON.stringify(query||[]),used,dependencies,path==='/api/decision'?decision:undefined,
+        {index,mode,turn:current||[],query:query?.flat().filter(Boolean).join(' ')||'',local})
       function quotaExceeded(){
         if(name===exemptUser)return false
         const today=Math.floor(now/86400000)
@@ -183,7 +195,10 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser) {
       if(path==='/api/mirror'){
         if(body.reply){
           const last=s?.mirror?.at(-1)
-          if(!last?.mine||last.excluded||!last.text?.trim())return error('Escribe tu respuesta primero.',400)
+          if(!last?.mine||!last.text?.trim())return error('Escribe tu respuesta primero.',400)
+          if(last.excluded&&relationshipBlocked(index,last,'mirror'))
+            return result({text:'Esta intervención quedó fuera de El Espejo por los controles de Personas importantes.',used,dependencies})
+          if(last.excluded)return error('Escribe tu respuesta primero.',400)
           if(quotaExceeded())return error('Se alcanzó el límite diario de IA de la demo.',429)
           try{return result({...await debate(model,s,[]),used,dependencies})}
           catch{return error('No pude responder. Tu mensaje quedó guardado.',503)}

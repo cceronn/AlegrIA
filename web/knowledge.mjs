@@ -18,7 +18,7 @@ export function knowledge(s){
   const entries=[]
   for(const [origin,list] of [['Chat',s.messages],['El Espejo',s.mirror||[]]]){
     list.forEach((m,index)=>{
-      if(!m.mine||m.private||m.excluded)return
+      if(!m.mine||m.private||m.excluded||m.relForgotten)return
       sentences(m).forEach((line,pos)=>{
         if(!line.trim()||line.includes('?'))return
         const group=categories.find(([, ,rx])=>rx.test(fold(line.trim())))
@@ -35,7 +35,7 @@ export function knowledge(s){
 export function corrected(m){
   return m.notes?sentences(m).map((line,i)=>m.notes[i]?.text||line).join('\n'):m.text
 }
-export function drawKnowledge(s,update){
+export function drawKnowledge(s,update,relatedPeople){
   const box=document.getElementById('knowledge')
   const entries=knowledge(s)
   box.replaceChildren()
@@ -59,6 +59,7 @@ export function drawKnowledge(s,update){
         action('Olvidar',()=>{
           if(confirm('¿Eliminar esta frase del mensaje original y descartar las conclusiones derivadas?'))update(item,m,null)
         }))
+      relatedPeople?.(row,text,m)
       box.append(row)
     }
   }

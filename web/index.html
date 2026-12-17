@@ -171,6 +171,7 @@
   <div id="perfil" class="workspace" hidden>
     <small>Mi cuenta</small><h1 class="username"></h1>
     <details class="sheet"><summary>Lo que AlegrIA sabe de mí</summary><div id="knowledge"></div></details>
+    <details class="sheet" id="peoplePanel"><summary>Personas importantes</summary><div id="people"></div></details>
     <details open class="sheet"><summary>Información personal</summary>
       <p>Los campos son opcionales. AlegrIA los completa a partir de frases directas del chat. Puedes corregirlos aquí.</p>
       <form id="info" class="fields"></form>
@@ -245,6 +246,7 @@
   <button id="closeActions" aria-label="Cerrar">×</button>
   <strong>Reaccionar</strong><div id="reactions"></div>
   <button id="considerDecision">Explorar una decisión</button>
+  <button id="linkPerson">Vincular a una persona</button>
   <label id="editLabel">Editar mensaje<textarea id="editedText" maxlength="4000" rows="4"></textarea></label>
   <div class="row"><button id="deleteMessage">Eliminar</button><button id="saveMessage">Guardar cambios</button></div>
 </dialog>

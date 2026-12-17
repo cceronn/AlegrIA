@@ -3,6 +3,7 @@ import {hints,lessons} from './learning.mjs'
 import {trace,invalidate,corrected} from './knowledge.mjs'
 import {dayKey,fold} from './chat.mjs'
 import {action} from './personal.mjs'
+import {decisionText,goalText,relationshipBlocked,relationshipIndex} from './relationships.mjs'
 
 export const dimensions={
   corto:'Esta semana',medio:'En los próximos meses',largo:'En un año o más',
@@ -17,17 +18,18 @@ const tokens=text=>new Set((fold(text).match(/[a-z0-9]{4,}/g)||[]).filter(w=>!ig
 export function decisionContext(s,d){
   const keys=tokens([d.question,d.context,...d.options].join(' '))
   const score=text=>[...tokens(text)].filter(w=>keys.has(w)).length
-  const experiences=[],blocked=protectedSources(s)
+  const experiences=[],blocked=protectedSources(s),relationships=relationshipIndex(s)
   s.messages.forEach((m,index)=>{
-    if(blocked.has(m)||!m.mine||m.private||m.open||s.chats?.some(c=>c.private&&c.id===m.thread)||m.excluded||Object.values(m.follow||{}).some(r=>r.status==='Silenciado')||m.text.startsWith('📎 '))return
+    if(blocked.has(m)||!m.mine||m.private||m.open||s.chats?.some(c=>c.private&&c.id===m.thread)||m.excluded||relationshipBlocked(relationships,m,'decision')||Object.values(m.follow||{}).some(r=>r.status==='Silenciado')||m.text.startsWith('📎 '))return
     const text=corrected(m).slice(0,400)
     const rank=score(text)
     if(rank&&text!==d.question&&text!==d.context)experiences.push({index,text,day:m.day,rank})
   })
-  const previous=(s.decisions||[]).filter(p=>p.id!==d.id&&p.outcome)
+  const previous=(s.decisions||[]).filter(p=>p.id!==d.id&&p.outcome&&!relationshipBlocked(relationships,decisionText(p),'decision'))
     .map(p=>({id:p.id,question:p.question,choice:p.choice,outcome:p.outcome,rank:score([p.question,p.choice,p.outcome].join(' '))}))
     .filter(p=>p.rank).sort((a,b)=>b.rank-a.rank).slice(0,3)
-  const goals=(s.goals||[]).map(g=>({title:g.title,due:g.due,rank:score(g.title)}))
+  const goals=(s.goals||[]).filter(g=>!relationshipBlocked(relationships,goalText(g),'decision'))
+    .map(g=>({title:g.title,due:g.due,rank:score(g.title)}))
     .sort((a,b)=>b.rank-a.rank).slice(0,8)
   return {question:d.question,context:d.context,options:d.options,goals,previous,
     experiences:experiences.sort((a,b)=>b.rank-a.rank||b.index-a.index).slice(0,5)}
@@ -157,7 +159,7 @@ function matrixUI(d,commit){
   return panel
 }
 
-export function decisionsUI(s,{commit,request,notice,source}){
+export function decisionsUI(s,{commit,request,notice,source,relatedPeople}){
   const editor=el('decisionEditor'),reviewer=el('reviewEditor')
   const pending=new Set()
   const expanded=new Set()
@@ -254,6 +256,10 @@ export function decisionsUI(s,{commit,request,notice,source}){
   function comparison(d){
     const box=node('div')
     if(d.context)box.append(node('p',d.context))
+    if(relationshipBlocked(relationshipIndex(s),decisionText(d),'decision')){
+      box.append(node('p','El análisis de IA está excluido en la ficha de una persona mencionada.'),matrixUI(d,commit))
+      return box
+    }
     const context=decisionContext(s,d)
     const details=node('details',null,'decisionSources')
     details.append(node('summary','Contexto para la próxima consulta'))
@@ -285,7 +291,9 @@ export function decisionsUI(s,{commit,request,notice,source}){
     const today=dayKey(Date.now())
     const records=[...(s.decisions||[])].sort((a,b)=>Number(!!a.outcome)-Number(!!b.outcome)||a.review.localeCompare(b.review))
     const hint=el('decisionHint')
-    const question=records.length?followUp(records[0],today):''
+    const relationships=relationshipIndex(s)
+    const next=records.find(d=>!relationshipBlocked(relationships,decisionText(d),'initiative'))
+    const question=next?followUp(next,today):''
     hint.hidden=!question
     hint.textContent=question+' →'
     if(el('decisiones').hidden)return
@@ -297,12 +305,14 @@ export function decisionsUI(s,{commit,request,notice,source}){
       box.append(action('Empezar una comparación →',()=>edit()))
       list.append(box)
     }
-    const past=lessons(s)
+    const past=lessons(s).filter(row=>!relationshipBlocked(relationships,row.owner.text?row.owner:decisionText(row.owner),'decision')&&
+      !relationshipBlocked(relationships,row.prior,'decision'))
     for(const d of records){
       const card=node('section',null,'sheet decisionCard')
       card.dataset.decision=d.id
       const due=followUp(d,today)
       card.append(node('small',d.outcome?'Resultado registrado':(d.choice?'Seguimiento':'Por decidir')+' · '+dateText(d.review)),node('h2',d.question))
+      relatedPeople?.(card,decisionText(d))
       if(d.choice)card.append(node('p','Elegiste · '+d.choice))
       if(d.outcome)card.append(node('p','Resultado · '+d.outcome,'advice'))
       if(d.outcome&&d.snapshot?.expected&&d.snapshot.choice===d.choice)card.append(node('p','Esperabas · '+d.snapshot.expected))
@@ -315,7 +325,8 @@ export function decisionsUI(s,{commit,request,notice,source}){
           card.append(history)
         }
       }
-      hints(card,s,[d.question,d.context,...d.options].join(' '),d,past)
+      if(!relationshipBlocked(relationships,decisionText(d),'decision'))
+        hints(card,s,[d.question,d.context,...d.options].join(' '),d,past)
       if(due)card.append(node('p',due,'advice'))
       const tools=node('div',null,'actions')
       const remove=action('Eliminar',()=>{

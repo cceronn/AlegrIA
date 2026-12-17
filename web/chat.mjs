@@ -61,6 +61,7 @@ export function insights(messages, now = new Date()) {
     if (!m.mine || m.private || m.excluded) return
     const day = m.at && days.find(d=>d.key === dayKey(m.at))
     if (day) day.count++
+    if(m.relForgotten)return
     for (const line of m.text.split(/(?<=[.!?])\s+|\n/u)) {
       const text = line.trim()
       const feeling = text.match(mood)

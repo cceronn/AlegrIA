@@ -8,12 +8,14 @@ import {defaults,invitation,respond,sayGoodbye} from './initiative.mjs'
 import {goalsUI} from './goals.mjs'
 import {decisionsUI,forgetAnalyses} from './decisions.mjs'
 import {mirrorUI} from './mirror.mjs'
+import {preparePeople,relationshipIndex,invalidatePersonData} from './relationships.mjs'
+import {peopleUI} from './people-ui.mjs'
 let drawMirror
 let decisions
 let drawGoals
 import {chatSummary,revise,resetLearning} from './chat.mjs'
 import {evolutionUI} from './evolution.mjs'
-let fillProfile, evolution, noticeTimer
+let fillProfile, evolution, people, peopleIndex, noticeTimer
 function notice(text) {
   clearTimeout(noticeTimer)
   el('feedback').textContent=text
@@ -32,7 +34,10 @@ async function request(path,body={}) {
   catch(e) { notice(e.message) }
 }
 function refresh() {
+  if(preparePeople(state))change()
+  peopleIndex=relationshipIndex(state)
   drawMemory()
+  if(!el('perfil').hidden&&el('peoplePanel').open)people?.draw()
   decisions?.draw()
   drawGoals?.()
   document.querySelectorAll('.username').forEach(node=>node.textContent=state.profile.nick||state.profile.full||name)
@@ -131,6 +136,7 @@ function save() {
     while (dirty) {
       dirty = false
       try {
+        preparePeople(state)
         const data = await api('save',{name,version,state})
         version = data.version
 
@@ -204,6 +210,7 @@ el('newPrivate').onclick=()=>create(true)
 function updateNote(item,m,note){
   if(busy)return notice('Espera a que termine el envío.')
   if(!note?.confirmed)resetLearning(item.origin==='Chat'?state.messages:state.mirror,item.index)
+  if(!note?.confirmed)forgetRelationshipSources([m])
   delete m.resolution
   delete m.follow
   if(note){
@@ -235,6 +242,7 @@ el('deleteChat').onclick=()=>{
   const id=state.thread
   const privateChat=active(state).private
   const removed=state.messages.filter(m=>m.thread===id)
+  if(!privateChat)forgetRelationshipSources(removed)
   for(let i=state.messages.length-1;i>=0;i--){
     if(state.messages[i].thread!==id)continue
     revise(state,i)
@@ -454,6 +462,8 @@ function options(index){
     navigate()
     decisions.fromChat(m.text)
   }
+  el('linkPerson').hidden=!m.mine||m.private||m.excluded||m.open||state.chats.some(c=>c.id===m.thread&&c.private)
+  el('linkPerson').onclick=()=>{actions.close();people.link(m)}
   el('reactions').replaceChildren()
   for(const emoji of ['❤️','👍','😂','😮','😢','🙏']){
     const button=document.createElement('button')
@@ -470,6 +480,8 @@ function options(index){
   el('editedText').value=m.text
   function apply(text){
     actions.close()
+    if(!m.private&&m.mine)forgetRelationshipSources([m])
+    if(text&&m.mine){delete m.relPerson;delete m.relKeepIdentity}
     revise(state,index,text)
     if(!m.private&&m.mine)invalidate(state,[m])
     forgetAnalyses(state,{message:index,removed:text==null})
@@ -687,6 +699,7 @@ el('clear').onclick = () => {
     delete state.chats;delete state.mirrorTurn
     delete state.mirror; delete state.reflection; delete state.activeDay; delete state.thread; delete state.memory
     delete state.dismissedGoals
+    state.people=state.people?.filter(p=>Object.values(p.fields||{}).some(Boolean)||p.entries?.length)
     if(state.invitations)delete state.invitations.active
     forgetAnalyses(state,{})
     prepareChats(state);selected=null
@@ -707,7 +720,7 @@ function navigate() {
   }
   if (state) {
     if(current.id==='evolucion')drawLessons(state,refresh,commit)
-    if(current.id==='perfil')drawMemory()
+    if(current.id==='perfil'){drawMemory();if(el('peoplePanel').open)people?.draw()}
     if(current.id==='espejo')drawMirror?.()
     if(current.id==='objetivos')drawGoals?.()
     if(current.id==='decisiones')decisions?.draw()
@@ -729,7 +742,9 @@ try {
   if(state.pending||location.hash==='#chat'&&state.draft)selected=state.thread
   const learned=learn(state)
   configureInitiative()
-  const tools={canArchive:()=>!busy,commit,request,notice,refresh,source,fileButton,validFile,fileLabel,upload}
+  const tools={canArchive:()=>!busy,commit,request,notice,refresh,source,fileButton,validFile,fileLabel,upload,relatedPeople}
+  people=peopleUI(state,{commit,refresh:()=>{learn(state);fillProfile();refresh()},notice,messageLink,canEdit:()=>!busy})
+  el('peoplePanel').ontoggle=()=>{if(el('peoplePanel').open)people.draw()}
   drawGoals=goalsUI(state,tools)
   decisions=decisionsUI(state,tools)
   fillProfile=profileUI(state,session,tools)
@@ -781,6 +796,22 @@ function messageLink(label,m){
     })
   })
 }
+function relatedPeople(box,text,message){
+  const index=peopleIndex??=relationshipIndex(state)
+  const matches=message?index.sourcePeople.get(message)||[]:index.match(text)
+  for(const person of matches)if(person.label)box.append(action(person.label+' · Ver ficha',()=>people.open(person.id)))
+}
+function forgetRelationshipSources(messages){
+  const index=relationshipIndex(state)
+  const affected=new Set(messages)
+  const people=[...index.people.values()].filter(p=>p.timeline.some(row=>affected.has(row.m)))
+  if(people.length)invalidatePersonData(state,people.map(p=>p.id),messages.map(m=>({m})))
+  for(const m of messages){
+    delete m.relEdits
+    delete m.relOmit
+    delete m.relAsked
+  }
+}
 function drawFollow(){
   const box=el('follow')
   box.replaceChildren()
@@ -792,6 +823,7 @@ function drawFollow(){
   for(const r of rows){
     const p=document.createElement('p')
     function changeEvent(changes){
+      if(changes.status==='Silenciado')forgetRelationshipSources([r.m])
       adjustEvent(r,changes)
       if(changes.status==='Silenciado'){
         invalidate(state,[r.m])
@@ -816,13 +848,14 @@ function drawFollow(){
     if(pending.includes(r))p.append(action('Posponer',()=>edit(true)),action('Cerrar',()=>changeEvent({status:'Resuelto'})),
       action('Cancelar evento',()=>changeEvent({status:'Cancelado'})))
     p.append(action('No volver a hablar',()=>changeEvent({status:'Silenciado'})))
+    relatedPeople(p,r.title,r.m)
     box.append(p)
     hints(box,state,r.title,r.m,experiences)
   }
 }
 
 function drawMemory(){
-  drawKnowledge(state,updateNote)
+  drawKnowledge(state,updateNote,relatedPeople)
   const box=el('knowledge')
   for(const row of resolutions(state).reverse()){
     if(row.m.open)continue
