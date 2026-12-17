@@ -1,5 +1,12 @@
 # Historial de AlegrIA
 
+## v0.19.0 · 2026-12-17
+
+- Inicio y Chat incorporan invitaciones opcionales para conversar por gusto, explorar preguntas nuevas o retomar temas aplazados. Se alternan temas y se consideran gustos expresados, asuntos recientes, horarios y límites.
+- Perfil permite ajustar la intensidad, el máximo diario y los tipos de iniciativa. Las invitaciones dan prioridad a los turnos pendientes y se espacian según la actividad, la disponibilidad expresada y el ánimo reciente. Aparecen con la app visible.
+- Chat adapta la escucha, la franqueza, el humor y la ayuda práctica al turno y a ocho reacciones editables. Evita insistir en temas rechazados y conserva el aislamiento de los chats privados.
+- Se añaden pruebas de variedad, personalización, aplazamientos, pausas, privacidad y contexto de respuesta. Las iniciativas funcionan con reglas locales y las reacciones aprovechan la solicitud de IA existente.
+
 ## v0.18.0 · 2026-12-17
 
 - Perfil incorpora Mi brújula personal con 17 temas, conversaciones guiadas, propuestas con fuente, confirmación y edición manual.

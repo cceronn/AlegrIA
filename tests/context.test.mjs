@@ -41,6 +41,52 @@ function append(s,draft,file){
   s.draft=draft
   send(s,file)
 }
+
+test('El chat usa las reacciones y los pendientes pertinentes con aislamiento y sin otra llamada',async t=>{
+  const requests=[]
+  const register=account(t,{run:async(_,payload)=>{
+    requests.push({prompt:payload.messages[0].content,data:JSON.parse(payload.messages[1].content)})
+    return {response:{reply:'Tiene sentido.',level:0,index:0,mood:''}}
+  }})
+  const call=await register('carlos')
+  const s=chat(), publicThread=s.thread
+  const add=(text,more={})=>s.messages.push({text,at:100+s.messages.length,thread:s.thread,...more})
+  add('¿Prefieres que armemos un plan?',{conversationFeedback:'listen'})
+  const listening=s.messages.at(-1)
+  add('¿Quieres conversar sobre tu familia?',{conversationFeedback:'closed'})
+  add('Me interesa la música desde niño.',{mine:true})
+  add('Luego te cuento.',{mine:true})
+  newChat(s,true)
+  const privateThread=s.thread
+  add('¿Quieres otra idea?',{private:true,excluded:true,conversationFeedback:'direct'})
+  append(s,'Solo quiero conversar.')
+  assert.ok((await call('save',{state:s})).ok)
+  assert.ok((await call('dialogue',{confirmed:true})).ok)
+  assert.deepEqual(requests[0].data.comoAcompanarte.reacciones,['Quería una opinión más directa'])
+  assert.deepEqual(requests[0].data.comoAcompanarte.temasQuePidioDejar,[])
+  assert.ok(requests[0].prompt.includes('expresa tu criterio y sus razones con respeto'))
+  assert.match(requests[0].prompt,/Identifica qué le sirve ahora/)
+
+  switchChat(s,publicThread)
+  append(s,'Volvamos a lo de la música.')
+  assert.ok((await call('save',{state:s})).ok)
+  const result=await call('dialogue',{confirmed:true})
+  assert.equal(result.status,200)
+  assert.ok((await result.json()).dependencies.includes(listening.at))
+  assert.deepEqual(requests[1].data.comoAcompanarte.reacciones,['Necesitaba que me escucharas'])
+  assert.deepEqual(requests[1].data.comoAcompanarte.temasQuePidioDejar,['familia'])
+  assert.equal(requests[1].data.comoAcompanarte.temasPendientes[0].tema,'Me interesa la música desde niño.')
+  assert.doesNotMatch(JSON.stringify(requests[1].data),/¿Quieres otra idea\?|Quería una opinión más directa/)
+
+  delete listening.conversationFeedback
+  revise(s,s.messages.findIndex(m=>m.conversationFeedback==='closed'))
+  assert.ok(s.chats.some(c=>c.id===privateThread))
+  assert.ok((await call('save',{state:s})).ok)
+  assert.ok((await call('dialogue',{confirmed:true})).ok)
+  assert.deepEqual(requests[2].data.comoAcompanarte.reacciones,[])
+  assert.deepEqual(requests[2].data.comoAcompanarte.temasQuePidioDejar,[])
+  assert.equal(requests.length,3)
+})
 test('Perfil, exclusiones, cambio de cuenta y confirmación pasan por la API',async t=>{
   const inputs=[]
   const register=account(t,{run:async(_,payload)=>{

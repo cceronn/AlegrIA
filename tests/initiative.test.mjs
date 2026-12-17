@@ -104,3 +104,92 @@ test('Una despedida clara cierra el turno y silencia incluso al recargar',()=>{
     assert.equal(sayGoodbye(other,date(16,21)),false)
   }
 })
+
+const casual=()=>({...setup(),initiative:{enabled:true,casual:true,morning:false,evening:false,events:false,commitments:false,routine:false}})
+
+test('Estrena temas con una sola pregunta, rota entre categorías y recuerda qué mostró',()=>{
+  let s=casual()
+  const keys=new Set(), families=new Set()
+  for(let day=10;day<16;day++){
+    const now=date(day,16)
+    const item=invitation(s,now)
+    assert.equal(item.kind,'casual')
+    assert.equal((item.text.match(/\?/g)||[]).length,1)
+    assert.ok(!keys.has(item.key))
+    families.add(item.topic)
+    keys.add(item.key)
+    s=JSON.parse(JSON.stringify(s))
+    assert.equal(invitation(s,date(day,16,20)).key,item.key)
+    respond(s,item,now)
+    assert.equal(invitation(s,date(day,19)),null)
+  }
+  assert.ok(families.size>=4)
+})
+
+test('Personaliza con gustos propios y omite lo reciente, lo privado y lo que se pidió dejar',()=>{
+  const s=casual()
+  s.initiative.personal=true
+  s.messages=[msg('Me encanta cocinar',10)]
+  assert.equal(invitation(structuredClone(s),date(16,16)).topic,'food')
+  s.messages.push(msg('Ayer hice una receta de mi abuela',15))
+  assert.notEqual(invitation(structuredClone(s),date(16,16)).topic,'food')
+  s.messages=[{...msg('Me encanta cocinar',10),thread:'secreto'}]
+  s.chats=[{id:'secreto',private:true}]
+  assert.equal(invitation(structuredClone(s),date(16,16)).topic,'music')
+  s.messages.push({text:'¿Qué canción te gustaría volver a escuchar?',at:+date(15,12),conversationFeedback:'closed'})
+  assert.notEqual(invitation(structuredClone(s),date(16,16)).topic,'music')
+  delete s.messages.at(-1).conversationFeedback
+  s.messages.push(msg('Prefiero no',15,13))
+  assert.notEqual(invitation(structuredClone(s),date(16,16)).topic,'music')
+  s.messages.pop()
+  assert.equal(invitation(s,date(16,16)).topic,'music')
+})
+
+test('La intensidad, el ánimo, la disponibilidad y los otros turnos cambian cuándo propone conversar',()=>{
+  const s=casual()
+  s.messages=[msg('Estuve leyendo',16,15)]
+  s.initiative.intensity='gentle'
+  assert.equal(invitation(s,date(16,15,50)),null)
+  s.initiative.intensity='lively'
+  assert.ok(invitation(structuredClone(s),date(16,15,50)))
+  for(const text of ['Estoy muy triste.','Estoy ocupado.','No puedo hablar ahora.']){
+    assert.equal(invitation({...s,messages:[msg(text,16,14)]},date(16,16)),null)
+  }
+  for(const other of [{pending:1},{draft:'Sigo escribiendo'},{quote:0}]){
+    assert.equal(invitation({...s,thread:'a',chats:[{id:'a'},{id:'b',...other}]},date(16,16)),null)
+  }
+  s.initiative.evening=true
+  const first=invitation(s,date(16,18,30))
+  assert.equal(first.kind,'casual')
+  s.invitations.skippedAt=s.invitations.at
+  delete s.invitations.active
+  assert.equal(invitation(s,date(16,20)),null)
+  assert.equal(invitation(s,date(16,21,30)).kind,'evening')
+})
+
+test('Retoma un tema explícitamente aplazado, conserva una pausa y deja de sugerirlo tras resolverse',()=>{
+  const s=casual()
+  s.initiative.revisit=true
+  s.messages=[msg('Ayer vi una película muy buena',14),msg('Luego te cuento',14,9),msg('El día está soleado',15)]
+  s.quietUntil=+date(16,14)
+  assert.equal(invitation(s,date(16,13)),null)
+  const item=invitation(structuredClone(s),date(16,15))
+  assert.equal(item.kind,'revisit')
+  assert.match(item.text,/cine, series y libros/)
+  assert.deepEqual(item.dependencies,[s.messages[1].at,s.messages[0].at])
+  s.messages.push(msg('Ya te conté cómo terminó',16,12))
+  assert.equal(invitation(s,date(16,15)).kind,'casual')
+})
+
+test('Si queda una sola invitación diaria, el evento que venció durante el descanso tiene prioridad',()=>{
+  const s=setup()
+  s.initiative.limit=1
+  s.messages=[msg('Mañana tengo una entrevista',14)]
+  s.quietUntil=+date(16,7)
+  assert.equal(invitation(s,date(16,6,45)),null)
+  const item=invitation(s,date(16,9))
+  assert.equal(item.kind,'events')
+  assert.match(item.text,/Cómo te fue/)
+  respond(s,item,date(16,9))
+  assert.equal(invitation(s,date(16,11)),null)
+})

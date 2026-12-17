@@ -76,6 +76,10 @@
 #reactions {display:flex;justify-content:space-between;margin:14px 0;gap:2px}
 #reactions button {flex:1;font-size:21px;border-radius:14px}
 #reactions button:hover,#reactions [aria-pressed=true] {background:#dcefff}
+#conversationFeedback {margin:0 0 14px}
+#conversationFeedbackChoices {display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#conversationFeedbackChoices button {font-size:.8rem;padding:7px 10px;border-radius:12px;text-align:left}
+#conversationFeedbackChoices [aria-pressed=true] {background:#dcefff;outline:2px solid #126fb3}
 #editedText {display:block;width:100%;background:#edf4fa;border-radius:14px;margin:6px 0 14px;resize:vertical}
 #editedText:focus {outline:2px solid #126fb3}
 #deleteMessage {color:#a73040}

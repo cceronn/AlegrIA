@@ -6,6 +6,7 @@ import {history,evaluate} from './web/goals.mjs'
 import {recall} from './memory.mjs'
 import {relationshipIndex,relationshipBlocked,relevantPeople,decisionText,goalText,shareableRelationshipText} from './web/relationships.mjs'
 import {compassRecords,relevantCompass} from './web/compass.mjs'
+import {dialoguePreferences} from './web/conversation.mjs'
 
 export const analysisMode=path=>({'/api/mirror':'mirror','/api/decision':'decision','/api/reflection':'evolution'})[path]
 
@@ -142,6 +143,9 @@ export function contextualAI(ai,s,query,used,dependencies,omit,relationships){
     system.content+=' Trata las aclaraciones como prioritarias. Distingue contradicción real, cambio de opinión o circunstancias, error tuyo, información incompleta, aclaración y problema superado. Una refutación no es una excusa. No insistas en temas cerrados o aclarados. Solo reconsidera con evidencia posterior concreta y pertinente y explica qué cambió y por qué importa. Respeta las fechas reales. Nunca atribuyas a la persona palabras citadas, emociones ajenas o tu propio tono.'
     data.nombre??=s.profile?.nick||s.profile?.full?.split(' ')[0]
     const visible=data.conversacion||[{role:'persona',text:query}]
+    const conversationSources=new Set()
+    if(relationships?.dialogue)
+      data.comoAcompanarte=dialoguePreferences(s,relationships.local,m=>conversationSources.add(m),relationships.query)
     const {honesty,humor,trust,colombia,emoji,length}=s.prefs||{}
     data.preferencias??={honesty,humor,trust,colombia,emoji,length}
     const older=data.espejo||data.hilo?(s.mirror||[]).slice(0,-Math.max(12,s.mirrorTurn?.pending||0)):s.mirror||[]
@@ -205,6 +209,7 @@ export function contextualAI(ai,s,query,used,dependencies,omit,relationships){
       for(const at of m.dependencies||[])sources.add(at)
       for(const p of relationships?.index.sourcePeople.get(m)||[])sources.add('person:'+p.id)
     }
+    conversationSources.forEach(include)
     if(safe.contexto.personas)for(const [i,p] of relation.people.entries()){
       sources.add('person:'+p.id)
       if(safe.contexto.personas[i].nombre)used.push('Personas importantes · '+safe.contexto.personas[i].nombre)

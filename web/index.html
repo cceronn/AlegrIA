@@ -196,7 +196,7 @@
     </details>
     <details class="sheet"><summary>Personalizar a AlegrIA</summary><form id="preferences" class="fields"></form></details>
     <details class="sheet"><summary>Iniciativa de AlegrIA</summary>
-      <p>Cuando estés en Inicio o Chat, puedo iniciar una conversación. No envío notificaciones fuera de la app. Si te despides, te daré espacio hasta el próximo horario de inicio, al menos seis horas.</p>
+      <p>Puedo proponerte conversación en Inicio o Chat cuando la app está visible. Las invitaciones aparecen aquí mismo. Si te despides, te daré espacio hasta el próximo horario de inicio, al menos seis horas.</p>
       <form id="initiativeForm" class="fields">
         <label class="full"><input type="checkbox" name="enabled"> Permitir que AlegrIA inicie conversaciones</label>
         <label><input type="checkbox" name="morning"> Buenos días personalizados</label>
@@ -204,11 +204,15 @@
         <label><input type="checkbox" name="events"> Eventos importantes del chat</label>
         <label><input type="checkbox" name="commitments"> Compromisos y plazos de objetivos</label>
         <label class="full"><input type="checkbox" name="routine"> Cambios en hábitos registrados y frecuencia de conversación</label>
+        <label><input type="checkbox" name="revisit"> Temas que dijiste que querías retomar</label>
+        <label><input type="checkbox" name="casual"> Charla casual y preguntas nuevas</label>
+        <label class="full"><input type="checkbox" name="personal"> Adaptar la charla casual a mis gustos y permitir preguntas personales</label>
         <label>Desde<input required type="time" name="start"></label>
         <label>Hasta<input required type="time" name="end"></label>
         <label>Pregunta de cierre desde<input required type="time" name="night"></label>
         <label>Máximo por día<select name="limit"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
-        <small class="full">Horario local. Los saludos de mañana aparecen antes del mediodía. Dejo al menos 90 minutos entre invitaciones. Las frases como «Mañana tengo una entrevista» y «Prometí llamar a Ana hoy» pueden generar preguntas.</small>
+        <label>Intensidad<select name="intensity"><option value="gentle">Tranquila</option><option value="normal">Normal</option><option value="lively">Activa</option></select></label>
+        <small class="full">Horario local. Dejo al menos 3 horas, 90 minutos o 1 hora entre invitaciones según la intensidad. En los temas personales tú decides qué contar.</small>
         <button class="primary">Guardar iniciativa</button>
       </form>
     </details>
@@ -248,6 +252,11 @@
 <dialog id="messageActions" aria-label="Opciones del mensaje">
   <button id="closeActions" aria-label="Cerrar">×</button>
   <strong>Reaccionar</strong><div id="reactions"></div>
+  <div id="conversationFeedback" hidden>
+    <strong>¿Cómo te acompañé?</strong>
+    <div id="conversationFeedbackChoices" role="group" aria-label="Cómo te acompañé"></div>
+    <small>Toca otra vez para quitar tu elección. Si marcas un tema para dejarlo, esperaré a que tú lo retomes.</small>
+  </div>
   <button id="considerDecision">Explorar una decisión</button>
   <button id="linkPerson">Vincular a una persona</button>
   <label id="editLabel">Editar mensaje<textarea id="editedText" maxlength="4000" rows="4"></textarea></label>

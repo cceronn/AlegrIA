@@ -17,6 +17,7 @@ const files = new Map([
   ['/knowledge.mjs','text/javascript'],
   ['/mirror.mjs','text/javascript'],
   ['/initiative.mjs','text/javascript'],
+  ['/conversation.mjs','text/javascript'],
   ['/decisions.mjs','text/javascript'],
   ['/goals.mjs','text/javascript'],
   ['/places.json','application/json'], ['/alegria.png', 'image/png'],

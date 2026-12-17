@@ -1,4 +1,12 @@
-# AlegrIA · 0.18.0
+# AlegrIA · 0.19.0
+
+## Conversación e iniciativa
+
+En **Perfil → Iniciativa de AlegrIA** puedes habilitar la charla casual, dejar que AlegrIA retome temas aplazados o permitir preguntas personales y propuestas ligadas a gustos que expresaste. Por ejemplo, «Me encanta cocinar» puede orientar una futura pregunta sobre comida y «Luego te cuento» deja el tema disponible para retomarlo. Los saludos, eventos, compromisos y cambios de rutina siguen disponibles. La charla casual, los temas aplazados y las preguntas personales se activan por separado.
+
+AlegrIA adapta el tono a lo que le pidas en el momento. Puedes decirle «Solo quiero que me escuches», «Dime qué piensas con franqueza» o «Hablemos de otra cosa». Puede conversar por gusto, mostrar humor o discrepar con razones. Su historia colombiana y su formación en Estados Unidos son parte de un personaje ficticio. AlegrIA se identifica como IA.
+
+En el menú **•••** de una respuesta, **¿Cómo te acompañé?** permite decir si te ayudó, si querías escucha o franqueza, si fue demasiado complaciente, si entendió mal, si el consejo no funcionó, si te gustó su manera de responder o si quieres dejar el tema. Puedes cambiar o quitar tu elección en el mismo menú. Las próximas respuestas usan las reacciones recientes junto con tus preferencias de Perfil y lo que pidas en ese momento. Si pides dejar un tema, AlegrIA evita sugerirlo y espera a que tú lo retomes.
 
 ## Mi brújula personal
 
@@ -98,19 +106,19 @@ Elige una fecha de revisión, inicialmente dentro de siete días. En Inicio y De
 
 ## Iniciativa de AlegrIA
 
-Actívala en Perfil → Iniciativa de AlegrIA. Puedes elegir saludos, cierre del día, eventos, compromisos y cambios de rutina. El horario inicial va de las 07:00 a las 22:00 del dispositivo, con cierre desde las 20:00 y hasta tres invitaciones al día. Puedes ajustar el límite entre una y cinco. Cada tema aparece como máximo una vez al día y se dejan 90 minutos entre invitaciones.
+El horario inicial va de las 07:00 a las 22:00 del dispositivo, con cierre desde las 20:00 y hasta tres invitaciones al día. El máximo diario se puede ajustar entre una y cinco. La intensidad tranquila deja al menos 60 minutos desde la última actividad del chat y 3 horas entre invitaciones. La normal usa 30 y 90 minutos. La activa usa 20 y 60 minutos. Cada tipo de iniciativa aparece hasta una vez al día. En la charla casual se alternan temas y se deja un mínimo de 45 días antes de volver a mostrar la misma pregunta.
 
-Las invitaciones aparecen en Inicio y Chat con la app visible. «Responder» lleva la pregunta al chat de hoy, «Ahora no» descarta esa invitación y «Silenciar hoy» las pausa hasta medianoche. No se muestran durante un turno abierto, con un borrador, una cita o un adjunto pendiente, ni durante los 30 minutos posteriores a un mensaje. No hay notificaciones externas.
+Las invitaciones aparecen en Inicio y Chat con la app visible. «Responder» lleva la pregunta al chat activo, «Ahora no» descarta esa invitación y deja al menos tres horas antes de otra, y «Silenciar hoy» pausa las invitaciones hasta la medianoche. Los turnos abiertos, los borradores, las citas y los adjuntos pendientes tienen prioridad. Una señal reciente como «Estoy ocupado» o «Estoy muy triste» puede aplazar las invitaciones hasta cuatro horas. El chat manual queda disponible.
 
-La detección usa reglas locales sobre mensajes propios no excluidos y plazos de metas abiertas. Prueba «Mañana tengo una entrevista», «El viernes tengo una reunión» o «Prometí llamar a Ana hoy». También reconoce fechas AAAA-MM-DD. Puede omitir eventos o interpretar mal una fecha. Para detectar una pausa se buscan dos días completos sin registros de un hábito o de conversación tras al menos cuatro días con actividad en los siete anteriores.
+La selección combina un catálogo local con intereses expresados, asuntos recientes, plazos de metas, acontecimientos y frases de aplazamiento. El reconocimiento de disponibilidad, ánimo y límites temáticos usa expresiones del chat y reglas locales, por lo que puede pasar por alto formulaciones indirectas. Prueba «Mañana tengo una entrevista», «El viernes tengo una reunión» o «Prometí llamar a Ana hoy». También reconoce fechas AAAA-MM-DD. Para detectar una pausa se buscan dos días completos sin registros de un hábito o de conversación tras al menos cuatro días con actividad en los siete anteriores.
 
-Una despedida confirmada como único mensaje del turno, por ejemplo «Hasta mañana» cierra el turno con una respuesta breve y pausa las invitaciones hasta el siguiente inicio de horario, durante al menos seis horas. Puedes escribir cuando quieras. Esta función no requiere llamadas adicionales a Workers AI.
+Una despedida confirmada como único mensaje de un turno, por ejemplo «Hasta mañana», lo cierra con una respuesta breve y pausa las invitaciones hasta el siguiente inicio de horario, durante al menos seis horas. Puedes escribir cuando quieras. La iniciativa se evalúa en el navegador al abrir o volver a la vista y cada 30 segundos mientras está visible. La selección funciona sin llamadas adicionales a Workers AI. Esta versión solo ofrece avisos en la aplicación. Las notificaciones con la pestaña cerrada requerirían permisos, un canal de envío y ejecución programada en el servidor.
 
 ## Conversaciones y privacidad
 
 Usa «Nuevo chat» o «Privado». Cambia de hilo desde el historial y usa «Eliminar» en su encabezado para borrarlo con confirmación. La fecha de creación da paso a un título local al llegar a diez mensajes, sin contar el saludo automático. Solo se consideran los primeros diez. Si faltan palabras útiles se conserva la fecha. Busca por contenido, título, fecha visible o archivo sin distinguir tildes.
 
-Los chats privados siguen guardados en la cuenta y se incluyen en la exportación. Workers AI recibe el hilo privado activo y preferencias de tono al responder. Se aíslan del perfil, metas, decisiones, memoria, evolución, iniciativa y El Espejo. No son chats efímeros.
+Los chats privados se guardan en la cuenta y se incluyen en la exportación. Workers AI recibe el hilo privado activo, las preferencias de tono y sus propias reacciones al responder. Las reacciones privadas se aplican solo dentro de ese hilo. El contenido privado queda fuera del perfil, metas, decisiones, memoria, evolución, iniciativa y El Espejo. En los chats públicos, Workers AI puede recibir una selección de reacciones y temas pertinentes dentro de la solicitud de respuesta habitual. Se reutiliza el modelo actual sin reentrenamiento.
 
 La hora local y el botón «•••» aparecen al pie de cada burbuja. Los mensajes antiguos sin fecha conservan solo el menú. Puedes reaccionar, quitar la reacción tocándola de nuevo, editar tus mensajes y eliminar mensajes de ambos participantes. Al editar o eliminar se revisan las citas y el perfil aprendido y se descarta la reflexión anterior. Las respuestas ya enviadas no se reescriben.
 

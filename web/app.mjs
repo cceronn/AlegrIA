@@ -5,6 +5,7 @@ import {corrected,drawKnowledge,trace,sentences,invalidate} from './knowledge.mj
 import {prepareChats,active,switchChat,newChat,threadTitle,fold} from './chat.mjs'
 import {learn,profileUI} from './personal.mjs'
 import {defaults,invitation,respond,sayGoodbye} from './initiative.mjs'
+import {feedbackLabels} from './conversation.mjs'
 import {goalsUI} from './goals.mjs'
 import {decisionsUI,forgetAnalyses} from './decisions.mjs'
 import {mirrorUI} from './mirror.mjs'
@@ -200,6 +201,7 @@ function openChat(id){
     staged.set(state.thread,attachment)
     switchChat(state,id)
     attachment=staged.get(id)||null
+    staged.delete(id)
     change()
   }
   selected=id
@@ -263,6 +265,7 @@ el('deleteChat').onclick=()=>{
   if(state.chats.length)switchChat(state,state.chats[0].id)
   else newChat(state)
   attachment=staged.get(state.thread)||null
+  staged.delete(state.thread)
   selected=null
   learn(state);fillProfile();refresh();render();commit()
 }
@@ -329,27 +332,34 @@ function configureInitiative(){
     if(p.evening&&(p.night<p.start||p.night>=p.end))return notice('Elige una hora de cierre del día dentro del horario permitido.')
     if(p.morning&&p.start>='12:00')return notice('Para recibir buenos días elige un inicio antes del mediodía.')
     if(p.evening&&p.night<'12:00')return notice('Elige el cierre del día a partir del mediodía.')
-    if(p.enabled&&![p.morning,p.evening,p.events,p.commitments,p.routine].some(Boolean))
+    if(p.enabled&&![p.morning,p.evening,p.events,p.commitments,p.routine,p.casual,p.revisit].some(Boolean))
       return notice('Selecciona al menos un tema para iniciar conversaciones.')
-    if(!p.enabled&&state.invitations)delete state.invitations.active
+    if(state.invitations)delete state.invitations.active
     state.initiative=p
     commit()
   }
 }
-function checkInvitation(){
-  const available=state&&!active(state).private&&!state.chats.some(c=>c.pending)&&!state.mirrorTurn?.pending&&!document.hidden&&!el('private').hidden&&!busy&&!attachment&&!el('mirrorFile').files.length&&
+function availableInvitation(){
+  const available=state&&!document.hidden&&!el('private').hidden&&!busy&&!attachment&&
+    ![...staged.values()].some(Boolean)&&!el('mirrorFile').files.length&&
     (!el('inicio').hidden||(!el('chat').hidden&&(!selected||selected===state.thread)))&&
     !document.querySelector('dialog[open]')
+  if(!available)return null
   const before=state?.invitations?.at
-  const item=available?invitation(state):null
+  const item=invitation(state)
+  if(item&&state.invitations.at!==before)change()
+  return item
+}
+function checkInvitation(){
+  const item=availableInvitation()
   invitationBox.hidden=!item
   if(!item){el('invitationText').textContent='';return}
-  if(state.invitations.at!==before)change()
   if(el('invitationText').textContent!==item.text)el('invitationText').textContent=item.text
   el('acceptInvite').onclick=()=>{
     rollover()
-    if(busy||attachment||invitation(state)?.text!==item.text)return checkInvitation()
-    respond(state,item)
+    const current=availableInvitation()
+    if(!current||(current.key||current.kind)!==(item.key||item.kind))return checkInvitation()
+    respond(state,current)
     change()
     selected=state.thread
     location.hash='chat'
@@ -358,12 +368,13 @@ function checkInvitation(){
   }
   el('skipInvite').onclick=()=>{
     delete state.invitations.active
+    state.invitations.skippedAt=state.invitations.at
     change();checkInvitation()
   }
   el('pauseInvites').onclick=()=>{
     const tomorrow=new Date()
     tomorrow.setHours(24,0,0,0)
-    state.quietUntil=+tomorrow
+    state.quietUntil=Math.max(state.quietUntil||0,+tomorrow)
     delete state.invitations.active
     change();checkInvitation()
   }
@@ -486,6 +497,22 @@ function options(index){
     }
     el('reactions').append(button)
   }
+  const feedback=el('conversationFeedback')
+  feedback.hidden=!!(m.mine||m.greeting||m.fromMirror||m.excluded&&!m.private)
+  const choices=el('conversationFeedbackChoices')
+  choices.replaceChildren()
+  if(!feedback.hidden)for(const [key,label] of Object.entries(feedbackLabels)){
+    const button=document.createElement('button')
+    button.type='button'
+    button.textContent=label
+    button.setAttribute('aria-pressed',String(m.conversationFeedback===key))
+    button.onclick=()=>{
+      if(m.conversationFeedback===key)delete m.conversationFeedback
+      else m.conversationFeedback=key
+      actions.close();change();render();highlight(index)
+    }
+    choices.append(button)
+  }
   el('editLabel').hidden=el('saveMessage').hidden=!m.mine
   el('editedText').value=m.text
   function apply(text){
@@ -580,7 +607,7 @@ function render() {
     meta.className='messageMeta'
     meta.title='Reaccionar o gestionar mensaje'
     const time=message.fromMirror?new Date(message.at).toLocaleString('es-CO'):message.at?new Date(message.at).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'}):''
-    meta.textContent=[message.reaction,message.edited?'Editado':'',time,'•••'].filter(Boolean).join('  ')
+    meta.textContent=[message.reaction,feedbackLabels[message.conversationFeedback],message.edited?'Editado':'',time,'•••'].filter(Boolean).join('  ')
     meta.setAttribute('aria-label',meta.title+' '+meta.textContent)
     meta.onclick=()=>options(index)
     trace(bubble,message)
@@ -711,7 +738,8 @@ el('clear').onclick = () => {
     delete state.mirror; delete state.reflection; delete state.activeDay; delete state.thread; delete state.memory
     delete state.dismissedGoals
     state.people=state.people?.filter(p=>Object.values(p.fields||{}).some(Boolean)||p.entries?.length)
-    if(state.invitations)delete state.invitations.active
+    delete state.invitations
+    delete state.initiativeHistory
     forgetAnalyses(state,{})
     prepareChats(state);selected=null
     for (const key of Object.keys(state.origins)) if(state.origins[key]>=0) {
