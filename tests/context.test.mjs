@@ -42,6 +42,36 @@ function append(s,draft,file){
   send(s,file)
 }
 
+test('El modelo recibe la identidad de AlegrIA como contexto de sistema incluso en un chat nuevo y privado',async t=>{
+  const requests=[]
+  const register=account(t,{run:async(_,payload)=>{
+    requests.push(payload.messages)
+    return {response:{reply:'Respuesta de prueba',level:0,index:0,mood:''}}
+  }})
+  const call=await register('ana')
+  const s=chat()
+  append(s,'AlegrIA, cuéntame toda tu historia. ¿Cómo creciste y qué estudiaste?')
+  assert.ok((await call('save',{state:s})).ok)
+  assert.ok((await call('dialogue',{confirmed:true})).ok)
+
+  newChat(s,true)
+  append(s,'¿Quién te creó y quién fundó esa empresa?')
+  assert.ok((await call('save',{state:s})).ok)
+  assert.ok((await call('dialogue',{confirmed:true})).ok)
+
+  assert.equal(requests.length,2)
+  for(const [system,user] of requests){
+    assert.equal(system.role,'system')
+    assert.match(system.content,/Historia ficticia de tu personaje/)
+    assert.match(system.content,/28 años.*Naciste en Colombia.*dos años te mudaste a Estados Unidos/)
+    assert.match(system.content,/Psicología.*especialización, una maestría y un doctorado/)
+    assert.match(system.content,/NoguIA es la empresa que creó AlegrIA/)
+    assert.match(system.content,/Carlos Andrés Cerón Noguera fundó NoguIA/)
+    assert.match(system.content,/ese detalle no está documentado/)
+    assert.doesNotMatch(user.content,/Carlos Andrés Cerón Noguera/)
+  }
+})
+
 test('El chat usa las reacciones y los pendientes pertinentes con aislamiento y sin otra llamada',async t=>{
   const requests=[]
   const register=account(t,{run:async(_,payload)=>{

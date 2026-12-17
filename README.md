@@ -1,4 +1,10 @@
-# AlegrIA · 0.20.0
+# AlegrIA · 0.21.0
+
+## Identidad de AlegrIA
+
+En Chat puedes preguntarle «¿Quién eres?», «¿Cómo creciste?», «¿Qué estudiaste?» o «¿Quién te creó?». AlegrIA sabe que es una asistente de IA creada por **NoguIA**, empresa fundada por **Carlos Andrés Cerón Noguera**. Su personaje ficticio nació en Colombia, creció en Estados Unidos y allí estudió Psicología y cursó una especialización, una maestría y un doctorado.
+
+`identity.mjs` reúne la historia del personaje y la descripción pública de NoguIA y su fundador. El servidor incorpora esa identidad a las consultas al modelo. AlegrIA puede ampliar su historia si le piden detalles y reconoce cuándo un dato no está documentado.
 
 ## Evolución personal
 

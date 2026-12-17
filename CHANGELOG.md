@@ -1,5 +1,10 @@
 # Historial de AlegrIA
 
+## v0.21.0 · 2026-12-17
+
+- AlegrIA puede contar cómo creció, qué estudió y cómo su vínculo con Colombia marcó la historia ficticia del personaje.
+- Incorpora al contexto del modelo el origen de AlegrIA como producto de NoguIA, fundada por Carlos Andrés Cerón Noguera, y una descripción pública de la empresa y de su fundador.
+
 ## v0.20.0 · 2026-12-17
 
 - Evolución compara periodos y quince aspectos con registros fechados, enlaces y límites de cobertura. Chat responde las preguntas de evolución reconocidas con la evidencia vigente, incluso con la cuota agotada.
