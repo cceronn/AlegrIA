@@ -1,5 +1,13 @@
 # Historial de AlegrIA
 
+## v0.22.0 · 2026-12-17
+
+- Inicio muestra el ánimo del día o un guion cuando falta, y sustituye Próximos pasos por una lectura de personalidad con sus fuentes.
+- Chat añade borrado de toda la bandeja, nombres con numeración diaria y respuestas con citas por mensaje. Se retira la escritura en el diario.
+- Tomar decisión abre una conversación guiada en Chat. Analizar ya da una recomendación en ese mismo hilo. Se retira la pantalla Mis decisiones.
+- Evolución conserva patrones, calendario, aprendizajes y actividad. Se retiran las comparaciones, informes y colección de recuerdos de su interfaz.
+- Mi brújula personal abre desde un botón flotante de Inicio y muestra una declaración vigente en su propia cabecera.
+
 ## v0.21.0 · 2026-12-17
 
 - AlegrIA puede contar cómo creció, qué estudió y cómo su vínculo con Colombia marcó la historia ficticia del personaje.

@@ -1,4 +1,4 @@
-import {dayKey,fold} from './chat.mjs'
+import {dayKey,fold,trait} from './chat.mjs'
 import {compassActivity,compassFields,compassRecords} from './compass.mjs'
 import {conversationSignals,topicBlocked} from './conversation.mjs'
 import {emotion,events,protectedSources,resolutions} from './follow.mjs'
@@ -75,6 +75,7 @@ const kindRules=[
   ['Hábitos y rutinas','habits',/^(?:mi (?:buen |mal )?habito|suelo|todos los dias|empece a|cada manana|cada noche)\b/],
   ['Disciplina','discipline',/^(?:mantuve|cumpli|segui|retome) (?:mi|el|la|con)\b/],
   ['Cómo te describes','personality',/^(?:soy|me considero|me describo)\b/],
+  ['Cómo ha cambiado tu descripción','personality',/^(?:(?:ya )?no (?:soy|me considero|me describo))\b/],
   ['Manejo de emociones','emotional',/^(?:me calme|maneje mis emociones|pedi ayuda|respire|me tome un momento|perdi la calma)\b/],
   ['Decisiones tomadas','decisions',/^(?:decidi|elegi|opte por|rechace|acepte)\b/],
   ['Relaciones','relationships',/^(?:hable con|me acerque a|me distancie de|me reconcilie con|conoci a|sali con)\b/],
@@ -95,7 +96,7 @@ function statement(text){
 }
 
 function sourceName(m,mirror){
-  return m.diary?'Diario':mirror?'El Espejo':'Chat'
+  return mirror?'El Espejo':'Chat'
 }
 
 // Se recalcula desde los originales. Los registros derivados nunca sustituyen a su fuente.
@@ -264,6 +265,42 @@ const unique=rows=>{
     copies.add(copy)
     return true
   })
+}
+
+export function personalityReading(rows,identity){
+  const recent=[...rows].reverse().filter(row=>!row.closed&&!row.m?.relForgotten)
+  const self=new Map()
+  for(const row of recent){
+    if(!row.areas.includes('personality')||row.field)continue
+    const denied=row.text.match(/^(?:ya )?no /iu)
+    const phrase=row.text.slice(denied?.[0].length||0)
+    const text=(phrase.match(trait)?.[1]||
+      phrase.match(/^(?:soy una persona|me considero(?: una persona)?|me describo como(?: una persona)?) (.+)$/iu)?.[1])
+      ?.replace(/[.!]+$/,'').trim()
+    if(!text)continue
+    const key=fold(text).replace(/^muy /,'')
+    if(!self.has(key))self.set(key,denied?null:{text,row})
+  }
+  const declared=[...self.values()].filter(Boolean).slice(0,3)
+  const reading=[]
+  const profile=identity&&recent.find(row=>row.field==='current'&&row.at===identity.at)
+  if(profile)reading.push({text:'Así te describes · '+profile.text,evidence:[profile]})
+  if(declared.length)reading.push({text:'Has dicho que eres '+new Intl.ListFormat('es').format(declared.map(({text})=>text))+'.',
+    evidence:declared.map(({row})=>row)})
+  const behaviors=[
+    ['Sueles revisar tus ideas a partir de lo que aprendes.',['Cambios de perspectiva','Autoconocimiento','Aprendizajes']],
+    ['Has mostrado constancia al sostener o retomar compromisos.',['Disciplina','Hábito registrado']],
+    ['Le das importancia a expresar y cuidar tus límites.',['Límites']],
+    ['Has buscado reparar conflictos con conversaciones, acuerdos o disculpas.',['Manejo de conflictos'],
+      /^(?:pedi perdon|me disculpe|acordamos|resolvi el conflicto|le explique)\b/]
+  ]
+  for(const [text,tags,pattern] of behaviors){
+    const examples=unique(recent.filter(row=>tags.some(tag=>row.tags.includes(tag))&&(!pattern||pattern.test(fold(row.text)))))
+    const second=examples.find(row=>row.day!==examples[0].day)
+    if(second)reading.push({text,evidence:[examples[0],second]})
+    if(reading.length>=3)break
+  }
+  return reading
 }
 export const recordCount=rows=>unique(rows).length
 const has=(row,...tags)=>tags.some(tag=>row.tags.includes(tag))

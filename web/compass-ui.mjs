@@ -22,17 +22,14 @@ const groups=[
 ]
 
 export function compassUI(s,{commit,refresh,messageLink,conversation,canEdit,notice}){
-  const panel=el('compassPanel'),box=el('compassContent'),dialog=el('compassDialog'),form=dialog.querySelector('form')
-  const evolution=el('compassEvolution')
+  const panel=el('brujula'),box=el('compassContent'),dialog=el('compassDialog'),form=dialog.querySelector('form')
   const view=(field,at)=>{
-    location.hash='perfil'
-    panel.open=true
-    if(field){
-      draw()
+    location.hash='brujula'
+    if(field)requestAnimationFrame(()=>{
       const target=el('compass-'+field+'-'+at)||el('compass-'+field)
       target?.closest('details').setAttribute('open','')
-    }
-    requestAnimationFrame(()=>(field?el('compass-'+field+'-'+at)||el('compass-'+field):panel)?.scrollIntoView({block:'start'}))
+      target?.scrollIntoView({block:'start'})
+    })
   }
   const allowed=()=>canEdit()||(notice('Espera a que termine la respuesta de Chat.'),false)
   function save(){
@@ -103,23 +100,20 @@ export function compassUI(s,{commit,refresh,messageLink,conversation,canEdit,not
     notes.focus()
   }
   function draw(){
+    if(panel.hidden)return
     const due=nextCompassReview(s),today=dayKey(Date.now()),records=compassRecords(s)
     const status=due?(due<=today?'Tienes una revisión disponible desde ':'Próxima revisión · ')+compassDate(new Date(due+'T12:00:00')):''
     const active=new Map(currentCompass(s,records).map(row=>[row.field,row]))
     const reviews=s.compass?.reviews||[]
-    evolution.replaceChildren(node('h2','Mi brújula personal'))
-    const last=reviews.at(-1)
-    if(last)evolution.append(node('p','Última revisión · '+compassDate(last.at)),node('p',last.notes))
-    if(status)evolution.append(node('p',status))
-    evolution.append(action('Abrir mi brújula',()=>view()),action('Hacer una revisión',review))
-    if(!panel.open)return
+    const direction=active.get('essential')||active.get('priorities')||active.get('values')||active.get('current')
+    el('compassDirection').textContent=direction?direction.label+' · '+direction.text:'Registra qué quieres cuidar y qué rumbo quieres tomar.'
     const openGroups=new Set([...box.querySelectorAll('details[open][data-section]')].map(n=>n.dataset.section))
-    box.replaceChildren(node('p','Explora un tema en Chat o escribe tu propia declaración. Revisa las propuestas antes de confirmarlas.'))
+    box.replaceChildren()
     if(status)box.append(node('p',status,'advice'))
     box.append(action('Hacer una revisión',review))
     const proposals=compassProposals(s,records)
     if(proposals.length){
-      const pending=node('details')
+      const pending=node('details',null,'sheet')
       pending.dataset.section='propuestas'
       pending.open=!box.dataset.drawn||openGroups.has('propuestas')
       pending.append(node('summary','Propuestas por revisar ('+proposals.length+')'))
@@ -134,7 +128,7 @@ export function compassUI(s,{commit,refresh,messageLink,conversation,canEdit,not
       box.append(pending)
     }
     for(const [heading,fields] of groups){
-      const group=node('details')
+      const group=node('details',null,'sheet')
       group.dataset.section=heading
       group.open=openGroups.has(heading)
       group.append(node('summary',heading))
@@ -164,7 +158,7 @@ export function compassUI(s,{commit,refresh,messageLink,conversation,canEdit,not
     const versions=Object.entries(s.compass?.fields||{}).flatMap(([field,rows])=>rows.length>1?
       rows.map(row=>({...row,field,label:compassFields[field][0]})):[]).sort((a,b)=>b.at-a.at)
     if(versions.length||reviews.length){
-      const history=node('details')
+      const history=node('details',null,'sheet')
       history.dataset.section='historia'
       history.open=openGroups.has('historia')
       history.append(node('summary','Historial de cambios y revisiones'))
@@ -190,6 +184,5 @@ export function compassUI(s,{commit,refresh,messageLink,conversation,canEdit,not
     details.append(node('p','¿Qué declaración respalda este plan? ¿Hay algo que quieras proteger o replantear?'))
     container.append(details)
   }
-  panel.ontoggle=()=>{if(panel.open)draw()}
   return {draw,view,related,review}
 }

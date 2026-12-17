@@ -1,6 +1,36 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {initial, send, finish, insights, restartPrompt, waitTime, defer} from '../web/chat.mjs'
+import {initial, send, finish, insights, restartPrompt, waitTime, defer, dayKey, prepareChats, newChat, switchChat, revise} from '../web/chat.mjs'
+
+test('La numeración diaria sobrevive al borrado y a una recarga con Chats vacío',()=>{
+  const today=dayKey(Date.now())
+  const state={...initial(),messages:[],chats:[{id:'b',day:today},{id:'a',day:today},{id:'old',day:'2000-01-01'}],thread:'b'}
+  prepareChats(state)
+  assert.deepEqual(state.chats.map(c=>c.number),[2,1,1])
+  state.chats=[]
+  switchChat(state,null)
+  const restored=JSON.parse(JSON.stringify(state))
+  prepareChats(restored)
+  assert.equal(restored.thread,null)
+  assert.deepEqual(restored.chats,[])
+  newChat(restored)
+  assert.equal(restored.chats[0].number,3)
+})
+
+test('Cada respuesta conserva su cita al recargar y al borrar o mover la fuente',()=>{
+  const state=initial()
+  prepareChats(state)
+  for(const draft of ['¿Cómo estás?','¿Qué estudiaste?']){
+    state.draft=draft
+    send(state)
+  }
+  finish(state,'',{replies:[{text:'Bien, gracias.',quote:1},{text:'Estudié Psicología.',quote:2}]})
+  const restored=JSON.parse(JSON.stringify(state))
+  assert.deepEqual(restored.messages.slice(-2).map(m=>m.quote),[1,2])
+  assert.equal(restored.pending,0)
+  revise(restored,1)
+  assert.deepEqual(restored.messages.slice(-2).map(m=>m.quote),[null,1])
+})
 
 test('Tres mensajes con cita, recarga y doble cierre generan una respuesta', () => {
   const chat = initial()

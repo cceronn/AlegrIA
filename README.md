@@ -1,4 +1,4 @@
-# AlegrIA · 0.21.0
+# AlegrIA · 0.22.0
 
 ## Identidad de AlegrIA
 
@@ -8,20 +8,15 @@ En Chat puedes preguntarle «¿Quién eres?», «¿Cómo creciste?», «¿Qué e
 
 ## Evolución personal
 
-En **Evolución → Comparar periodos** puedes elegir ayer, la semana o el mes pasado, el mes de hace tres, seis o doce meses, el comienzo de tus registros o dos intervalos personalizados. La semana comienza el lunes. Los periodos recientes llegan hasta hoy. Desde el comienzo se comparan los primeros siete días con hasta treinta días recientes, ajustados para que no se solapen cuando hay registros en días distintos. Las fechas, los días con registros y los enlaces permiten revisar cuánto cubre cada comparación.
-
-Puedes filtrar quince aspectos, entre ellos personalidad, manejo emocional y de conflictos, forma de pensar, hábitos, disciplina, relaciones, decisiones, autoconocimiento, metas, valores, límites, dificultades y fortalezas. Las descripciones se apoyan en acciones y declaraciones concretas. Si falta información a un lado de la comparación, AlegrIA muestra esa limitación. Los cambios confirmados de la brújula conservan su fecha y enlazan a su versión.
+En **Evolución** puedes consultar patrones y posibles puntos ciegos, el calendario de ánimo, tus aprendizajes y la actividad de la cuenta. Las recurrencias requieren episodios de días distintos. Las coincidencias entre relatos se presentan como hipótesis y las aclaraciones tienen prioridad.
 
 En Chat, cierra el turno como siempre después de escribir «¿En qué he cambiado desde que empezamos a hablar?», «¿Qué problemas he conseguido superar?», «¿Qué errores sigo repitiendo?», «¿En qué estoy mejorando?», «¿En qué aspectos me estoy estancando?» o «¿Qué cosas antes me hacían feliz y he dejado de hacer?». Las formulaciones reconocidas abren una lectura breve con fechas y fuentes. La respuesta guardada reconstruye la evidencia al volver a abrir el chat, de modo que refleja correcciones y eliminaciones posteriores.
 
-### Informes, recuerdos y patrones
+Las lecturas de Evolución funcionan sin consumir cuota de IA. Si el proveedor falla, Chat y El Espejo ofrecen **Guardar turno sin respuesta**.
 
-- **Informes personales.** El selector ofrece el último periodo cerrado con evidencia suficiente en cada frecuencia. También puedes elegir cualquier fecha para consultar su día, semana, mes o año, incluido un periodo en curso. Se requieren dos registros para un día y registros en al menos dos, tres o cuatro días para semana, mes y año, respectivamente. Guardar o actualizar el informe recuerda el periodo y la fecha de revisión en tu cuenta. El contenido se reconstruye con los datos vigentes. Incluye las secciones que tengan evidencia y puede sugerir una pregunta apoyada en un avance, estrategia o pendiente.
-- **Momentos que vale la pena recordar.** Filtra experiencias positivas, logros, dificultades superadas, personas que te ayudaron, recuerdos especiales, decisiones que te enorgullecen y capacidades que pusiste a prueba. Cuando expresas desánimo en Chat, un recuerdo relacionado puede incorporarse a la misma respuesta de acompañamiento, después de reconocer cómo te sientes.
-- **Patrones y posibles puntos ciegos.** Las recurrencias requieren episodios de días distintos. Los registros fechados comparables permiten describir una recurrencia concreta. Las coincidencias entre relatos se muestran como hipótesis. Las aclaraciones y los temas cerrados tienen prioridad, y las lecturas vigentes de El Espejo conservan su carácter de hipótesis.
-- **Inicio.** Reúne el ánimo más reciente del día, la próxima cita o evento reconocido, pendientes, revisiones de decisiones, avances y un recuerdo destacado. Cuando hay una experiencia reciente pertinente, añade una pregunta personalizada con acceso a la fuente. El calendario de Evolución muestra expresiones de ánimo en palabras.
+## Inicio
 
-La selección y las comparaciones de Evolución funcionan sin consumir cuota de IA. Si el proveedor no responde, Chat y El Espejo ofrecen **Guardar turno sin respuesta**. La siguiente consulta de IA vuelve a aplicar la cuota de la demo.
+**Tu ánimo hoy** enlaza el último registro del día y muestra un guion cuando falta. **Tu personalidad** reúne cómo te has descrito, tu identidad confirmada en la brújula y tendencias respaldadas por registros de días distintos. Cada descripción enlaza a sus fuentes. Si faltan datos, muestra **Sin información**.
 
 ## Conversación e iniciativa
 
@@ -33,13 +28,13 @@ En el menú **•••** de una respuesta, **¿Cómo te acompañé?** permite d
 
 ## Mi brújula personal
 
-Abre **Perfil → Mi brújula personal**. Allí puedes explorar quién eres y quién quieres llegar a ser, tus valores, principios, prioridades, límites, motivaciones, temores y lo que estás dispuesto a sacrificar. También puedes definir éxito y felicidad, escribir tu visión a uno, tres, cinco y diez años y pensar en el legado que quieres dejar.
+Pulsa el botón flotante con el icono de brújula en **Inicio**. La vista muestra una declaración de tu brújula en la cabecera cuando hay una disponible. Allí puedes explorar quién eres y quién quieres llegar a ser, tus valores, principios, prioridades, límites, motivaciones, temores y lo que estás dispuesto a sacrificar. También puedes definir éxito y felicidad, escribir tu visión a uno, tres, cinco y diez años y pensar en el legado que quieres dejar.
 
-Pulsa **Conversar** en un tema para empezar en Chat con una pregunta reflexiva. Prueba también con «Valoro la honestidad» o anota en el diario «Rechacé el ascenso porque para mí era más importante cuidar a mi familia». AlegrIA reconoce expresiones en español en Chat, el diario, El Espejo y los resultados de Decisiones. Las propuestas muestran su fuente. Puedes revisarlas, reformularlas y confirmarlas, descartarlas o escribir tu propia declaración en Perfil. La extracción usa reglas locales y puede pasar por alto expresiones indirectas. Los chats privados, los adjuntos y los turnos abiertos quedan fuera de las propuestas.
+Pulsa **Conversar** en un tema para empezar en Chat con una pregunta reflexiva. Puedes escribir «Valoro la honestidad» o «Rechacé el ascenso porque para mí era más importante cuidar a mi familia». Las propuestas muestran su fuente. Puedes confirmarlas, editarlas, descartarlas o escribir tu propia declaración. La extracción usa reglas locales y puede pasar por alto expresiones indirectas. Los chats privados, los adjuntos y los turnos abiertos quedan fuera de las propuestas.
 
-Chat y el análisis de Decisiones pueden preguntar cómo encaja un plan con tus declaraciones vigentes. Los objetivos muestran declaraciones relacionadas al consultar la meta. En **El Espejo → Revisar coherencia**, AlegrIA puede señalar tensiones y reconocer decisiones o acciones que respaldan tus prioridades. Abre las citas para consultar los mensajes, la declaración confirmada, la elección, su resultado o un hábito marcado en Objetivos. Para el uso del tiempo se basa en lo que registraste o contaste. Tiene en cuenta las aclaraciones y la fecha de confirmación. Si corriges o borras una fuente, se retiran las propuestas y las declaraciones confirmadas que dependían de ella. Las declaraciones que escribiste manualmente se conservan.
+Chat puede tener en cuenta tus declaraciones vigentes cuando conversas sobre un plan o pides un análisis de decisión. Los objetivos muestran declaraciones relacionadas al consultar la meta. En **El Espejo → Revisar coherencia**, AlegrIA puede señalar tensiones y reconocer decisiones o acciones que respaldan tus prioridades. Las citas enlazan a los mensajes, las declaraciones y los hábitos registrados. Si corriges o borras una fuente, se retiran las propuestas y declaraciones que dependían de ella.
 
-En **Evolución → Mi brújula personal** puedes volver a Perfil, consultar la última revisión o iniciar otra. La revisión pregunta qué sigue siendo importante, qué cambió y qué te gustaría replantear. Puedes dejar notas y elegir un recordatorio en la app a los 30, 90, 180 o 365 días. El historial en Perfil guarda las versiones fechadas, incluidas las razones que escribas al editar. Una prioridad nueva empieza a regir cuando la guardas. Las observaciones y revisiones se expresan en palabras, sin puntuaciones personales.
+En la brújula puedes consultar el historial o pulsar **Hacer una revisión**. Puedes dejar notas y elegir un recordatorio a los 30, 90, 180 o 365 días. El historial reúne las versiones fechadas, incluidas las razones que escribas al editar.
 
 Las propuestas, ediciones, revisiones y el historial funcionan localmente y se sincronizan en el historial de la cuenta. Las comparaciones de IA reutilizan las solicitudes y cuotas existentes. Esta versión mantiene el presupuesto de $0 COP y no añade servicios, dependencias ni migraciones de base de datos.
 
@@ -65,17 +60,7 @@ La selección se calcula en `web/learning.mjs` sobre el estado de cada cuenta. R
 
 Las reglas de español y las coincidencias de palabras pueden perder matices, confundir citas o unir situaciones distintas. Las recurrencias son hipótesis a partir de dos relatos distintos con dos términos compartidos. La vista de revisión incluye propuestas sin confirmar, balances dudosos, resultados contrapuestos y registros de más de 90 días. Las conclusiones se recalculan al consultar. Las confirmaciones y correcciones se guardan con su fuente. No se entrena un modelo ni se añaden servicios, llamadas de IA o dependencias. Se mantienen las cuotas existentes.
 
-## Comparar y revisar decisiones
-
-Abre «Comparar opciones → Comparación ponderada». Puedes añadir, quitar o renombrar factores, asignar pesos de 0 a 5 y valorar cada alternativa de 1 a 5. Un valor alto siempre indica mayor conveniencia. El promedio ponderado queda sin definir si todos los pesos son cero. Cambiar las alternativas reinicia la tabla. Las preguntas y la tabla funcionan sin proveedor. El análisis de IA amplía las perspectivas a tres plazos, recursos, costo de oportunidad, posibilidad de esperar, supuestos y prioridades inmediatas y futuras.
-
-Al guardar una elección antes del desenlace, «¿Qué sabes al decidir?» permite dejar razones, objetivo, expectativa y riesgos. La evaluación orientativa usa ese registro inicial, conserva las opciones de entonces y presenta el desenlace aparte. Señala lagunas y posibles indicios de azar. No verifica la veracidad de las razones. Si la decisión se carga junto con el desenlace o cambia la elección, se indica que falta evidencia previa para evaluarla.
-
 ## Seguimiento emocional y asuntos pendientes
-
-En Inicio, «Tu ánimo hoy» enlaza la expresión personal más reciente del día y muestra un fragmento de la fuente. Incluye Chat, El Espejo, el diario y resultados de Decisiones que tengan fecha de registro. Las entradas antiguas sin fecha no se atribuyen a hoy. «Corregir ánimo» guarda tu versión en el diario sin alterar el mensaje original. «Escribir en el diario» crea una entrada en un hilo 📔 de Chat. Comparte memoria con la cuenta y se elimina como cualquier chat. Los mensajes privados, excluidos y turnos abiertos quedan fuera de esta lectura.
-
-Abre «Asuntos pendientes» para revisar la fuente, la fecha, el estado y la importancia. Puedes cambiar el texto, la fecha o la importancia, posponer, cerrar, cancelar o silenciar. «No volver a hablar» retira el asunto de la lista y excluye el mensaje de origen del contexto de IA. El original sigue en el historial. Cerrar o cancelar conserva el registro consultable.
 
 El seguimiento reconoce expresiones como «Mañana tengo un examen», «Aplazaron mi entrevista para el viernes», «Ayer tuve una discusión» y «Me preocupa el dinero». Identifica fechas ISO, días de semana, fechas como «18 de diciembre» y plazos como «en 3 días». Sin fecha explícita usa el día del relato. Con la iniciativa de eventos habilitada puede preguntar cómo te sientes ese día y cómo te fue después. Los eventos automáticos vencidos hace más de siete días permanecen en la lista sin generar avisos. Una corrección manual permite reprogramarlos.
 
@@ -97,7 +82,7 @@ Ambos lados de la conversación se guardan en tu cuenta, dentro del límite comp
 
 ## Conversar con AlegrIA
 
-En Chat y El Espejo, Enter envía y Mayús + Enter añade una línea. Cada envío reinicia la espera predeterminada de cinco segundos. «Sigo respondiendo» vuelve a abrir la espera. Solo «Ya terminé, respóndeme» solicita la respuesta de Llama 3.3 70B en Workers AI. Un borrador, una cita o un archivo por enviar detienen el aviso. Los mensajes enviados, sus citas, adjuntos y el borrador de texto quedan en la cuenta tras guardar. En Perfil → Personalizar a AlegrIA puedes cambiar la espera o elegir «Al enviar». Se conserva esa opción si ya estaba guardada.
+En Chat y El Espejo, Enter envía y Mayús + Enter añade una línea. Cada envío reinicia la espera predeterminada de cinco segundos. **Ya terminé, respóndeme** solicita la respuesta y **Sigo respondiendo** reinicia la espera. Un borrador, una cita o un archivo por enviar detienen el aviso. En **Perfil → Personalizar a AlegrIA** puedes cambiar la espera o elegir **Al enviar**. En **Tomar decisión**, enviar un mensaje solicita la siguiente pregunta.
 
 Para usar el servidor local, instala las dependencias con `npm ci` y usa `npx wrangler login` si no tienes sesión de Cloudflare. Ejecuta `node server.mjs` y abre la dirección que muestra. Si el puerto está ocupado, usa `$env:PORT=4174` en PowerShell antes de arrancar. Con varias cuentas de Cloudflare define CLOUDFLARE_ACCOUNT_ID.
 
@@ -119,13 +104,7 @@ Las recomendaciones aparecen dentro de Objetivos cuando quedan tres días o meno
 
 ## Asistente de decisiones
 
-En Decisiones, selecciona «Nueva decisión» o usa «Explorar una decisión» en el menú de un mensaje propio. Escribe una pregunta, tus prioridades y entre dos y cuatro alternativas, una por línea. Al guardar tendrás preguntas guía, incluso en el servidor local. Puedes registrar una elección distinta a las opciones iniciales.
-
-Abre «Contexto para la próxima consulta» para revisar qué se enviará. «Analizar con AlegrIA» usa una solicitud de IA. Incluye la pregunta, el contexto, las opciones, hasta cinco fragmentos de mensajes propios no excluidos, tres decisiones anteriores con resultado y ocho metas con sus plazos. También se aplica el contexto compartido de la cuenta. La selección de antecedentes usa coincidencias de palabras y puede omitir experiencias relevantes. Puedes añadir detalles en el contexto.
-
-El análisis compara ventajas, desventajas, riesgos, consecuencias futuras, impacto económico y emocional, experiencias similares y compatibilidad con objetivos. Es orientativo. Revisa supuestos y datos antes de decidir. Si cambias o eliminas una fuente, se descartan los análisis afectados. El historial del chat y los registros manuales de decisiones son independientes. Si copias un mensaje a una decisión, ese texto se conserva al borrar el chat.
-
-Elige una fecha de revisión, inicialmente dentro de siete días. En Inicio y Decisiones se preguntará qué elegiste y, tras registrar la elección, cómo te fue en la siguiente fecha. Puedes aplazar la revisión o registrar el resultado y cerrar el seguimiento. Los avisos aparecen dentro de la aplicación.
+En **Chat → Tomar decisión**, cuéntale a AlegrIA qué estás considerando. También puedes abrir este modo desde el menú de un mensaje propio. AlegrIA hace preguntas de seguimiento para aclarar tus alternativas, prioridades y dudas. Pulsa **Analizar ya** para recibir una recomendación razonada en el mismo chat. Si falta información, la recomendación indica de qué supuestos depende.
 
 ## Iniciativa de AlegrIA
 
@@ -139,13 +118,13 @@ Una despedida confirmada como único mensaje de un turno, por ejemplo «Hasta ma
 
 ## Conversaciones y privacidad
 
-Usa «Nuevo chat» o «Privado». Cambia de hilo desde el historial y usa «Eliminar» en su encabezado para borrarlo con confirmación. La fecha de creación da paso a un título local al llegar a diez mensajes, sin contar el saludo automático. Solo se consideran los primeros diez. Si faltan palabras útiles se conserva la fecha. Busca por contenido, título, fecha visible o archivo sin distinguir tildes.
+Cada chat se llama **AlegrIA N**. El número se asigna al crearlo, vuelve a empezar cada día y se conserva al borrar otros chats. **Eliminar** borra una conversación. **Eliminar todos los chats** vacía la bandeja, incluidos borradores y adjuntos, con confirmación. Puedes buscar por contenido, título, fecha o archivo.
 
 Los chats privados se guardan en la cuenta y se incluyen en la exportación. Workers AI recibe el hilo privado activo, las preferencias de tono y sus propias reacciones al responder. Las reacciones privadas se aplican solo dentro de ese hilo. El contenido privado queda fuera del perfil, metas, decisiones, memoria, evolución, iniciativa y El Espejo. En los chats públicos, Workers AI puede recibir una selección de reacciones y temas pertinentes dentro de la solicitud de respuesta habitual. Se reutiliza el modelo actual sin reentrenamiento.
 
 La hora local y el botón «•••» aparecen al pie de cada burbuja. Los mensajes antiguos sin fecha conservan solo el menú. Puedes reaccionar, quitar la reacción tocándola de nuevo, editar tus mensajes y eliminar mensajes de ambos participantes. Al editar o eliminar se revisan las citas y el perfil aprendido y se descarta la reflexión anterior. Las respuestas ya enviadas no se reescriben.
 
-Mientras AlegrIA prepara la respuesta verás un indicador animado que respeta la preferencia de movimiento reducido. Una respuesta puede ocupar hasta tres burbujas en un solo turno.
+Mientras AlegrIA prepara la respuesta verás un indicador animado que respeta la preferencia de movimiento reducido. Cuando envías varios mensajes antes de cerrar un turno, AlegrIA puede contestarlos por separado con una cita que te lleva al mensaje original.
 
 ## Archivos en el chat
 
@@ -157,7 +136,7 @@ Los hilos anteriores se agrupan por su identificador original. Se conservan los 
 
 ## Contexto compartido y memoria
 
-Chat, El Espejo y Decisiones pasan sus solicitudes a Workers AI por el contexto compartido de la cuenta autenticada. El servidor selecciona campos por tema, por ejemplo ocupación, estudios y ubicación. El correo requiere una consulta específica. Combina hasta 12 fragmentos anteriores, seis recuerdos clasificados, cuatro metas con seis pasos cada una, tres decisiones, hasta tres aprendizajes, cuatro eventos y siete registros de ánimo con el contexto propio de cada función. Evolución e Inicio reutilizan las fuentes de estos módulos para preparar sus lecturas locales. La búsqueda por frases y palabras puede omitir relaciones indirectas.
+Chat, incluido el modo **Tomar decisión**, y El Espejo pasan sus solicitudes a Workers AI por el contexto compartido de la cuenta autenticada. El servidor selecciona campos por tema, como ocupación, estudios y ubicación. El correo requiere una consulta específica. Combina fragmentos anteriores, recuerdos, metas, decisiones registradas, aprendizajes, eventos y ánimo con el contexto propio de la conversación. Evolución e Inicio reutilizan las fuentes de estos módulos para preparar sus lecturas locales.
 
 En Perfil → Lo que AlegrIA sabe de mí, revisa frases de Chat y El Espejo por categoría, fuente, fecha, tipo y certeza. Editar corrige el recuerdo para consultas posteriores. Confirmar registra tu aprobación. Olvidar elimina la frase original tras pedir confirmación. Si era todo el mensaje, también se elimina el adjunto. Los análisis vinculados se descartan y las respuestas de Chat afectadas quedan fuera de futuras consultas aunque sigan visibles en el historial. Cuando faltan referencias o hay datos agregados, pueden descartarse análisis adicionales. Los registros manuales y otras menciones independientes se conservan.
 

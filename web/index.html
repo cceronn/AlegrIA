@@ -41,7 +41,6 @@
 <a href="#chat"><svg viewBox="0 0 24 24"><path d="M4 16a9 8 0 1 1 4 3l-5 2Z"/><path d="M8 10h8m-8 4h5"/></svg>Chat</a>
 <a href="#espejo"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="10" rx="7" ry="9"/><path d="M12 19v3m-5 0h10M9 10l4-5m-2 9 4-5"/></svg>El espejo</a>
 <a href="#objetivos"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 22 2"/></svg>Objetivos</a>
-<a href="#decisiones"><svg viewBox="0 0 24 24"><path d="M12 21v-6L5 8V3m7 12 7-7V3M2 6l3-3 3 3m8 0 3-3 3 3"/></svg>Decisiones</a>
 <a href="#evolucion"><svg viewBox="0 0 24 24"><path d="M4 19v-5m5 5V9m5 10v-8m5 8V4"/></svg>Evolución</a>
 <a href="#perfil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg>Perfil</a>
 </nav><button id="logout">Salir</button></header>
@@ -59,21 +58,27 @@
         <small>Tu ánimo hoy</small>
         <h2 id="feeling"></h2>
         <p id="summary"></p>
-        <button id="fixMood">Corregir ánimo</button> <button id="journal">Escribir en el diario</button>
-        <a href="#chat" class="primary" id="talk">Hablar con AlegrIA →</a>
       </div>
-      <div class="card">
-        <h2>Próximos pasos</h2>
-        <div id="upcoming"></div>
-        <a id="decisionHint" href="#decisiones" hidden></a>
-        <a id="goalHint" href="#objetivos" hidden></a>
-        <details><summary id="pendingTitle">Asuntos pendientes</summary><div id="follow"></div></details>
+      <div class="card personality">
+        <h2>Tu personalidad</h2>
+        <div id="personality">Sin información</div>
       </div>
     </div>
     <section class="sheet home-evolution">
       <a href="#evolucion" class="card-link">Tu evolución <span>↗</span></a>
       <div id="homeReview"></div>
     </section>
+    <a href="#brujula" class="compass-launch" aria-label="Abrir mi brújula personal" title="Mi brújula personal">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5Z"/></svg>
+    </a>
+  </div>
+  <div id="brujula" class="workspace" hidden>
+    <a href="#inicio">← Inicio</a>
+    <div class="compass-hero">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5Z"/></svg>
+      <div><h1>Mi brújula personal</h1><p id="compassDirection"></p></div>
+    </div>
+    <div id="compassContent"></div>
   </div>
   <div id="objetivos" class="workspace" hidden>
     <small id="goalStats" aria-live="polite"></small>
@@ -98,38 +103,6 @@
       </form>
     </dialog>
   </div>
-  <div id="decisiones" class="workspace" hidden>
-    <small>Asistente de decisiones</small>
-    <div class="row"><h1>Mis decisiones</h1><button class="primary" id="newDecision">＋ Nueva decisión</button></div>
-    <div id="decisionList"></div>
-    <dialog id="decisionEditor" aria-labelledby="decisionHeading">
-      <form class="sheet" id="decisionForm">
-        <h2 id="decisionHeading"></h2>
-        <label>¿Qué estás considerando?<input required name="question" maxlength="160" placeholder="¿Acepto el nuevo trabajo?"></label>
-        <label>Contexto y prioridades<textarea name="context" rows="4" maxlength="1200" placeholder="Qué te importa, qué te preocupa y qué sabes de los costos"></textarea></label>
-        <label>De dos a cuatro opciones, una por línea<textarea name="optionsText" rows="4" required maxlength="600" placeholder="Aceptar la oferta&#10;Seguir en mi trabajo actual"></textarea></label>
-        <label>¿Cuándo quieres revisarlo?<input type="date" name="review" required></label>
-        <small>Te preguntaré en Inicio al llegar la fecha. Guardar no envía tus datos a la IA.</small>
-        <div class="actions"><button class="primary">Guardar</button><button type="button" id="cancelDecision">Cancelar</button></div>
-      </form>
-    </dialog>
-    <dialog id="reviewEditor" aria-labelledby="reviewHeading">
-      <form class="sheet" id="reviewForm">
-        <h2 id="reviewHeading"></h2>
-        <label>¿Qué decidiste?<input list="alternatives" name="choice" maxlength="180" placeholder="Elige una opción o escribe otra"></label>
-        <datalist id="alternatives"></datalist>
-        <details id="reasons"><summary>¿Qué sabes al decidir? · Opcional</summary>
-          <label>¿Qué quieres lograr?<input name="goal" maxlength="240"></label>
-          <label>¿Por qué esta opción y con qué evidencia?<textarea name="why" maxlength="500"></textarea></label>
-          <label>¿Qué esperas que pase?<input name="expected" maxlength="240"></label>
-          <label>¿Qué riesgo o supuesto te haría cambiar?<input name="risk" maxlength="240"></label>
-        </details>
-        <label>¿Cómo resultó?<textarea name="outcome" rows="4" maxlength="800" placeholder="Puedes dejarlo en blanco hasta saber cómo te fue"></textarea></label>
-        <label>Próxima revisión<input name="review" type="date" required></label>
-        <div class="actions"><button class="primary">Guardar</button><button id="cancelReview" type="button">Cancelar</button></div>
-      </form>
-    </dialog>
-  </div>
   <div id="espejo" class="workspace" hidden>
     <small>Memoria compartida</small><h1>El espejo</h1>
     <div class="sheet">
@@ -145,42 +118,7 @@
   </div>
   <div id="evolucion" class="workspace" hidden>
     <small>Tu historia</small><h1>Evolución</h1>
-    <div class="actions evolution-nav" id="evolutionScope" aria-label="Secciones de Evolución">
-      <button type="button" data-section="comparePanel">Comparar</button>
-      <button type="button" data-section="reportsPanel">Informes</button>
-      <button type="button" data-section="momentsPanel">Recuerdos</button>
-      <button type="button" data-section="patternsPanel">Patrones</button>
-    </div>
-    <details class="sheet" id="comparePanel" open>
-      <summary>Comparar periodos</summary>
-      <form id="comparisonForm" class="fields">
-        <label>Referencia<select name="preset"></select></label>
-        <label>Aspecto<select name="area"></select></label>
-        <div id="customPeriods" class="period-grid full" hidden>
-          <label>Anterior desde<input type="date" name="from"></label>
-          <label>Anterior hasta<input type="date" name="to"></label>
-          <label>Reciente desde<input type="date" name="currentFrom"></label>
-          <label>Reciente hasta<input type="date" name="currentTo"></label>
-        </div>
-      </form>
-      <div id="comparisonResult" aria-live="polite"></div>
-    </details>
-    <details class="sheet" id="reportsPanel">
-      <summary>Informes personales</summary>
-      <form id="reportForm" class="fields">
-        <label>Frecuencia<select name="period"></select></label>
-        <label>Fecha del periodo<input type="date" name="anchor"></label>
-        <label class="full">Informes disponibles<select id="reportArchive"></select></label>
-      </form>
-      <div id="reportResult" aria-live="polite"></div>
-      <button type="button" id="saveReport" class="primary">Guardar informe</button>
-    </details>
-    <details class="sheet" id="momentsPanel">
-      <summary>Momentos que vale la pena recordar</summary>
-      <label>Tipo de recuerdo<select id="memoryType"></select></label>
-      <ul id="evolutionMemories"></ul>
-    </details>
-    <details class="sheet" id="patternsPanel">
+    <details class="sheet" id="patternsPanel" open>
       <summary>Patrones y posibles puntos ciegos</summary>
       <div id="evolutionPatterns"></div>
     </details>
@@ -188,14 +126,12 @@
       <div class="row"><button id="prevMonth" aria-label="Mes anterior">‹</button><b id="month"></b><button id="nextMonth" aria-label="Mes siguiente">›</button></div>
       <div id="calendar"></div><p id="dayInfo" role="status"></p>
     </details>
-    <section id="compassEvolution" class="sheet"></section>
     <section id="lessons" class="sheet"></section>
     <details class="sheet"><summary>Actividad de la cuenta</summary><h3>Últimos 7 días · Chat</h3><div id="daily"></div>
       <div class="stats"><div><b id="count"></b>Mensajes tuyos</div><div><b id="turns"></b>Turnos cerrados</div></div></details>
   </div>
   <div id="perfil" class="workspace" hidden>
     <small>Mi cuenta</small><h1 class="username"></h1>
-    <details id="compassPanel" class="sheet"><summary>Mi brújula personal</summary><div id="compassContent"></div></details>
     <details class="sheet"><summary>Lo que AlegrIA sabe de mí</summary><div id="knowledge"></div></details>
     <details class="sheet" id="peoplePanel"><summary>Personas importantes</summary><div id="people"></div></details>
     <details open class="sheet"><summary>Información personal</summary>
@@ -248,9 +184,11 @@
   <div id="chat" hidden>
     <aside id="inbox" class="sheet"><h2>Chats</h2>
       <input id="searchChats" type="search" aria-label="Buscar conversaciones" placeholder="Buscar en los chats…">
-      <div class="row"><button id="newChat">＋ Nuevo chat</button><button id="newPrivate">＋ Privado</button></div><div id="threads"></div></aside>
+      <div class="actions"><button id="newChat">＋ Nuevo chat</button><button id="newPrivate">＋ Privado</button>
+        <button id="newDecisionChat">Tomar decisión</button><button id="deleteAllChats" class="danger">Eliminar todos los chats</button>
+      </div><div id="threads"></div></aside>
     <section id="conversation" hidden>
-    <h2><button id="back" aria-label="Volver a los chats">‹</button><img src="/alegria.png" alt="">AlegrIA <small id="chatDay"></small><button id="deleteChat">Eliminar</button></h2>
+    <h2><button id="back" aria-label="Volver a los chats">‹</button><img src="/alegria.png" alt=""><span id="chatTitle"></span><small id="chatDay"></small><button id="deleteChat">Eliminar</button></h2>
     <div id="carry" hidden>¿Seguimos con la conversación anterior? <button id="resume">Sí, sigamos</button> <button id="fresh">Empezar otra</button></div>
     <div id="history" role="log"></div>
     <div id="ask" hidden role="group" aria-label="Respuesta de AlegrIA">
@@ -267,6 +205,7 @@
         <button id="send" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
       </div>
       <div class="row"><span id="status" role="status"></span>
+      <button type="button" id="analyzeDecision" class="primary" hidden>Analizar ya</button>
       <button type="button" id="finish">Responder ahora</button>
       <button type="button" id="closeWithoutAI" hidden>Guardar turno sin respuesta</button></div>
     </form>
@@ -274,6 +213,10 @@
   </section></div>
 </main></div>
 <dialog id="compassDialog" aria-label="Mi brújula personal"><form class="fields"></form></dialog>
+<dialog id="legacyDecision" aria-label="Decisión registrada">
+  <div id="legacyDecisionContent"></div>
+  <form method="dialog"><button>Cerrar</button></form>
+</dialog>
 <dialog id="messageActions" aria-label="Opciones del mensaje">
   <button id="closeActions" aria-label="Cerrar">×</button>
   <strong>Reaccionar</strong><div id="reactions"></div>
@@ -282,7 +225,7 @@
     <div id="conversationFeedbackChoices" role="group" aria-label="Cómo te acompañé"></div>
     <small>Toca otra vez para quitar tu elección. Si marcas un tema para dejarlo, esperaré a que tú lo retomes.</small>
   </div>
-  <button id="considerDecision">Explorar una decisión</button>
+  <button id="considerDecision">Tomar decisión</button>
   <button id="linkPerson">Vincular a una persona</button>
   <label id="editLabel">Editar mensaje<textarea id="editedText" maxlength="4000" rows="4"></textarea></label>
   <div class="row"><button id="deleteMessage">Eliminar</button><button id="saveMessage">Guardar cambios</button></div>

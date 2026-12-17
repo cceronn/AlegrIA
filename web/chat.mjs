@@ -16,13 +16,14 @@ export function send(state,file) {
   state.quote = null
 }
 
-export function finish(state,answer='¿Cómo te sientes con esto?') {
-  if (!state.pending || state.draft.trim()) return
+export function finish(state,answer='¿Cómo te sientes con esto?',{replies=[],analysis=false}={}) {
+  if ((!state.pending&&!analysis) || state.draft.trim()) return
   const at=Date.now()
   const parts=answer.trim().split(/\n+|(?<=[.!?])\s+(?=[¿¡A-ZÁÉÍÓÚÑ])/u).map(t=>t.trim()).filter(Boolean)
   if(parts.length>3) parts.push(parts.splice(2).join(' '))
-  for(const [i,text] of parts.entries())
-    state.messages.push({...flags(state),text,at,day:dayKey(at),thread:state.thread||'original',continuation:i>0})
+  const messages=replies.length?replies:parts.map(text=>({text}))
+  for(const [i,{text,quote}] of messages.entries())
+    state.messages.push({...flags(state),text,quote,at,day:dayKey(at),thread:state.thread||'original',continuation:i>0})
   for(const m of state.messages)if(m.open&&m.thread===(state.thread||"original"))delete m.open
   state.pending = 0
   state.deferrals = 0
@@ -46,7 +47,7 @@ export function waitTime(state, now = Date.now()) {
 
 // Solo declaraciones directas. Cada resultado conserva su mensaje de origen.
 export const mood = /^(?:hoy )?(?:estoy|me siento|ando) (?:muy |algo |un poco )?(feliz|alegre|content[oa]|motivad[oa]|emocionad[oa]|tranquil[oa]|bien|mal|triste|cansad[oa]|estresad[oa]|preocupad[oa]|ansios[oa]|agotad[oa]|frustrad[oa]|nervios[oa]|desanimad[oa]|en calma|regular)(?=$|[.,!]| (?:por|porque|con) | hoy\b)/iu
-const trait = /^(?:(?:yo )?soy|me considero) (?:una persona )?(?:muy )?(creativ[oa]|curios[oa]|responsable|paciente|organizad[oa]|disciplinad[oa]|sociable|reservad[oa]|perseverante|optimista|sensible|empátic[oa]|introvertid[oa]|extrovertid[oa]|analític[oa]|independiente|puntual|perfeccionista|tranquil[oa]|tímid[oa]|amistos[oa]|amable)(?=$|[.,!])/iu
+export const trait = /^(?:(?:yo )?soy|me considero) (?:una persona )?(?:muy )?(creativ[oa]|curios[oa]|responsable|paciente|organizad[oa]|disciplinad[oa]|sociable|reservad[oa]|perseverante|optimista|sensible|empátic[oa]|introvertid[oa]|extrovertid[oa]|analític[oa]|independiente|puntual|perfeccionista|tranquil[oa]|tímid[oa]|amistos[oa]|amable)(?=$|[.,!])/iu
 export const dayKey = date => new Date(date).toLocaleDateString('sv-SE')
 
 export function insights(messages, now = new Date()) {
@@ -92,7 +93,7 @@ export function prepareDays(state,today=dayKey(Date.now())) {
     prior=m.day
   }
   const previous=state.chats?state.messages.findLast(m=>m.thread===state.thread):state.messages.at(-1)
-  state.thread??=previous?.thread||'original'
+  if(!state.chats||previous)state.thread??=previous?.thread||'original'
   if(state.activeDay===today)return
   state.activeDay=today
   state.chooseThread=!!(previous && previous.day!==today && state.messages.some(m=>m.mine&&(!state.chats||m.thread===state.thread))
@@ -202,6 +203,7 @@ export function prepareChats(s){
     s.chats=[...groups.values()].reverse()
     if(s.pending)for(const m of s.messages.slice(-s.pending))if(m.mine)m.open=true
   }
+  numberChats(s)
   if(s.pending&&(!s.askAt||s.deferrals)){s.deferrals=0;restartPrompt(s)}
 }
 const turnKeys=['draft','pending','quote','askAt','deferrals']
@@ -213,14 +215,24 @@ export function switchChat(s,id){
   const next=active(s)
   Object.assign(s,{draft:'',pending:0,quote:null,askAt:null,deferrals:0})
   for(const key of turnKeys){
-    if(next[key]!=null)s[key]=next[key]
-    delete next[key]
+    if(next?.[key]!=null)s[key]=next[key]
+    if(next)delete next[key]
   }
   s.chooseThread=false
 }
-export function newChat(s,privateChat=false){
+export function numberChats(s){
+  const counters=s.chatNumbers??={}
+  for(const c of s.chats){
+    if(c.number>0)counters[c.day]=Math.max(counters[c.day]||0,c.number)
+  }
+  for(const c of [...s.chats].reverse()){
+    if(!(c.number>0))c.number=counters[c.day]=(counters[c.day]||0)+1
+  }
+}
+export function newChat(s,privateChat=false,decisionMode=false){
   const id=crypto.randomUUID()
-  s.chats.unshift({id,day:dayKey(Date.now()),private:privateChat})
+  s.chats.unshift({id,day:dayKey(Date.now()),private:privateChat,decisionMode})
+  numberChats(s)
   switchChat(s,id)
 }
 export function threadTitle(messages,indexes,day){

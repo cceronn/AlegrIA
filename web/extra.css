@@ -1,7 +1,5 @@
-#lessons details, #lessons select, .decisionCard fieldset {margin-block:.8rem}
-#lessons summary, .decisionCard summary {cursor:pointer;overflow-wrap:anywhere}
-.decisionCard fieldset {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.7rem;min-width:0;border:1px solid currentColor;border-radius:1rem}
-.decisionCard fieldset input {width:100%;min-width:0}
+#lessons details, #lessons select {margin-block:.8rem}
+#lessons summary {cursor:pointer;overflow-wrap:anywhere}
 #lessons {overflow-wrap:anywhere}
 .workspace {max-width:850px;margin:auto}
 .sheet {background:white;box-shadow:var(--shadow);padding:clamp(18px,3vw,30px);border-radius:26px;margin-bottom:18px;overflow-wrap:anywhere}
@@ -27,28 +25,16 @@
 #calendar .recorded {background:#176fb0;color:white}
 #month {text-transform:capitalize}
 #prevMonth,#nextMonth {font-size:26px;padding:0 15px}
-.evolution-nav {margin:0 0 20px}
-.evolution-nav button {min-height:42px}
-.period-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-#comparisonResult .period-grid>div {background:#f1f7fb;border-radius:16px;padding:12px;min-width:0}
-#comparisonResult .period-grid small {display:block;margin-top:5px}
-#comparisonResult section,#reportResult h4,#evolutionPatterns h4 {border-top:1px solid #e2edf6;margin:16px 0 8px;padding-top:8px}
-#evolutionMemories {list-style:none;margin:14px 0 0;padding:0}
-#evolutionMemories li {border-top:1px solid #e2edf6;padding:10px 0}
+#evolutionPatterns h4 {border-top:1px solid #e2edf6;margin:16px 0 8px;padding-top:8px}
 .home-dashboard {grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:18px}
 .home-dashboard .card {min-height:0;overflow-wrap:anywhere}
-.home-dashboard details {margin-top:1rem}
-.home-dashboard summary {cursor:pointer;font-weight:650}
+.personality #personality {margin-top:12px;color:#526c83}
+.personality .source {font-size:.82rem;padding:5px 10px;margin:0 6px 6px 0;text-transform:none}
 #homeReview {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:18px}
 #homeReview h3 {margin-top:14px}
 #homeReview p {margin:8px 0}
-#upcoming {margin-bottom:12px;color:#496580}
-#upcoming .source {text-align:left;text-transform:none}
 @media(max-width:680px){
   .home-dashboard {grid-template-columns:1fr}
-}
-@media(max-width:420px){
-  .period-grid {grid-template-columns:1fr}
 }
 #feedback {position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#102b46;color:white;box-shadow:var(--shadow);border-radius:22px;padding:12px 22px;font-size:14px;max-width:92vw;width:max-content;z-index:10}
 @media(max-width:620px){
@@ -136,27 +122,6 @@
 #goalEditor::backdrop {background:#102b4659}
 #goalForm {display:grid;gap:16px;margin:0}
 #goalForm .row {background:none;padding:0}
-#goalHint {display:block;font-size:14px;font-weight:600}
-#decisionHint {display:block;background:#e0f5ef;color:#105f53;font-weight:600;padding:16px 20px}
-#decisiones>.row {background:none;padding:0;margin:6px 0 22px;flex-wrap:wrap}
-#decisiones h1 {margin:0}
-#decisiones dialog {width:min(520px,94vw);border:0;border-radius:24px;padding:0;color:#102b46}
-#decisiones dialog::backdrop {background:#102b4659}
-#decisiones form {display:grid;gap:14px;margin:0}
-#decisiones textarea {resize:vertical;width:100%;background:#f4f8fc;border:1px solid #d3e4f1;border-radius:15px;flex:auto}
-#decisiones textarea:focus {outline:2px solid #126fb3}
-#decisiones form .primary {background:#126fb3;color:white;padding:11px 18px}
-.decisionCard h2 {margin:6px 0 14px}
-.decisionCard details {margin-top:14px;border-top:1px solid #e2edf6;padding-top:14px}
-.decisionCard .decisionSources {padding:14px;border:0;border-radius:14px;background:#f3f8fc;margin-bottom:12px}
-.decisionSources summary {font-size:14px}
-.decisionGrid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.decisionGrid section {background:#f3f8fc;padding:18px;border-radius:18px}
-.decisionGrid section:nth-child(even) {background:#edf8f5}
-.decisionGrid section h3 {margin:0 0 18px}
-.decisionGrid p {margin:0 0 14px}
-.decisionGrid p:last-child {margin-bottom:0}
-@media(max-width:600px){.decisionGrid {grid-template-columns:1fr}}
 @media(min-width:931px) and (max-width:1100px){nav a {padding:12px 8px;gap:3px}}
 @media(max-width:420px){nav a {font-size:clamp(8px,2.55vw,10px);padding:8px 0}}
 #initiativeForm label:has(input[type=checkbox]) {display:flex;flex-direction:row;align-items:center;gap:10px;cursor:pointer}
@@ -184,7 +149,7 @@
 #mirrorForm:focus-within {outline:2px solid #126fb3}
 #mirrorRun {font-size:13px;padding:9px 12px;color:#125e96;background:#eef6fd}
 @media(min-width:931px) and (max-width:1150px){nav a{padding:10px 5px;font-size:13px}}
-@media(max-width:930px){nav a{min-width:0;font-size:clamp(8px,2.2vw,11px);white-space:nowrap}nav a[href="#decisiones"]{flex:1.35}}
+@media(max-width:930px){nav a{min-width:0;font-size:clamp(8px,2.2vw,11px);white-space:nowrap}}
 #knowledge p,article details {overflow-wrap:anywhere}
 #knowledge button,#newChat,#newPrivate,#mirrorLater,#mirrorRetry {padding:8px;color:#12649d}
 #knowledge small,article summary {opacity:.85;font-size:13px}
@@ -223,6 +188,34 @@ article summary {cursor:pointer;margin-top:8px}
   border-bottom: 1px solid var(--line, #dce8f1);
   overflow-wrap: anywhere;
 }
-.compass-entry p, #compassEvolution p { white-space: pre-wrap; }
+.compass-entry p, #compassDirection {white-space:pre-wrap}
 #compassContent details { margin-block: .85rem; }
 #compassDialog .fields { display: grid; grid-template-columns: 1fr; }
+.compass-launch {
+  position:fixed;right:max(18px,calc((100vw - 1020px)/2));bottom:24px;z-index:4;
+  display:grid;place-items:center;width:58px;height:58px;border-radius:50%;
+  color:#143f40;background:#c6eee3;box-shadow:0 6px 22px #153f4033;
+}
+#private .compass-launch svg {width:31px;height:31px}
+.compass-launch:hover {background:#aae2d4}
+#inicio {padding-bottom:66px}
+.compass-hero {
+  display:flex;align-items:center;gap:clamp(14px,4vw,36px);margin:16px 0 24px;
+  padding:clamp(18px,4vw,38px);border-radius:28px;color:#fff;
+  background:radial-gradient(ellipse at 8% 30%,#23635d,#173844 70%);
+}
+.compass-hero div {min-width:0;overflow-wrap:anywhere}
+.compass-hero h1 {margin:0 0 8px}
+#compassDirection {color:#d3eee6;margin:0}
+#private .compass-hero svg {flex:none;width:clamp(40px,12vw,102px);height:auto;color:#b8eddd;stroke-width:1.2}
+#brujula .sheet summary::marker {color:#287667}
+#inbox .actions {gap:5px 8px;margin-bottom:12px}
+#newDecisionChat {background:#dcefff;color:#145d90}
+#chatTitle {white-space:nowrap}
+#chatDay {min-width:0;overflow-wrap:anywhere}
+#analyzeDecision {padding:8px 12px;flex:none}
+#legacyDecision {max-width:min(500px,92vw);border:0;border-radius:24px;padding:24px;color:#102b46}
+#legacyDecision::backdrop {background:#102b4659}
+@media(max-width:930px){
+  .compass-launch {bottom:calc(74px + env(safe-area-inset-bottom))}
+}

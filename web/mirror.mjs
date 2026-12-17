@@ -1,6 +1,6 @@
 import {classification,protectedSources,resolutionTypes,resolutionPrompt} from './follow.mjs'
 import {sayGoodbye} from './initiative.mjs'
-import {dayKey,fold} from './chat.mjs'
+import {dayKey,fold,numberChats} from './chat.mjs'
 import {relationshipBlocked,relationshipIndex} from './relationships.mjs'
 import {canCompareCompass,compassMirrorLines,mirrorCompassEvidence} from './compass.mjs'
 
@@ -8,6 +8,7 @@ export function archiveMirror(s){
   if(!s.mirror?.length||s.mirrorTurn?.pending||s.mirrorTurn?.draft?.trim())return
   const id=crypto.randomUUID(),base=s.messages.length
   s.chats.unshift({id,mirror:true,day:dayKey(s.mirror[0].at)})
+  numberChats(s)
   for(const m of s.mirror){
     const i=s.mirror.findIndex(x=>x.at===m.quoteAt)
     s.messages.push({...m,thread:id,day:m.day||dayKey(m.at),fromMirror:true,quote:i<0?null:base+i})

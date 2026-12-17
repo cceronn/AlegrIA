@@ -9,12 +9,29 @@ import {archiveMirror} from '../web/mirror.mjs'
 import {learn} from '../web/personal.mjs'
 import {preparePeople,relationshipIndex,setPerson} from '../web/relationships.mjs'
 import {automaticReports,compareEvidence,evolutionAnswer,evolutionEvidence,evolutionIntent,evolutionPatterns,periods,
-  personalReport,positiveMemories,relevantMemory,reportPeriod} from '../web/evolution-data.mjs'
+  personalityReading,personalReport,positiveMemories,relevantMemory,reportPeriod} from '../web/evolution-data.mjs'
 
 const at=(day,hour=10)=>+new Date(day+'T'+String(hour).padStart(2,'0')+':00:00')
 const msg=(text,day='2026-12-16',extra={})=>({mine:true,thread:'a',at:at(day),day,text,...extra})
 const base=messages=>({messages,mirror:[],chats:[{id:'a'},{id:'privado',private:true}],thread:'a'})
 const today='2026-12-17'
+
+test('La personalidad usa descripciones vigentes y evidencia repetida sin revelar chats privados',()=>{
+  const s=base([
+    msg('Soy tímida.','2026-12-13'),
+    msg('Soy Laura.','2026-12-14'),
+    msg('Mantuve mi rutina de escritura.','2026-12-14'),
+    msg('Ya no soy tímida.','2026-12-15'),
+    msg('Soy muy creativa.','2026-12-16'),
+    msg('Retomé mi práctica de dibujo.','2026-12-16'),
+    msg('Me considero perfeccionista.','2026-12-17',{thread:'privado'})
+  ])
+  const reading=personalityReading(evolutionEvidence(s,{today}))
+  assert.equal(reading[0].text,'Has dicho que eres creativa.')
+  assert.match(reading[1].text,/constancia/)
+  assert.equal(new Set(reading[1].evidence.map(row=>row.day)).size,2)
+  assert.deepEqual(personalityReading(evolutionEvidence(base([]),{today})),[])
+})
 
 test('Los periodos usan calendario civil, incluidos años bisiestos, intervalos completos y rangos personalizados',()=>{
   assert.deepEqual(periods('yesterday','2024-03-01'),[{from:'2024-02-29',to:'2024-02-29'},{from:'2024-03-01',to:'2024-03-01'}])
@@ -46,7 +63,7 @@ test('El proyector cruza fuentes fechadas y conserva el tipo de evidencia y la v
   saveCompass(s,'priorities','Dedicar más tiempo al trabajo',{now:at('2026-11-12')})
   saveCompass(s,'priorities','Proteger mis tardes para estudiar',{now:at(today)})
   const rows=evolutionEvidence(s,{today})
-  assert.ok(rows.some(row=>row.source==='Diario'&&row.tags.includes('Ánimo')))
+  assert.ok(rows.some(row=>row.source==='Chat'&&row.m?.diary&&row.tags.includes('Ánimo')))
   assert.ok(rows.some(row=>row.source==='El Espejo'&&row.areas.includes('limits')))
   assert.ok(rows.some(row=>row.source==='Decisiones'&&row.tags.includes('Resultados')))
   assert.ok(rows.some(row=>row.source==='Objetivos'&&row.tags.includes('Avances')))

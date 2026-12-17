@@ -42,6 +42,49 @@ function append(s,draft,file){
   send(s,file)
 }
 
+test('Chat valida las citas y permite analizar una decisión después de cerrar el turno',async t=>{
+  const requests=[]
+  const register=account(t,{run:async(_,payload)=>{
+    const prompt=payload.messages[0].content
+    const {conversacion}=JSON.parse(payload.messages[1].content)
+    requests.push({prompt,conversacion})
+    if(prompt.includes('La persona pulsó Analizar ya'))
+      return {response:{reply:'Elegiría la primera opción por el tiempo disponible.'}}
+    if(prompt.includes('Estás en Tomar decisión'))
+      return {response:{reply:'¿Cuánto tiempo te dejaría cada opción?'}}
+    const [first,second]=conversacion.filter(m=>m.actual)
+    return {response:{reply:'',respuestas:[
+      {indice:second.i,texto:'Estudié Psicología.'},{indice:9999,texto:'Cita inventada.'},
+      {indice:first.i,texto:'Bien, gracias.'},{indice:first.i,texto:'Duplicado.'}
+    ]}}
+  }})
+  const call=await register('valentina')
+  const s=chat()
+  append(s,'¿Cómo estás?')
+  append(s,'¿Qué estudiaste?')
+  assert.ok((await call('save',{state:s})).ok)
+  assert.equal((await call('dialogue',{confirmed:true,analyzeNow:true})).status,400)
+  const answer=await (await call('dialogue',{confirmed:true})).json()
+  assert.deepEqual(answer.replies,[{quote:1,text:'Bien, gracias.'},{quote:2,text:'Estudié Psicología.'}])
+
+  newChat(s,false,true)
+  append(s,'Puedo estudiar de día o de noche. Me importa el tiempo con mi familia.')
+  assert.ok((await call('save',{state:s})).ok)
+  const question=await (await call('dialogue',{confirmed:true})).json()
+  assert.match(question.text,/Cuánto tiempo/)
+  finish(s,question.text)
+  assert.ok((await call('save',{state:s})).ok)
+  const analysis=await (await call('dialogue',{confirmed:true,analyzeNow:true})).json()
+  assert.match(analysis.text,/Elegiría/)
+  assert.deepEqual(requests.at(-1).conversacion.map(m=>m.text),[
+    'Puedo estudiar de día o de noche. Me importa el tiempo con mi familia.',
+    '¿Cuánto tiempo te dejaría cada opción?'
+  ])
+  finish(s,analysis.text,{analysis:true})
+  assert.equal(s.messages.at(-1).thread,s.thread)
+  assert.equal(s.pending,0)
+})
+
 test('El modelo recibe la identidad de AlegrIA como contexto de sistema incluso en un chat nuevo y privado',async t=>{
   const requests=[]
   const register=account(t,{run:async(_,payload)=>{

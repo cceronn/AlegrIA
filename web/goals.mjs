@@ -243,13 +243,11 @@ export function goalsUI(s,{commit,source,relatedPeople,relatedCompass}){
   }
   let experiences
   function draw(){
+    if(el('objetivos').hidden)return
     const today=dayKey(Date.now())
     const {facts,proposals}=history(s.messages,today)
     const goals=s.goals||[]
     const pending=proposals.filter(p=>!goals.some(g=>clean(g.title)===p.key)&&!s.dismissedGoals?.includes(p.key))
-    el('goalHint').hidden=!pending.length
-    el('goalHint').textContent=pending.length?'¿Convertimos «'+pending[0].title+'» en un objetivo? →':''
-    if(el('objetivos').hidden)return
     experiences=lessons(s)
     const entries=goals.map(goal=>({goal,result:evaluate(goal,facts,today)}))
     const count=entries.filter(e=>e.result.percent===100).length
