@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {DatabaseSync} from 'node:sqlite'
 import {createApi} from '../accounts.mjs'
 import {learn} from '../web/personal.mjs'
-import {evolutionData} from '../web/evolution.mjs'
+import {evolutionEvidence} from '../web/evolution-data.mjs'
 
 test('Perfil automático, preferencias manuales y exclusiones del análisis',()=>{
   const s={messages:[
@@ -18,11 +18,11 @@ test('Perfil automático, preferencias manuales y exclusiones del análisis',()=
   s.messages.push({mine:true,text:'Me llamo Ana.',at:14})
   learn(s)
   assert.equal(s.profile.full,'Ana María')
-  const reflection=evolutionData(s,10,14)
-  assert.equal(reflection.lines.length,2)
-  assert.equal(reflection.groups[0].length,0)
-  assert.equal(reflection.groups[1].length,1)
-  assert.equal(reflection.days.size,1)
+  const evidence=evolutionEvidence(s)
+  assert.deepEqual([...new Set(evidence.map(row=>row.m.at))],[10,13])
+  assert.equal(evidence.filter(row=>row.tags.includes('Avances')).length,0)
+  assert.equal(evidence.filter(row=>row.tags.includes('Retrocesos')).length,1)
+  assert.equal(evidence.filter(row=>row.tags.includes('Ánimo')).length,1)
 })
 
 test('Cambio de credenciales, revocación, análisis aislado y eliminación',async()=>{

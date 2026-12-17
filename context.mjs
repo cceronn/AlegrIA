@@ -7,6 +7,7 @@ import {recall} from './memory.mjs'
 import {relationshipIndex,relationshipBlocked,relevantPeople,decisionText,goalText,shareableRelationshipText} from './web/relationships.mjs'
 import {compassRecords,relevantCompass} from './web/compass.mjs'
 import {dialoguePreferences} from './web/conversation.mjs'
+import {evolutionEvidence,hasDiscouragement,relevantMemory} from './web/evolution-data.mjs'
 
 export const analysisMode=path=>({'/api/mirror':'mirror','/api/decision':'decision','/api/reflection':'evolution'})[path]
 
@@ -37,11 +38,11 @@ export function scope(s,path,reply,relationships=relationshipIndex(s)){
     delete s.compass
   }
   if(mode){
-    s.goals=s.goals?.filter(g=>!relationshipBlocked(relationships,goalText(g),mode))
-    s.decisions=s.decisions?.filter(d=>!relationshipBlocked(relationships,decisionText(d),mode))
+    s.goals=s.goals?.filter(g=>!g.private&&!g.excluded&&!relationshipBlocked(relationships,goalText(g),mode))
+    s.decisions=s.decisions?.filter(d=>!d.private&&!d.excluded&&!relationshipBlocked(relationships,decisionText(d),mode))
   }
   for(const [key,index] of Object.entries(s.origins||{}))
-    if(index>=0&&s.messages[index]?.excluded&&s.profile)delete s.profile[key]
+    if(index>=0&&(!s.messages[index]||s.messages[index].excluded)&&s.profile)delete s.profile[key]
   return local
 }
 
@@ -67,14 +68,14 @@ export function selectContext(s,query,omit,compass){
   }
   const today=dayKey(Date.now())
   const {facts}=history(s.messages,today)
-  const objetivos=best((s.goals||[]).map(g=>{
+  const objetivos=best((s.goals||[]).filter(g=>!g.private&&!g.excluded).map(g=>{
     const {percent,steps}=evaluate({...g,steps:g.steps||[]},facts,today)
     return {meta:g.title,vence:g.due,porcentaje:percent,pasos:best(steps.map(({item,done,days,latest})=>({
       tipo:['Tarea','Subobjetivo','Hábito'][item.kind],titulo:item.title,vence:item.due,hecho:done,ultimo:latest,
       dias:item.kind===2?days.size:undefined
     })),6,true)}
   }),4,/metas?|objetivo|habito|avance|tarea|pendiente|progreso/.test(q))
-  const decisiones=best((s.decisions||[]).filter(d=>d!==omit).map(d=>({pregunta:d.question,alternativas:d.options,
+  const decisiones=best((s.decisions||[]).filter(d=>d!==omit&&!d.private&&!d.excluded).map(d=>({pregunta:d.question,alternativas:d.options,
     contexto:d.context?.slice(0,240),eleccion:d.choice,resultado:d.outcome?.slice(0,400),revision:d.review
   })),3,/decisi|decidi|resultado|aprendi|pendiente|elegi/.test(q))
   const memoria=best(knowledge(s).map(({category,type,certainty,text,origin,index,at})=>({
@@ -146,6 +147,13 @@ export function contextualAI(ai,s,query,used,dependencies,omit,relationships){
     const conversationSources=new Set()
     if(relationships?.dialogue)
       data.comoAcompanarte=dialoguePreferences(s,relationships.local,m=>conversationSources.add(m),relationships.query)
+    const current=relationships?.turn?.filter(m=>!m.excluded&&!m.file).map(m=>m.text)||[]
+    const memory=relationships?.dialogue&&!relationships.local&&current.some(hasDiscouragement)&&
+      relevantMemory(evolutionEvidence(s,{index:relationships.index}),current.join(' '))
+    if(memory){
+      data.contexto.recuerdoPositivo={fuente:memory.source,fecha:memory.day,relato:memory.text}
+      system.content+=' Reconoce primero el desánimo con sus propias palabras. Puedes ofrecer el recuerdo positivo como invitación breve si encaja. Evita usarlo para refutar, minimizar o intentar compensar lo que siente.'
+    }
     const {honesty,humor,trust,colombia,emoji,length}=s.prefs||{}
     data.preferencias??={honesty,humor,trust,colombia,emoji,length}
     const older=data.espejo||data.hilo?(s.mirror||[]).slice(0,-Math.max(12,s.mirrorTurn?.pending||0)):s.mirror||[]
@@ -184,6 +192,11 @@ export function contextualAI(ai,s,query,used,dependencies,omit,relationships){
     for(const r of safe.espejo||[])used.push('El Espejo · '+r.texto.slice(0,110))
     // Fechas estables aunque cambien los índices después de una eliminación.
     const sources=new Set()
+    if(safe.contexto.recuerdoPositivo?.relato&&safe.contexto.recuerdoPositivo.relato!=='[dato reservado]'){
+      used.push('Recuerdo positivo · '+memory.source+' · '+memory.day+' · '+memory.text.slice(0,130))
+      if(memory.m)include(memory.m)
+      else sources.add(0)
+    }
     if(relationships&&!relationships.local){
       for(const p of relationships.index.match(JSON.stringify([safe.contexto.objetivos,safe.contexto.decisiones,
         safe.contexto.eventos,safe.previous,safe.goals])))sources.add('person:'+p.id)

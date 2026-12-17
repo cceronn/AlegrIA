@@ -116,6 +116,7 @@ export async function debate(ai,s,memories){
 export function mirrorUI(s,{request,commit,source,notice,fileButton,validFile,fileLabel,upload,refresh,canArchive,showCompassEvidence}){
   const el=id=>document.getElementById(id)
   const log=el('mirrorResults'), run=el('mirrorRun'), retry=el('mirrorRetry')
+  const closeWithoutAI=el('mirrorWithoutAI')
   const form=el('mirrorForm'), input=form.querySelector('textarea')
   const later=el('mirrorLater')
   const attach=el('mirrorAttach'),file=el('mirrorFile'),quote=el('mirrorQuote')
@@ -150,6 +151,8 @@ export function mirrorUI(s,{request,commit,source,notice,fileButton,validFile,fi
     quote.hidden=!cited
     quote.textContent=cited?'× '+cited.text.slice(0,48):''
     retry.hidden=later.hidden=true
+    if(!t.pending)closeWithoutAI.hidden=true
+    closeWithoutAI.disabled=busy||!!selected||!!cited||!!t.draft.trim()||!t.pending
     el('closeMirror').disabled=busy||!s.mirror?.length||!!selected||!!t.pending||!!t.draft.trim()
     run.disabled=busy||!!selected||!!cited||!!t.pending||!!t.draft.trim()||!canCompareCompass(compassMirrorLines(s,mirrorLines(s.messages,s)))
     const delay=waitTime(t)
@@ -213,7 +216,10 @@ export function mirrorUI(s,{request,commit,source,notice,fileButton,validFile,fi
     draw()
     try{
       const result=await request('mirror',{reply,confirmed:true})
-      if(!result)return
+      if(!result){
+        if(reply)closeWithoutAI.hidden=false
+        return
+      }
       if(history!==s.mirror||revision!==s.revision)return notice('Cambió el historial. Vuelve a intentarlo.')
       if(reply){
         if(result.resolution){history.at(-1).resolution=result.resolution;delete s.reflection}
@@ -233,6 +239,14 @@ export function mirrorUI(s,{request,commit,source,notice,fileButton,validFile,fi
       draw()
       if(!el('espejo').hidden)input.focus()
     }
+  }
+  closeWithoutAI.onclick=()=>{
+    if(closeWithoutAI.disabled)return
+    for(const m of s.mirror||[])delete m.open
+    turn().pending=0
+    restartPrompt(turn())
+    refresh()
+    commit(true)
   }
   el('closeMirror').onclick=()=>{
     if(busy||!canArchive()||file.files.length||!archiveMirror(s))return notice('Termina el turno y guarda tu borrador antes de finalizar.')

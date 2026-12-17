@@ -15,7 +15,8 @@ const simplify=text=>clean(text).replace(/\b(el|la|los|las|un|una|mi|de|del|al|a
 export function history(messages,today){
   const interests=new Map(), facts=[]
   messages.forEach((m,index)=>{
-    if(!m.mine||m.excluded||m.relForgotten||!m.at||m.text.startsWith('📎 '))return
+    if(!m.mine||m.private||m.excluded||m.relForgotten||m.open||m.file||!m.at||
+      Object.values(m.follow||{}).some(row=>row.status==='Silenciado')||m.text.startsWith('📎 '))return
     const day=m.day && m.day!=='legacy'?m.day:dayKey(m.at)
     if(!Number.isFinite(ordinal(day))||day>today)return
     for(const sentence of m.text.split(/[.!;\n]+/u)){
@@ -70,7 +71,7 @@ export function evaluate(goal,facts,today){
     const latest=[...days].sort().at(-1)
     const done=habit?days.has(today):!!(item.done||latest)
     const source=habit?[...evidence.values()].reverse().find(f=>days.has(f.day)):evidence.get(latest)
-    return {item,done,latest:item.done||latest,source,days}
+    return {item,done,latest:item.done||latest,source,days,evidence}
   }
   const steps=goal.steps.map(status)
   const milestones=steps.filter(s=>s.item.kind!==2)

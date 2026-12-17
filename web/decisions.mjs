@@ -26,10 +26,11 @@ export function decisionContext(s,d){
     const rank=score(text)
     if(rank&&text!==d.question&&text!==d.context)experiences.push({index,text,day:m.day,rank})
   })
-  const previous=(s.decisions||[]).filter(p=>p.id!==d.id&&p.outcome&&!relationshipBlocked(relationships,decisionText(p),'decision'))
+  const previous=(s.decisions||[]).filter(p=>p.id!==d.id&&p.outcome&&!p.private&&!p.excluded&&
+    !relationshipBlocked(relationships,decisionText(p),'decision'))
     .map(p=>({id:p.id,question:p.question,choice:p.choice,outcome:p.outcome,rank:score([p.question,p.choice,p.outcome].join(' '))}))
     .filter(p=>p.rank).sort((a,b)=>b.rank-a.rank).slice(0,3)
-  const goals=(s.goals||[]).filter(g=>!relationshipBlocked(relationships,goalText(g),'decision'))
+  const goals=(s.goals||[]).filter(g=>!g.private&&!g.excluded&&!relationshipBlocked(relationships,goalText(g),'decision'))
     .map(g=>({title:g.title,due:g.due,rank:score(g.title)}))
     .sort((a,b)=>b.rank-a.rank).slice(0,8)
   return {question:d.question,context:d.context,options:d.options,goals,previous,
@@ -297,10 +298,16 @@ export function decisionsUI(s,{commit,request,notice,source,relatedPeople,relate
     const records=[...(s.decisions||[])].sort((a,b)=>Number(!!a.outcome)-Number(!!b.outcome)||a.review.localeCompare(b.review))
     const hint=el('decisionHint')
     const relationships=relationshipIndex(s)
-    const next=records.find(d=>!relationshipBlocked(relationships,decisionText(d),'initiative'))
+    const next=records.find(d=>followUp(d,today)&&!d.private&&!d.excluded&&
+      !relationshipBlocked(relationships,decisionText(d),'initiative'))
     const question=next?followUp(next,today):''
     hint.hidden=!question
     hint.textContent=question+' →'
+    hint.onclick=next?event=>{
+      event.preventDefault()
+      location.hash='decisiones'
+      review(next)
+    }:null
     if(el('decisiones').hidden)return
     const list=el('decisionList')
     list.replaceChildren()

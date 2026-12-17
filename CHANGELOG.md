@@ -1,5 +1,13 @@
 # Historial de AlegrIA
 
+## v0.20.0 · 2026-12-17
+
+- Evolución compara periodos y quince aspectos con registros fechados, enlaces y límites de cobertura. Chat responde las preguntas de evolución reconocidas con la evidencia vigente, incluso con la cuota agotada.
+- Añade informes diarios, semanales, mensuales y anuales consultables y revisables, una colección de recuerdos positivos y patrones que distinguen registros comparables de hipótesis.
+- Inicio reúne el ánimo de Chat, El Espejo y el diario, próximos acontecimientos, pendientes, revisiones, avances y una pregunta apoyada en experiencias recientes.
+- Elimina las solicitudes automáticas de reflexión general. Carga la cuota al llamar al proveedor y permite guardar Chat y El Espejo sin respuesta si falla la IA.
+- Refuerza la exclusión de datos privados, silenciados o corregidos en las fuentes de evolución, ánimo, perfil y objetivos. Añade pruebas de regresión para periodos, privacidad, evidencias, informes, patrones y disponibilidad sin cuota.
+
 ## v0.19.0 · 2026-12-17
 
 - Inicio y Chat incorporan invitaciones opcionales para conversar por gusto, explorar preguntas nuevas o retomar temas aplazados. Se alternan temas y se consideran gustos expresados, asuntos recientes, horarios y límites.

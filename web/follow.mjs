@@ -2,14 +2,16 @@ import {dayKey,fold,mood} from './chat.mjs'
 import {corrected} from './knowledge.mjs'
 
 export function personal(s){
-  return [...s.messages,...(s.mirror||[])].filter(m=>m.mine&&!m.private&&!m.excluded&&!m.relForgotten&&!m.open&&m.at)
+  const privateIds=new Set(s.chats?.filter(c=>c.private).map(c=>c.id))
+  return [...s.messages,...(s.mirror||[])].filter(m=>m.mine&&!m.private&&!privateIds.has(m.thread)&&!m.excluded&&!m.relForgotten&&!m.open&&m.at)
     .sort((a,b)=>a.at-b.at)
 }
 
 export function moodSources(s){
   const results=(s.decisions||[]).filter(d=>d.outcome&&d.outcomeAt&&!d.excluded&&!d.private)
     .map(d=>({decision:d.id,text:d.outcome,at:d.outcomeAt,day:dayKey(d.outcomeAt)}))
-  return [...personal(s),...results].filter(m=>emotion(m)).sort((a,b)=>a.at-b.at)
+  return [...personal(s),...results].filter(m=>!m.file&&
+    !Object.values(m.follow||{}).some(row=>row.status==='Silenciado')&&emotion(m)).sort((a,b)=>a.at-b.at)
 }
 
 export function emotion(m){

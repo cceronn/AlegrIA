@@ -5,7 +5,7 @@ import {dayKey,revise,threadTitle} from '../web/chat.mjs'
 import {events,adjustEvent,personal,emotion,resolutions,classification,resolutionTypes} from '../web/follow.mjs'
 import {invitation} from '../web/initiative.mjs'
 import {scope,selectContext,contextualAI} from '../context.mjs'
-import {evolutionData} from '../web/evolution.mjs'
+import {evolutionEvidence} from '../web/evolution-data.mjs'
 
 const date=(day,hour=12)=>new Date(2026,11,day,hour)
 const msg=(text,day=14,hour=8)=>({mine:true,text,at:+date(day,hour),day:dayKey(date(day)),thread:'a'})
@@ -47,7 +47,9 @@ test('Chat y Espejo comparten la explicación, descartan hipótesis resueltas y 
   const s=example()
   const row=resolutions(s)[0]
   assert.equal(row.refs.length,4)
-  assert.equal(evolutionData(s,0,Infinity).groups[10].length,0)
+  const evidence=evolutionEvidence(s)
+  assert.ok(evidence.some(row=>row.tags.includes('Aclaraciones')))
+  assert.ok(!evidence.some(row=>row.tags.includes('Lecturas de El Espejo')))
   const used=[],deps=[]
   const ai=contextualAI({run:async(_,p)=>{
     const data=JSON.parse(p.messages[1].content)

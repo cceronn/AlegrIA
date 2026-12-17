@@ -1,3 +1,5 @@
+import {corrected} from './knowledge.mjs'
+
 const el = id => document.getElementById(id)
 const fields = {
   full:['Nombre completo',/^(?:me llamo|mi nombre es) (.{2,70})$/iu],
@@ -8,17 +10,23 @@ const fields = {
   job:['Ocupación',/^(?:trabajo como|mi ocupación es) (.+)$/iu],
   email:['Correo electrónico',/^mi correo es (\S+@\S+\.\S+)$/iu,'email']
 }
-export function learn(s) {
+export function learn(s,rebuild=false) {
   s.profile ??= {}
   // Las preferencias de descanso de versiones antiguas ya no afectan al chat.
   s.prefs ??= {}
   delete s.prefs.sleep; delete s.prefs.wake
   s.origins ??= {}
-  const start = s.learned ?? 0
+  if(rebuild)for(const [key,index] of Object.entries(s.origins))if(index>=0){
+    delete s.origins[key]
+    delete s.profile[key]
+  }
+  const privateIds=new Set(s.chats?.filter(c=>c.private).map(c=>c.id))
+  const start = rebuild?0:s.learned??0
   for (let i=start;i<s.messages.length;i++) {
     const m=s.messages[i]
-    if (!m.mine || m.excluded || m.relForgotten) continue
-    for (const phrase of m.text.split(/(?<=[.!])\s+|\n/u)) {
+    if (!m.mine||m.private||privateIds.has(m.thread)||m.excluded||m.relForgotten||
+      Object.values(m.follow||{}).some(row=>row.status==='Silenciado'))continue
+    for (const phrase of corrected(m).split(/(?<=[.!])\s+|\n/u)) {
       const line=phrase.trim().replace(/[.!]$/,'')
       for (const [key,[,rx]] of Object.entries(fields)) {
         const found=line.match(rx)

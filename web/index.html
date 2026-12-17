@@ -53,9 +53,7 @@
   <div id="inicio">
     <small id="date"></small>
     <h1>Hola, <span class="username"></span></h1>
-    <a id="decisionHint" class="sheet" href="#decisiones" hidden></a>
-    <details class="sheet"><summary id="pendingTitle">Asuntos pendientes</summary><div id="follow"></div></details>
-    <div class="dashboard">
+    <div class="dashboard home-dashboard">
       <div class="card mood">
         <img src="/alegria.png" alt="AlegrIA">
         <small>Tu ánimo hoy</small>
@@ -65,22 +63,17 @@
         <a href="#chat" class="primary" id="talk">Hablar con AlegrIA →</a>
       </div>
       <div class="card">
-        <a href="#evolucion" class="card-link">Tu evolución <span>↗</span></a>
-        <p id="weekSummary"></p>
-        <div id="week"></div>
-        <small>Mensajes por día · Chat</small>
-      </div>
-      <div class="card">
-        <h2>Lo importante para ti</h2>
-        <div id="priority"></div>
+        <h2>Próximos pasos</h2>
+        <div id="upcoming"></div>
+        <a id="decisionHint" href="#decisiones" hidden></a>
         <a id="goalHint" href="#objetivos" hidden></a>
-      </div>
-      <div class="card">
-        <h2>Cómo te describes</h2>
-        <div id="traits"></div>
+        <details><summary id="pendingTitle">Asuntos pendientes</summary><div id="follow"></div></details>
       </div>
     </div>
-    <p class="note">Basado en frases de tu chat. Toca una observación para ver el mensaje original.</p>
+    <section class="sheet home-evolution">
+      <a href="#evolucion" class="card-link">Tu evolución <span>↗</span></a>
+      <div id="homeReview"></div>
+    </section>
   </div>
   <div id="objetivos" class="workspace" hidden>
     <small id="goalStats" aria-live="polite"></small>
@@ -147,26 +140,57 @@
       <div class="row"><button id="mirrorAttach">＋ Adjuntar</button><input id="mirrorFile" type="file" hidden><button id="mirrorQuote" hidden></button></div>
       <form id="mirrorForm" class="row"><textarea rows="2" maxlength="1200" aria-label="Respuesta a El espejo" placeholder="Cuéntame tu versión…"></textarea><button class="primary">Enviar</button></form>
       <button id="mirrorLater" hidden>Sigo respondiendo</button><button id="mirrorRetry" hidden>Ya terminé, respóndeme</button>
+      <button id="mirrorWithoutAI" hidden>Guardar turno sin respuesta</button>
     </div>
   </div>
   <div id="evolucion" class="workspace" hidden>
     <small>Tu historia</small><h1>Evolución</h1>
+    <div class="actions evolution-nav" id="evolutionScope" aria-label="Secciones de Evolución">
+      <button type="button" data-section="comparePanel">Comparar</button>
+      <button type="button" data-section="reportsPanel">Informes</button>
+      <button type="button" data-section="momentsPanel">Recuerdos</button>
+      <button type="button" data-section="patternsPanel">Patrones</button>
+    </div>
+    <details class="sheet" id="comparePanel" open>
+      <summary>Comparar periodos</summary>
+      <form id="comparisonForm" class="fields">
+        <label>Referencia<select name="preset"></select></label>
+        <label>Aspecto<select name="area"></select></label>
+        <div id="customPeriods" class="period-grid full" hidden>
+          <label>Anterior desde<input type="date" name="from"></label>
+          <label>Anterior hasta<input type="date" name="to"></label>
+          <label>Reciente desde<input type="date" name="currentFrom"></label>
+          <label>Reciente hasta<input type="date" name="currentTo"></label>
+        </div>
+      </form>
+      <div id="comparisonResult" aria-live="polite"></div>
+    </details>
+    <details class="sheet" id="reportsPanel">
+      <summary>Informes personales</summary>
+      <form id="reportForm" class="fields">
+        <label>Frecuencia<select name="period"></select></label>
+        <label>Fecha del periodo<input type="date" name="anchor"></label>
+        <label class="full">Informes disponibles<select id="reportArchive"></select></label>
+      </form>
+      <div id="reportResult" aria-live="polite"></div>
+      <button type="button" id="saveReport" class="primary">Guardar informe</button>
+    </details>
+    <details class="sheet" id="momentsPanel">
+      <summary>Momentos que vale la pena recordar</summary>
+      <label>Tipo de recuerdo<select id="memoryType"></select></label>
+      <ul id="evolutionMemories"></ul>
+    </details>
+    <details class="sheet" id="patternsPanel">
+      <summary>Patrones y posibles puntos ciegos</summary>
+      <div id="evolutionPatterns"></div>
+    </details>
+    <details class="sheet"><summary>Calendario de ánimo</summary><p id="moodInfo"></p>
+      <div class="row"><button id="prevMonth" aria-label="Mes anterior">‹</button><b id="month"></b><button id="nextMonth" aria-label="Mes siguiente">›</button></div>
+      <div id="calendar"></div><p id="dayInfo" role="status"></p>
+    </details>
     <section id="compassEvolution" class="sheet"></section>
     <section id="lessons" class="sheet"></section>
-
-    <div class="sheet reflection">
-      <h2>Lo que pienso de ti</h2>
-      <p id="recent"></p><div id="analysis" aria-live="polite"></div>
-      <button id="analyze" class="primary">Actualizar ahora</button>
-      <p>AlegrIA revisa tus conversaciones una vez al día al entrar. Si nada cambia, mantiene su opinión.</p>
-    </div>
-    <div class="sheet"><h2>Progreso personal</h2><div id="progress"></div></div>
-    <div class="sheet"><h2>Estado de ánimo</h2><p id="moodInfo"></p><div id="curve"></div>
-      <div class="row"><button id="prevMonth" aria-label="Mes anterior">‹</button><b id="month"></b><button id="nextMonth" aria-label="Mes siguiente">›</button></div>
-      <div id="calendar"></div><p id="dayInfo" role="status"></p><div id="changes"></div>
-    </div>
-    <div class="sheet"><h2>Personalidad y hábitos</h2><div id="personality"></div></div>
-    <details class="sheet"><summary>Actividad de la cuenta</summary><h3>Últimos 7 días</h3><div id="daily"></div>
+    <details class="sheet"><summary>Actividad de la cuenta</summary><h3>Últimos 7 días · Chat</h3><div id="daily"></div>
       <div class="stats"><div><b id="count"></b>Mensajes tuyos</div><div><b id="turns"></b>Turnos cerrados</div></div></details>
   </div>
   <div id="perfil" class="workspace" hidden>
@@ -243,7 +267,8 @@
         <button id="send" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
       </div>
       <div class="row"><span id="status" role="status"></span>
-      <button type="button" id="finish">Responder ahora</button></div>
+      <button type="button" id="finish">Responder ahora</button>
+      <button type="button" id="closeWithoutAI" hidden>Guardar turno sin respuesta</button></div>
     </form>
     <button id="continueToday" hidden>Retomar este chat hoy →</button>
   </section></div>

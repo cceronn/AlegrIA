@@ -49,7 +49,7 @@ export function lessons(s){
       keys:topics([focus,fields.goal,fields.situation,idea===edit?.idea?idea:''].join(' '))})
   }
   for(const d of s.decisions||[]){
-    if(!d.choice||!d.outcome)continue
+    if(d.private||d.excluded||!d.choice||!d.outcome)continue
     const f=extract(d.outcome)
     const reasoning=d.snapshot&&d.snapshot.choice!==d.choice?{}:d.reasoning
     add(d,{...f,...reasoning,situation:[d.question,d.context].filter(Boolean).join(' · '),choice:d.choice,outcome:d.outcome},

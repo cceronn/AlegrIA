@@ -7,6 +7,8 @@ import {randomBytes, createHash, pbkdf2Sync, timingSafeEqual} from 'node:crypto'
 import {relationshipIndex,relationshipBlocked,decisionText} from './web/relationships.mjs'
 import {canCompareCompass,compassRecords,compassMirrorLines} from './web/compass.mjs'
 import {dialogueStyle} from './web/conversation.mjs'
+import {dayKey} from './web/chat.mjs'
+import {evolutionAnswer,evolutionEvidence,evolutionIntent,validDay} from './web/evolution-data.mjs'
 
 const day = 86400
 const token = () => randomBytes(32).toString('hex')
@@ -149,7 +151,6 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser) {
       return result({},200,cookie(''))
     }
     if (path === '/api/mirror' || path === '/api/dialogue' || path === '/api/reflection' || path === '/api/decision') {
-      if (!ai) return error('La IA está disponible en Cloudflare. Conservé tu conversación.',503)
       const s=JSON.parse(chat)
       if(!s)return error('Guarda el historial primero.',400)
       const dialogue=path==='/api/dialogue', mirror=path==='/api/mirror'
@@ -157,6 +158,16 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser) {
       const decision=s.decisions?.find(d=>d.id===body.id)
       const mode=analysisMode(path)
       const index=relationshipIndex(s,{liveThread:dialogue?s.thread||'chat':answering?'live-mirror':undefined})
+      const question=dialogue&&s.messages.findLast(m=>m.mine&&m.open&&!m.excluded&&
+        (m.thread||'original')===(s.thread||'original'))
+      const intent=question&&!question.file&&!question.private&&!s.chats?.some(c=>c.id===question.thread&&c.private)&&
+        providerTextAllowed(question.text)&&evolutionIntent(question.text)
+      if(intent&&body.confirmed&&!s.draft?.trim()&&s.quote==null){
+        const today=validDay(body.today)&&Math.abs(Date.parse(body.today+'T12:00:00Z')-now)<=36*3600000?body.today:dayKey(now)
+        const {text}=evolutionAnswer(evolutionEvidence(s,{today,index}),question.text,intent,today)
+        return result({text,used:[],dependencies:[],evolution:{intent,today,questionAt:question.at}})
+      }
+      if (!ai) return error('La IA no está disponible ahora. Conservé tu conversación.',503)
       if(decision&&mode==='decision'&&relationshipBlocked(index,decisionText(decision),mode))
         return error('Esta decisión menciona a una persona excluida de este análisis.',400)
       const compassSources=compassRecords(s)
@@ -184,18 +195,22 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser) {
         (dialogue||answering?current?.length?current:latest?.filter(m=>!dialogue||(m.thread||'original')===(s.thread||'original')).slice(-1):
           latest?.slice(-8))?.map(m=>m.text)
       const provider=dialogue||answering?{
-        run:(...args)=>once(JSON.stringify([name,path,version]),()=>ai.run(...args))
-      }:ai
+        run:(...args)=>once(JSON.stringify([name,path,version]),()=>runModel(...args))
+      }:{run:runModel}
       const model=contextualAI(provider,s,JSON.stringify(query||[]),used,dependencies,path==='/api/decision'?decision:undefined,
         {index,mode,dialogue,turn:current||[],query:query?.flat().filter(Boolean).join(' ')||'',local,compassRecords:compassSources,
           compassTopic:dialogue&&!local&&s.chats?.find(c=>c.id===s.thread)?.compassField})
-      function quotaExceeded(){
-        if(name===exemptUser)return false
-        const today=Math.floor(now/86400000)
-        run('DELETE FROM ai_usage WHERE day<?',today)
-        const used=run('INSERT INTO ai_usage VALUES(?,1) ON CONFLICT(day) DO UPDATE SET hits=hits+1 RETURNING hits',today)[0]
-        return used.hits>40
+      function runModel(...args){
+        if(name!==exemptUser){
+          const today=Math.floor(now/86400000)
+          run('DELETE FROM ai_usage WHERE day<?',today)
+          const used=run('INSERT INTO ai_usage VALUES(?,1) ON CONFLICT(day) DO UPDATE SET hits=hits+1 WHERE hits<40 RETURNING hits',today)[0]
+          if(!used)throw quotaError
+        }
+        return ai.run(...args)
       }
+      const quotaError=Error('Cuota de AlegrIA')
+      const failed=(err,message)=>err===quotaError?error('Se alcanzó el límite diario de IA de la demo.',429):error(message,503)
       if(path==='/api/mirror'){
         if(body.reply){
           const last=s?.mirror?.at(-1)
@@ -203,24 +218,21 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser) {
           if(last.excluded&&relationshipBlocked(index,last,'mirror'))
             return result({text:'Esta intervención quedó fuera de El Espejo por los controles de Personas importantes.',used,dependencies})
           if(last.excluded)return error('Escribe tu respuesta primero.',400)
-          if(quotaExceeded())return error('Se alcanzó el límite diario de IA de la demo.',429)
           try{return result({...await debate(model,s,[]),used,dependencies})}
-          catch{return error('No pude responder. Tu mensaje quedó guardado.',503)}
+          catch(err){return failed(err,'No pude responder. Tu mensaje quedó guardado.')}
         }
         const lines=compassMirrorLines(s,mirrorLines(s.messages,s),index,compassSources)
           .filter(line=>providerTextAllowed(line.texto)&&providerTextAllowed(line.campo||''))
         if(!canCompareCompass(lines))return error('Necesito declaraciones y experiencias registradas para comparar.',400)
-        if(quotaExceeded())return error('Se alcanzó el límite diario de IA de la demo.',429)
         try{return result({...await analyzeMirror(model,lines,mirrorContext(s)),used,dependencies})}
-        catch{return error('No pude completar El espejo. Intenta de nuevo.',503)}
+        catch(err){return failed(err,'No pude completar El espejo. Intenta de nuevo.')}
       }
       if(path==='/api/decision'){
         const d=s?.decisions?.find(item=>item.id===body.id)
         if(!d||!Array.isArray(d.options)||d.options.length<2||d.options.length>4)
           return error('Guarda una decisión con dos a cuatro opciones.',400)
-        if(quotaExceeded())return error('Se alcanzó el límite diario de IA de la demo.',429)
         try {return result({...await analyzeDecision(model,decisionContext(s,d)),used,dependencies})}
-        catch {return error('El análisis quedó incompleto. Puedes volver a intentarlo.',503)}
+        catch(err){return failed(err,'El análisis quedó incompleto. Puedes volver a intentarlo.')}
       }
       const reflection=path==='/api/reflection'
       const last=s?.messages?.findLastIndex(m=>m.mine&&!m.excluded&&(!dialogue||(m.thread||"original")===(s.thread||"original")))??-1
@@ -234,7 +246,6 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser) {
         lines.unshift({i,role:m.mine?'persona':'AlegrIA',date:m.day||null,text:m.open?m.text:m.text.slice(0,800),
           adjunto:m.file?.name,extracto:m.excerpt,replyTo:original&&!original.excluded?original.text.slice(0,m.open?4000:250):undefined})
       }
-      if(quotaExceeded())return error('Se alcanzó el límite diario de IA de la demo.',429)
       const task=reflection
         ? 'No contestes al último mensaje. Escribe una reflexión en primera persona sobre qué piensas de la persona, con franqueza y calidez. Diferencia hechos de hipótesis. Señala un cambio o tensión concreta solo si hay evidencia. Máximo 60 palabras. Escribe para la persona en segunda persona, sin describir tus planes de respuesta. Si la opinión anterior sigue vigente, responde exactamente IGUAL. En la primera reflexión nunca respondas IGUAL. Devuelve texto simple.'
         : 'Responde al último turno como una conversación natural en 1 a 3 frases. Resuelve primero lo que pide. Cuando pida ayuda práctica ofrece un primer paso concreto con un ejemplo que pueda usar hoy. Evita minimizar lo que siente con frases como «no te preocupes». Si quiere desahogarse, escucha sin imponer soluciones. Haz como máximo una pregunta y solo si ayuda. Interpreta solo el ánimo de la persona, a partir de lo que cuenta y de sus respuestas, no el de terceros. Devuelve exclusivamente JSON {"reply":"respuesta","mood":"emoción breve o cadena vacía si no sabes","level":0,"index":0}. level de 1 difícil a 5 positivo, 0 si incierto. index es el i del mensaje de la persona que lo demuestra en el último turno.'
@@ -263,7 +274,7 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser) {
           ? {label:parsed.mood.trim().slice(0,40),level:parsed.level,index:evidence.i} : null
         const resolution=!local&&resolutionTypes.includes(parsed.resolucion)?parsed.resolucion:undefined
         return result({text:parsed.reply,resolution,mood:local?null:mood,used,dependencies})
-      } catch {return error('La IA no pudo responder ahora. Intenta de nuevo más tarde.',503)}
+      } catch(err) {return failed(err,'La IA no pudo responder ahora. Intenta de nuevo más tarde.')}
     }
     if (path === '/api/save') {
       const data = JSON.stringify(body.state)

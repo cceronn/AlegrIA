@@ -1,4 +1,21 @@
-# AlegrIA · 0.19.0
+# AlegrIA · 0.20.0
+
+## Evolución personal
+
+En **Evolución → Comparar periodos** puedes elegir ayer, la semana o el mes pasado, el mes de hace tres, seis o doce meses, el comienzo de tus registros o dos intervalos personalizados. La semana comienza el lunes. Los periodos recientes llegan hasta hoy. Desde el comienzo se comparan los primeros siete días con hasta treinta días recientes, ajustados para que no se solapen cuando hay registros en días distintos. Las fechas, los días con registros y los enlaces permiten revisar cuánto cubre cada comparación.
+
+Puedes filtrar quince aspectos, entre ellos personalidad, manejo emocional y de conflictos, forma de pensar, hábitos, disciplina, relaciones, decisiones, autoconocimiento, metas, valores, límites, dificultades y fortalezas. Las descripciones se apoyan en acciones y declaraciones concretas. Si falta información a un lado de la comparación, AlegrIA muestra esa limitación. Los cambios confirmados de la brújula conservan su fecha y enlazan a su versión.
+
+En Chat, cierra el turno como siempre después de escribir «¿En qué he cambiado desde que empezamos a hablar?», «¿Qué problemas he conseguido superar?», «¿Qué errores sigo repitiendo?», «¿En qué estoy mejorando?», «¿En qué aspectos me estoy estancando?» o «¿Qué cosas antes me hacían feliz y he dejado de hacer?». Las formulaciones reconocidas abren una lectura breve con fechas y fuentes. La respuesta guardada reconstruye la evidencia al volver a abrir el chat, de modo que refleja correcciones y eliminaciones posteriores.
+
+### Informes, recuerdos y patrones
+
+- **Informes personales.** El selector ofrece el último periodo cerrado con evidencia suficiente en cada frecuencia. También puedes elegir cualquier fecha para consultar su día, semana, mes o año, incluido un periodo en curso. Se requieren dos registros para un día y registros en al menos dos, tres o cuatro días para semana, mes y año, respectivamente. Guardar o actualizar el informe recuerda el periodo y la fecha de revisión en tu cuenta. El contenido se reconstruye con los datos vigentes. Incluye las secciones que tengan evidencia y puede sugerir una pregunta apoyada en un avance, estrategia o pendiente.
+- **Momentos que vale la pena recordar.** Filtra experiencias positivas, logros, dificultades superadas, personas que te ayudaron, recuerdos especiales, decisiones que te enorgullecen y capacidades que pusiste a prueba. Cuando expresas desánimo en Chat, un recuerdo relacionado puede incorporarse a la misma respuesta de acompañamiento, después de reconocer cómo te sientes.
+- **Patrones y posibles puntos ciegos.** Las recurrencias requieren episodios de días distintos. Los registros fechados comparables permiten describir una recurrencia concreta. Las coincidencias entre relatos se muestran como hipótesis. Las aclaraciones y los temas cerrados tienen prioridad, y las lecturas vigentes de El Espejo conservan su carácter de hipótesis.
+- **Inicio.** Reúne el ánimo más reciente del día, la próxima cita o evento reconocido, pendientes, revisiones de decisiones, avances y un recuerdo destacado. Cuando hay una experiencia reciente pertinente, añade una pregunta personalizada con acceso a la fuente. El calendario de Evolución muestra expresiones de ánimo en palabras.
+
+La selección y las comparaciones de Evolución funcionan sin consumir cuota de IA. Si el proveedor no responde, Chat y El Espejo ofrecen **Guardar turno sin respuesta**. La siguiente consulta de IA vuelve a aplicar la cuota de la demo.
 
 ## Conversación e iniciativa
 
@@ -134,21 +151,25 @@ Los hilos anteriores se agrupan por su identificador original. Se conservan los 
 
 ## Contexto compartido y memoria
 
-Chat, El Espejo, Decisiones y Evolución consultan el historial de la sesión autenticada. El servidor selecciona campos por tema, por ejemplo ocupación, estudios y ubicación. El correo requiere una consulta específica. Combina hasta 12 fragmentos anteriores, seis recuerdos clasificados, cuatro metas con seis pasos cada una, tres decisiones, hasta tres aprendizajes, cuatro eventos y siete registros de ánimo con el contexto propio de cada función. La búsqueda local por frases y palabras puede omitir relaciones indirectas. No hay llamadas adicionales para clasificar recuerdos o generar títulos.
+Chat, El Espejo y Decisiones pasan sus solicitudes a Workers AI por el contexto compartido de la cuenta autenticada. El servidor selecciona campos por tema, por ejemplo ocupación, estudios y ubicación. El correo requiere una consulta específica. Combina hasta 12 fragmentos anteriores, seis recuerdos clasificados, cuatro metas con seis pasos cada una, tres decisiones, hasta tres aprendizajes, cuatro eventos y siete registros de ánimo con el contexto propio de cada función. Evolución e Inicio reutilizan las fuentes de estos módulos para preparar sus lecturas locales. La búsqueda por frases y palabras puede omitir relaciones indirectas.
 
 En Perfil → Lo que AlegrIA sabe de mí, revisa frases de Chat y El Espejo por categoría, fuente, fecha, tipo y certeza. Editar corrige el recuerdo para consultas posteriores. Confirmar registra tu aprobación. Olvidar elimina la frase original tras pedir confirmación. Si era todo el mensaje, también se elimina el adjunto. Los análisis vinculados se descartan y las respuestas de Chat afectadas quedan fuera de futuras consultas aunque sigan visibles en el historial. Cuando faltan referencias o hay datos agregados, pueden descartarse análisis adicionales. Los registros manuales y otras menciones independientes se conservan.
 
 «Contexto enviado a AlegrIA» resume los recuerdos y datos adicionales seleccionados para respuestas nuevas. El proveedor no indica cuáles determinaron su respuesta. El contexto se construye con campos permitidos, sin credenciales de cuenta ni configuración técnica. Hay un filtro adicional para patrones de secretos en texto libre, que puede equivocarse. Evita escribir o adjuntar claves. El historial y las referencias comparten 480 000 bytes.
 
-## Evolución y perfil
-
-Workers AI responde al cerrar el turno y estima el ánimo a partir de la conversación. Puede preguntar si necesita contexto. Las declaraciones explícitas también se reconocen localmente. Las emociones son orientativas y se pueden consultar con sus fuentes. En Evolución se conserva la última reflexión y se revisa al abrir la app o terminar un turno si hay mensajes nuevos y no se ha actualizado ese día. «Actualizar ahora» permite pedir una revisión en cualquier momento. No hay tareas en segundo plano con la app cerrada.
-
-El modelo recibe el turno completo más hasta 20 mensajes anteriores del hilo para conversar o 40 del historial para reflexionar, con hasta 800 caracteres por mensaje anterior y referencias breves a las citas. Se respetan las exclusiones guardadas. La reflexión anterior se conserva si no hay cambios. La cuota diaria de la demo controla el consumo. El servidor local consulta Workers AI por HTTPS.
+## Perfil personal
 
 El perfil extrae datos explícitos como «Me llamo Ana» y respeta las ediciones manuales. La ubicación se selecciona desde un catálogo local. Para Colombia se usa [DIVIPOLA de Datos Abiertos](https://www.datos.gov.co/d/gdxc-w37w) con nombres normalizados y agrupados por departamento o distrito. Para otros países y territorios se utiliza [GeoNames cities500](https://download.geonames.org/export/dump/) bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), filtrando localidades y agrupando nombres únicos por código de país. El catálogo no incluye todas las localidades del mundo.
 
 Cambiar usuario, contraseña o duración requiere la contraseña actual y cierra todas las sesiones. Eliminar la cuenta borra los registros activos, no los archivos descargados anteriormente.
+
+## Arquitectura y auditoría de v0.20.0
+
+- **Datos.** `web/evolution-data.mjs` construye evidencia fechada desde Chat, diario, El Espejo, memoria, aprendizajes, decisiones, objetivos, relaciones y brújula. Excluye conversaciones privadas, fuentes silenciadas o desvinculadas, turnos abiertos, evidencia protegida al archivar y datos que las personas tengan excluidos de Evolución. El contenido de los archivos queda fuera. `web/evolution.mjs` y `web/app.mjs` presentan las vistas. Se sincronizan los periodos guardados con el mismo estado de cuenta en SQLite. Los informes se calculan al consultar la app y no requieren migraciones.
+- **Solicitudes.** `accounts.mjs` autentica y resuelve las preguntas de Evolución reconocidas antes de consultar la cuota. `context.mjs` aplica el contexto y las exclusiones en solicitudes al modelo. Una consulta duplicada mientras se responde un turno no suma otro cargo a la cuota. Se retiró de la interfaz la reflexión general automática al iniciar sesión o cerrar un turno.
+- **Regresión.** En Node 26 pasaron 89 pruebas, con una prueba opcional de Workers AI omitida. La suite cubre aislamiento de cuentas, memoria, chats privados y archivados, aclaraciones, adjuntos, turnos, espera de cinco segundos, despedidas, aprendizaje, límites de IA y las nuevas lecturas. Las siete pantallas se comprobaron en Chromium a 1 440, 390 y 320 px sin desbordamiento horizontal. La prueba del proveedor real requiere habilitación explícita y consume cuota.
+- **Límites.** El motor local reconoce expresiones en español y coincidencias de tema, así que puede omitir alusiones indirectas, atribuir al mismo tema experiencias distintas o requerir una reformulación. Las fechas son las del registro salvo fechas de eventos explícitas. El historial antiguo sin fecha queda fuera de las comparaciones. Los archivos aportan a Chat únicamente su nombre y, si se autorizó el envío, un extracto de TXT o CSV. La programación de avisos e informes se evalúa con la app abierta. El límite de la demo y el del proveedor siguen vigentes.
+- **Pendientes del documento maestro.** PWA instalable para iPhone, app Android, notificaciones en segundo plano, integraciones autorizadas con calendario, ubicación y actividad del teléfono, deduplicación de avisos entre dispositivos, simulador y árbol de decisiones, y registro específico de arrepentimientos. También quedan pendientes la extracción de episodios estructurados con políticas de retención, la interpretación de fotos y documentos, el vencimiento por 96 horas de inactividad, un modo de seguridad con ayuda urgente y contactos de confianza, y el uso ilimitado sostenible a $0 COP.
 
 ## Cuentas
 

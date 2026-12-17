@@ -154,7 +154,7 @@ export function relevantCompass(s,query,{overview=false,mode,index,records}={}){
     .slice(0,whole||overview&&mode==='mirror'?17:practical||overview?8:5).map(item=>item.row)
 }
 
-export function compassActivity(s){
+export function compassActivity(s,today=dayKey(Date.now())){
   const result=[]
   for(const d of s.decisions||[]){
     if(d.private||d.excluded)continue
@@ -174,7 +174,7 @@ export function compassActivity(s){
       const kind=step.kind===2?'Hábito registrado':'Objetivo o paso completado'
       const entries=step.kind===2?Object.entries(step.days||{}).filter(([,value])=>value===true):[[step.done,true]]
       for(const [day] of entries){
-        if(!day||day>dayKey(Date.now()))continue
+        if(!day||day>today)continue
         const at=Date.parse(day+'T12:00:00')
         if(!Number.isFinite(at))continue
         const label='Objetivos · '+g.title

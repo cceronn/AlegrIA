@@ -24,14 +24,15 @@ const groups=[
 export function compassUI(s,{commit,refresh,messageLink,conversation,canEdit,notice}){
   const panel=el('compassPanel'),box=el('compassContent'),dialog=el('compassDialog'),form=dialog.querySelector('form')
   const evolution=el('compassEvolution')
-  const view=(field)=>{
+  const view=(field,at)=>{
     location.hash='perfil'
     panel.open=true
     if(field){
       draw()
-      el('compass-'+field)?.closest('details').setAttribute('open','')
+      const target=el('compass-'+field+'-'+at)||el('compass-'+field)
+      target?.closest('details').setAttribute('open','')
     }
-    requestAnimationFrame(()=>(field?el('compass-'+field):panel)?.scrollIntoView({block:'start'}))
+    requestAnimationFrame(()=>(field?el('compass-'+field+'-'+at)||el('compass-'+field):panel)?.scrollIntoView({block:'start'}))
   }
   const allowed=()=>canEdit()||(notice('Espera a que termine la respuesta de Chat.'),false)
   function save(){
@@ -161,7 +162,7 @@ export function compassUI(s,{commit,refresh,messageLink,conversation,canEdit,not
       box.append(group)
     }
     const versions=Object.entries(s.compass?.fields||{}).flatMap(([field,rows])=>rows.length>1?
-      rows.map(row=>({...row,label:compassFields[field][0]})):[]).sort((a,b)=>b.at-a.at)
+      rows.map(row=>({...row,field,label:compassFields[field][0]})):[]).sort((a,b)=>b.at-a.at)
     if(versions.length||reviews.length){
       const history=node('details')
       history.dataset.section='historia'
@@ -170,6 +171,7 @@ export function compassUI(s,{commit,refresh,messageLink,conversation,canEdit,not
       const entries=[...versions,...reviews].sort((a,b)=>b.at-a.at)
       for(const entry of entries){
         const item=node('article',null,'compass-entry')
+        if(entry.field)item.id='compass-'+entry.field+'-'+entry.at
         item.append(node('h3',entry.label||'Revisión personal'),node('small',compassDate(entry.at)),
           node('p',entry.label?entry.text||'Declaración retirada':entry.notes||'Revisión registrada'))
         if(entry.reason)item.append(node('p',entry.reason))
@@ -189,5 +191,5 @@ export function compassUI(s,{commit,refresh,messageLink,conversation,canEdit,not
     container.append(details)
   }
   panel.ontoggle=()=>{if(panel.open)draw()}
-  return {draw,view,related}
+  return {draw,view,related,review}
 }

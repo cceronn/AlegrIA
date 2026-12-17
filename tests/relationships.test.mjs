@@ -4,7 +4,7 @@ import {DatabaseSync} from 'node:sqlite'
 import {createApi} from '../accounts.mjs'
 import {scope} from '../context.mjs'
 import {archiveMirror,mirrorLines} from '../web/mirror.mjs'
-import {evolutionData} from '../web/evolution.mjs'
+import {evolutionEvidence} from '../web/evolution-data.mjs'
 import {initial,prepareChats,newChat,send,finish,dayKey} from '../web/chat.mjs'
 import {invitation} from '../web/initiative.mjs'
 import {preparePeople,relationshipIndex,setPerson,mergePeople,moveRelationshipSource,
@@ -146,7 +146,7 @@ test('los permisos independientes cubren iniciativas, Espejo, decisiones y evolu
   setPerson(s,{id:p.id,fields:{},exclude:{initiative:true,mirror:true,evolution:true,decision:true}})
   assert.equal(invitation(s,now),null)
   assert.deepEqual(mirrorLines(s.messages,s).map(row=>row.id),[3])
-  assert.deepEqual(evolutionData(s,base,base+86400000).lines.map(row=>row.index),[3])
+  assert.deepEqual([...new Set(evolutionEvidence(s,{today:'2026-12-16'}).map(row=>row.m))],[other])
   s.goals=[{title:'Preparar una conversación con Lidia'},{title:'Practicar natación'}]
   s.decisions=[{question:'Hablar con Lidia'},{question:'Seguir estudiando'}]
   const copy=structuredClone(s)
