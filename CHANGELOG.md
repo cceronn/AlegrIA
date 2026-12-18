@@ -1,5 +1,10 @@
 # Historial de AlegrIA
 
+## v0.26.1 · 2026-12-18
+
+- Ajusta la respuesta cuando la persona se siente poco escuchada, reconsidera su postura o intenta entender su reacción.
+- Tras el reintento, elimina ciertos cierres dirigidos en una línea independiente si queda una respuesta general con puntuación final. Conserva las citas.
+
 ## v0.26.0 · 2026-12-17
 
 - Refuerza el debate directo y argumentado, con 3 a 6 mensajes como orientación flexible y preguntas solo cuando falta información indispensable.

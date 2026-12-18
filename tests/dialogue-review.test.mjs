@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {reviewedDialogue} from '../dialogue-review.mjs'
+import {reviewedDialogue,reviewCriteria} from '../dialogue-review.mjs'
 import {createApi} from '../accounts.mjs'
 import {DatabaseSync} from 'node:sqlite'
 import {initial,prepareChats,send} from '../web/chat.mjs'
@@ -9,6 +9,22 @@ const objection='Pues sinceramente no. Si ellos decidieron tener un hijo tambié
 const weak='Entiendo que te sientes molesto. Sin embargo es normal que se preocupen.\n¿No crees que podrías encontrar un punto medio?'
 const strong='En algo te doy la razón. Es razonable esperar apoyo de tu familia.\nLo que me parece injusto es exigirles que guarden silencio cuando les pides cubrir el gasto. Preocuparse por el dinero no equivale a decidir por ti.\nSi te hubieran humillado cambiaría mi lectura. Con lo que cuentas, yo me disculparía por la forma en que les hablaste.'
 const answer=reply=>({response:{reply,respuestas:[],mood:'',level:0,index:0,resolucion:''}})
+
+test('El cambio de enfoque desplaza el debate y evita insistir con la misma pregunta',async()=>{
+  for(const [text,expected] of [
+    ['Esperaba que estuvieras de mi lado. Siento que todo el mundo está en mi contra.',/pasaste por alto/],
+    ['Quizás sí fui un poco injusto con ellos. Aunque sigo pensando que deberían respetar mis decisiones.',/reconsideró/],
+    ['Me cuesta mucho reconocer cuando me equivoco, especialmente cuando son mis papás. No sé por qué me pasa eso.',/hipótesis/]
+  ]){
+    const criteria=reviewCriteria({conversacion:[{role:'AlegrIA',text:weak},{role:'persona',actual:true,text}]})
+    assert.equal(criteria.debate,false)
+    assert.match(criteria.focus,expected)
+    assert.equal(await run(text,weak,weak,2),weak.split('\n')[0])
+  }
+  assert.equal(await run(objection,weak,null,2),weak.split('\n')[0])
+  const only='¿No crees que podrías hablarlo?'
+  assert.equal(await run(objection,only,null,2),only)
+})
 
 test('El chat debate la objeción con un único reintento y conserva las citas',async t=>{
   const db=new DatabaseSync(':memory:')
