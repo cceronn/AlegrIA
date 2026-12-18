@@ -1,5 +1,10 @@
 # Historial de AlegrIA
 
+## v0.26.0 · 2026-12-17
+
+- Refuerza el debate directo y argumentado, con 3 a 6 mensajes como orientación flexible y preguntas solo cuando falta información indispensable.
+- Revisa las respuestas antes de mostrarlas y permite un reintento para corregir cierres repetitivos, fórmulas mecánicas o argumentos poco desarrollados.
+
 ## v0.25.0 · 2026-12-17
 
 - Prioriza el contexto al hablar de personas y grupos y reconoce referencias a compañeros de apartamento.

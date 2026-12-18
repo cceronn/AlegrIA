@@ -1,5 +1,6 @@
 // Public functional history, grouped by feature release. Each entry lists all shipped patch numbers.
 const releases = [
+  ['0.26', ['0.26.0'], 'AlegrIA desarrolla su postura en los debates y revisa las respuestas para evitar preguntas repetitivas.'],
   ['0.25', ['0.25.0'], 'Chat entiende mejor las referencias a personas, desarrolla opiniones y permite copiar conversaciones completas o parciales. Inicio muestra la evolución del ánimo y rasgos de personalidad desplegables.'],
   ['0.24', ['0.24.0'], 'AlegrIA inicia conversaciones con mensajes en el chat y avisos en la campana, iPhone y Android. Configura hasta 24 mensajes al día, los temas, los horarios y las pausas. El retrato vuelve a sus colores originales.'],
   ['0.23', ['0.23.0', '0.23.1'], 'Instala AlegrIA en Android o desde Safari en iPhone y iPad. Usa tu cuenta en la web y las apps, descarga el APK más reciente y consulta el historial desde Inicio. La 0.23.1 unifica la paleta azul de la interfaz y los iconos en todas las plataformas.'],

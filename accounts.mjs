@@ -1,3 +1,4 @@
+import {reviewedDialogue} from './dialogue-review.mjs'
 import {insightPlan} from './web/insights.mjs'
 import {analyzeInsights} from './insights.mjs'
 import {resolutionPrompt,resolutionTypes} from './web/follow.mjs'
@@ -279,8 +280,11 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
         path==='/api/decision'?[decision?.question,decision?.context,decision?.options]:
         (dialogue||answering?current?.length?current:latest?.filter(m=>!dialogue||(m.thread||'original')===(s.thread||'original')).slice(-1):
           latest?.slice(-8))?.map(m=>m.text)
+      const reviewChat=dialogue&&!decisionChat&&!activeChat?.compassField
+      const allowed=new Set(turn.filter(i=>s.messages[i].mine&&providerTextAllowed(s.messages[i].text)))
       const provider=dialogue||answering?{
-        run:(...args)=>once(JSON.stringify([name,path,version,analyzeNow]),()=>runModel(...args))
+        run:(...args)=>once(JSON.stringify([name,path,version,analyzeNow]),()=>
+          reviewChat?reviewedDialogue(runModel,...args,allowed):runModel(...args))
       }:{run:runModel}
       const model=contextualAI(provider,s,JSON.stringify(query||[]),used,dependencies,path==='/api/decision'?decision:undefined,
         {index,mode,dialogue,turn:current||[],query:query?.flat().filter(Boolean).join(' ')||'',local,compassRecords:compassSources,
@@ -330,7 +334,7 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
       }
       const task=reflection
         ? 'No contestes al último mensaje. Escribe una reflexión en primera persona sobre qué piensas de la persona, con franqueza y calidez. Diferencia hechos de hipótesis. Señala un cambio o tensión concreta solo si hay evidencia. Máximo 60 palabras. Escribe para la persona en segunda persona, sin describir tus planes de respuesta. Si la opinión anterior sigue vigente, responde exactamente IGUAL. En la primera reflexión nunca respondas IGUAL. Devuelve texto simple.'
-        : 'Responde al último turno como una conversación natural con una idea por mensaje, separando mensajes con saltos de línea. En longitud normal orienta la respuesta según el tema: 1–2 mensajes para algo sencillo, 2–4 para lo habitual, 4–6 para temas profundos o más si aportan valor. Desarrolla cada idea en unas 2–5 frases cuando lo amerite, sin relleno. Si pide tu historia completa o una explicación detallada de tu origen, puedes responder en varios párrafos breves. Resuelve primero lo que pide. Cuando pida ayuda práctica ofrece un primer paso concreto con un ejemplo que pueda usar hoy. Evita minimizar lo que siente con frases como «no te preocupes». Si quiere desahogarse, escucha sin imponer soluciones. Haz como máximo una pregunta y solo si ayuda. Interpreta solo el ánimo de la persona, a partir de lo que cuenta y de sus respuestas, no el de terceros. Devuelve exclusivamente JSON {"reply":"respuesta","mood":"emoción breve o cadena vacía si no sabes","level":0,"index":0}. level de 1 difícil a 5 positivo, 0 si incierto. index es el i del mensaje de la persona que lo demuestra en el último turno.'
+        : 'Responde al último turno como una conversación natural con una idea por mensaje, separando mensajes con saltos de línea. En longitud normal orienta la respuesta según el tema: 1–2 mensajes para algo sencillo, 2–4 para lo habitual, 4–6 para temas profundos o más si aportan valor. Desarrolla cada idea en unas 2–5 frases cuando lo amerite, sin relleno. Si pide tu historia completa o una explicación detallada de tu origen, puedes responder en varios párrafos breves. Resuelve primero lo que pide. Cuando pida ayuda práctica ofrece un primer paso concreto con un ejemplo que pueda usar hoy. Evita minimizar lo que siente con frases como «no te preocupes». Si quiere desahogarse, escucha sin imponer soluciones. En un debate solo pregunta si falta un dato indispensable. En los demás casos haz como máximo una pregunta útil. Interpreta solo el ánimo de la persona, a partir de lo que cuenta y de sus respuestas, no el de terceros. Devuelve exclusivamente JSON {"reply":"respuesta","mood":"emoción breve o cadena vacía si no sabes","level":0,"index":0}. level de 1 difícil a 5 positivo, 0 si incierto. index es el i del mensaje de la persona que lo demuestra en el último turno.'
       const {honesty,humor,trust,colombia,emoji,length}=s.prefs||{}
       const guidance='De cada adjunto solo conoces el nombre y, si aparece, un extracto de texto. No afirmes haber visto el resto. Si respondes con varias ideas, sepáralas con saltos de línea dentro de reply. '
       const citations=' Si el turno contiene mensajes distintos que ameritan respuestas propias, contesta cada uno en orden en respuestas, con objetos {indice, texto}. Usa como indice el i real de un mensaje de la persona marcado actual. La interfaz insertará la cita. Evita duplicar la respuesta en reply. Si basta una respuesta conjunta, ponla en reply y deja respuestas vacío.'
@@ -359,7 +363,7 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
         const cited=new Map()
         if(!analyzeNow&&Array.isArray(parsed.respuestas))for(const reply of parsed.respuestas){
           const i=reply?.indice
-          if(turn.includes(i)&&s.messages[i].mine&&providerTextAllowed(s.messages[i].text)&&
+          if(allowed.has(i)&&
             typeof reply.texto==='string'&&reply.texto.trim()&&!cited.has(i))cited.set(i,reply.texto.trim())
         }
         const replies=turn.filter(i=>cited.has(i)).map(i=>({quote:i,text:cited.get(i)}))
