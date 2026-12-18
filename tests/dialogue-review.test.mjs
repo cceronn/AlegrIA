@@ -56,7 +56,8 @@ test('El chat debate la objeción con un único reintento y conserva las citas',
   assert.deepEqual(result.replies,[{quote:3,text:strong}])
   assert.equal(calls.length,2)
   assert.match(calls[0].messages[0].content,/Este turno es un debate/)
-  assert.match(calls[1].messages[0].content,/pregunta repetitiva/)
+  assert.match(calls[1].messages[3].content,/pregunta repetitiva/)
+  assert.equal(JSON.parse(calls[1].messages[2].content).reply,weak)
   assert.equal(calls[0].messages[1].content,calls[1].messages[1].content)
   assert.equal((await call('session')).state.messages.length,4)
 })
@@ -83,4 +84,24 @@ test('Detecta las tres intervenciones del debate y permite concluir',async()=>{
 })
 test('Si falla o empeora el reintento conserva el original',async()=>{
   for(const other of [null,weak,'   '])assert.equal(await run(objection,'No comparto esa idea.',other,2),'No comparto esa idea.')
+})
+
+test('AlegrIA 2 reconoce cierres en la misma línea y dentro de citas',async()=>{
+  const cases=[
+    ['Creo que hice bien.', '¿Crees que hubo algo en particular que te hizo sentir así, o fue solo la situación en general?'],
+    ['No estoy de acuerdo contigo.', '¿No crees que podrías haber encontrado una manera de escuchar sus preocupaciones?'],
+    [objection, '¿No crees que podrías intentar hablar con ellos de manera más calmada y respetuosa?'],
+    ['Esperaba que estuvieras de mi lado.', '¿Por qué no intentamos encontrar una manera de hablar con tus papás? Podríamos trabajar juntos para encontrar una solución que funcione para todos.'],
+    ['Quizás sí fui un poco injusto con ellos.', '¿Qué crees que podrías hacer ahora para mejorar la situación?'],
+    ['No sé por qué me pasa eso.', '¿Te gustaría explorar algunas estrategias para reconocer y aceptar tus errores?']
+  ]
+  for(const [text,question] of cases){
+    const body='Puedes reconocer el exceso sin ceder todas tus decisiones.'
+    const draft=body+' '+question
+    assert.equal(await run(text,draft,draft,2),body)
+    const payload={messages:[{content:''},{content:JSON.stringify({conversacion:[{actual:true,role:'persona',text}]})}]}
+    const raw=JSON.stringify({...answer('').response,respuestas:[{indice:4,texto:draft}]})
+    const result=await reviewedDialogue(async()=>({response:raw}),'modelo',payload,new Set([4]))
+    assert.deepEqual(JSON.parse(result.response).respuestas,[{indice:4,texto:body}])
+  }
 })

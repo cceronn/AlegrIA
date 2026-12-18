@@ -1,5 +1,10 @@
 # Historial de AlegrIA
 
+## v0.26.2 · 2026-12-18
+
+- Unifica la separación de mensajes de la interfaz y la revisión. Detecta preguntas dirigidas incluso después de un punto en la misma línea y en respuestas con cita.
+- Incluye el borrador en el único reintento, revisa algunas atribuciones de intenciones y elimina la proporción sugerida de preguntas en el chat.
+
 ## v0.26.1 · 2026-12-18
 
 - Ajusta la respuesta cuando la persona se siente poco escuchada, reconsidera su postura o intenta entender su reacción.
