@@ -85,7 +85,7 @@
         <img src="/alegria.png" alt="AlegrIA">
         <small>Tu ánimo hoy</small>
         <h2 id="feeling"></h2>
-        <p id="summary"></p>
+        <p id="summary"></p><details id="moodHistory" hidden><summary>Evolución de hoy</summary><div></div></details>
       </div>
       <div class="card personality">
         <h2>Tu personalidad</h2>
@@ -171,7 +171,7 @@
   </div>
   <div id="perfil" class="workspace" hidden>
     <small>Mi cuenta</small><h1 class="username"></h1>
-    <details class="sheet"><summary>Lo que AlegrIA sabe de mí</summary><div id="knowledge"></div></details>
+    <details class="sheet"><summary>Lo que sé de ti</summary><div id="knowledge"></div></details>
     <details class="sheet" id="peoplePanel"><summary>Personas importantes</summary><div id="people"></div></details>
     <details open class="sheet"><summary>Información personal</summary>
       <p>Los campos son opcionales. AlegrIA los completa a partir de frases directas del chat. Puedes corregirlos aquí.</p>
@@ -264,7 +264,7 @@
         <button id="newDecisionChat">Tomar decisión</button><button id="deleteAllChats" class="danger">Eliminar todos los chats</button>
       </div><div id="threads"></div></aside>
     <section id="conversation" hidden>
-    <h2><button id="back" aria-label="Volver a los chats">‹</button><img src="/alegria.png" alt=""><span id="chatTitle"></span><small id="chatDay"></small><button id="deleteChat">Eliminar</button></h2>
+    <h2><button id="back" aria-label="Volver a los chats">‹</button><img src="/alegria.png" alt=""><span id="chatTitle"></span><small id="chatDay"></small><button id="copyChat">Copiar</button><button id="deleteChat">Eliminar</button></h2>
     <div id="carry" hidden>¿Seguimos con la conversación anterior? <button id="resume">Sí, sigamos</button> <button id="fresh">Empezar otra</button></div>
     <div id="history" role="log"></div>
     <div id="ask" hidden role="group" aria-label="Respuesta de AlegrIA">
@@ -305,6 +305,13 @@
   <button id="linkPerson">Vincular a una persona</button>
   <label id="editLabel">Editar mensaje<textarea id="editedText" maxlength="4000" rows="4"></textarea></label>
   <div class="row"><button id="deleteMessage">Eliminar</button><button id="saveMessage">Guardar cambios</button></div>
+</dialog>
+<dialog id="copyDialog" aria-labelledby="copyHeading">
+  <form method="dialog" class="row"><h2 id="copyHeading">Copiar conversación</h2><button>Cerrar</button></form>
+  <button id="copyAll" class="primary">Copiar chat completo</button>
+  <details><summary>Seleccionar mensajes</summary><div id="copyList"></div>
+    <button id="copySome">Copiar selección</button></details>
+  <p id="copyStatus" role="status"></p>
 </dialog>
 <footer>AlegrIA usa Workers AI para conversar y reflexionar. Puede equivocarse.</footer>
 </html>

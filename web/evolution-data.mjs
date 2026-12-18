@@ -100,7 +100,7 @@ function sourceName(m,mirror){
 }
 
 // Se recalcula desde los originales. Los registros derivados nunca sustituyen a su fuente.
-export function evolutionEvidence(s,{today=dayKey(Date.now()),index=relationshipIndex(s)}={}){
+export function evolutionEvidence(s,{inputsForReview,today=dayKey(Date.now()),index=relationshipIndex(s)}={}){
   const excludedThreads=new Set((s.chats||[]).filter(c=>c.private||c.mirror).map(c=>c.id))
   const eligible=m=>m&&!m.private&&!m.excluded&&!m.open&&!m.fromMirror&&!excludedThreads.has(m.thread)&&
     !Object.values(m.follow||{}).some(r=>r.status==='Silenciado')&&safeText(corrected(m))&&!relationshipBlocked(index,m,'evolution')
@@ -150,6 +150,7 @@ export function evolutionEvidence(s,{today=dayKey(Date.now()),index=relationship
       area:[type==='Cambio de opinión'?'thinking':type==='Problema reconocido y superado'?'overcome':'awareness'],
       nature:type,positive:type==='Problema reconocido y superado'?['Dificultad superada']:[]})
     if(m.file){inputs.delete(m);continue}
+    if(!resolved.has(m)||type)inputsForReview?.push([m.at,source,text])
     const feeling=emotion(m)
     if(feeling)add({m,source,text,tags:['Ánimo'],area:['emotional'],feeling})
     if(resolved.has(m)&&!type)continue

@@ -2,6 +2,7 @@ import {fold} from './chat.mjs'
 import {action} from './personal.mjs'
 
 const categories=[
+  ['Personas y relaciones','Hecho relatado',/\b(?:mis (?:papas|padres)|mi (?:mama|papa|madre|padre|roomie|companer[oa]|pareja|herman[oa]|amig[oa]))\b/],
   ['Valores y principios','Opinión',/^(valoro|me importa|mis valores|para mi es (fundamental|importante)|creo en|mi prioridad)/],
   ['Gustos y preferencias','Opinión',/^(me gusta|me encanta|prefiero|disfruto|odio|no me gusta|mi favorit)/],
   ['Fortalezas y dificultades','Percepción',/^(mi fortaleza|mi debilidad|se me da|soy buen|me cuesta|tengo facilidad)/],
@@ -78,6 +79,7 @@ export function trace(bubble,m){
 }
 
 export function invalidate(state,sources){
+  delete state.insights
   const dates=new Set(sources.map(m=>m.at||0))
   const affected=m=>!m.dependencies||m.dependencies.some(at=>!at||dates.has(at))
   if(state.reflection&&affected(state.reflection))delete state.reflection

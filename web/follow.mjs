@@ -21,9 +21,10 @@ export function emotion(m){
   if(/["«“]|(?:dijo|dice|escribió|contó)\s*:/i.test(text))return
   const direct=text.split(/(?<=[.!])\s+|\n/).map(t=>t.trim().match(mood)?.[1]).filter(Boolean).at(-1)
   if(direct)return direct
+  if(m.feeling?.label)return m.feeling.label
   if(/["«“]|\b(dijo|dice|ella|el esta|mi amiga|mi amigo|me conto|se siente|alegria dijo)\b/.test(fold(text)))return
   if(/\b(me siento|estoy|ando|me preocupa|me alegra|me entristece|tengo miedo|me da|me emociona|me asusta|me frustra|me duele)\b/.test(fold(text)))
-    return m.feeling?.label||(/^me preocupa /i.test(text)?'preocupación':/^me alegra /i.test(text)?'alegría':undefined)
+    return (/^me preocupa /i.test(text)?'preocupación':/^me alegra /i.test(text)?'alegría':undefined)
 }
 
 export const resolutionTypes=['','Contradicción real','Cambio de opinión','Cambio de circunstancias','Error de interpretación de AlegrIA','Información incompleta','Contradicción aclarada','Problema reconocido y superado']

@@ -19,9 +19,8 @@ export function send(state,file) {
 export function finish(state,answer='¿Cómo te sientes con esto?',{replies=[],analysis=false}={}) {
   if ((!state.pending&&!analysis) || state.draft.trim()) return
   const at=Date.now()
-  const parts=answer.trim().split(/\n+|(?<=[.!?])\s+(?=[¿¡A-ZÁÉÍÓÚÑ])/u).map(t=>t.trim()).filter(Boolean)
-  if(parts.length>3) parts.push(parts.splice(2).join(' '))
-  const messages=replies.length?replies:parts.map(text=>({text}))
+  const messages=(replies.length?replies:[{text:answer}]).flatMap(({text,quote})=>
+    text.split(/\n+|(?<=[.!?])\s+(?=¿)/).map(t=>t.trim()).filter(Boolean).map((text,i)=>({text,quote:i?undefined:quote})))
   for(const [i,{text,quote}] of messages.entries())
     state.messages.push({...flags(state),text,quote,at,day:dayKey(at),thread:state.thread||'original',continuation:i>0})
   for(const m of state.messages)if(m.open&&m.thread===(state.thread||"original"))delete m.open

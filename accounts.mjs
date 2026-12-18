@@ -1,3 +1,5 @@
+import {insightPlan} from './web/insights.mjs'
+import {analyzeInsights} from './insights.mjs'
 import {resolutionPrompt,resolutionTypes} from './web/follow.mjs'
 import {analysisMode,contextualAI,providerTextAllowed,scope} from './context.mjs'
 import {mirrorLines,analyzeMirror,debate,mirrorContext} from './web/mirror.mjs'
@@ -45,6 +47,48 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
   run('CREATE TABLE IF NOT EXISTS ai_usage (day INTEGER PRIMARY KEY, hits INTEGER)')
   run('CREATE TABLE IF NOT EXISTS files (owner TEXT, id TEXT, part INTEGER, data TEXT, staged INTEGER, PRIMARY KEY(owner,id,part))')
   const initiatives=initiativeService(run,notificationOptions)
+  const quotaError=Error('Cuota de AlegrIA')
+  function invoke(name,now,model,payload){
+    if(name!==exemptUser){
+      const today=Math.floor(now/86400000)
+      run('DELETE FROM ai_usage WHERE day<?',today)
+      const used=run('INSERT INTO ai_usage VALUES(?,1) ON CONFLICT(day) DO UPDATE SET hits=hits+1 WHERE hits<40 RETURNING hits',today)[0]
+      if(!used)throw quotaError
+    }
+    const [system,...messages]=payload.messages
+    return ai.run(model,{...payload,messages:[
+      {...system,content:identityPrompt+'\n\n'+system.content},...messages
+    ]})
+  }
+
+  run('CREATE TABLE IF NOT EXISTS reviews (name TEXT PRIMARY KEY, data TEXT, due INTEGER)')
+  function withReview(name,chat){
+    const state=JSON.parse(chat)
+    const row=run('SELECT data FROM reviews WHERE name=?',name)[0]
+    if(state&&row?.data)state.insights=JSON.parse(row.data)
+    return state
+  }
+  function schedule(name,plan,now){
+    const data={},times=[]
+    for(const [key,delay] of [['mood',300000],['traits',86400000]]){
+      const {cached,due,list}=plan[key]
+      if(cached)data[key]=cached
+      if(due)times.push(now)
+      else if(cached&&cached.count<list.length)times.push(cached.at+delay)
+    }
+    run('INSERT OR REPLACE INTO reviews VALUES(?,?,?)',name,Object.keys(data).length?JSON.stringify(data):null,times.length?Math.min(...times):null)
+    return data
+  }
+  async function review({name,chat,salt},now){
+    const state=withReview(name,chat)
+    const plan=insightPlan(state,now)
+    const updates=await analyzeInsights(plan,invoke.bind(null,name,now))
+    const current=run('SELECT chat FROM users WHERE name=? AND salt=?',name,salt)[0]
+    if(!current)return {}
+    const latest=withReview(name,current.chat)
+    latest.insights={...latest.insights,...updates}
+    return schedule(name,insightPlan(latest,now),now)
+  }
   const handle=async request => {
     const url = new URL(request.url)
     if (request.method !== 'POST' || request.headers.get('origin') !== url.origin ||
@@ -99,7 +143,7 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
     const [user] = run('SELECT users.*,sessions.expires FROM users JOIN sessions USING(name) WHERE id=? AND expires>?',id,now)
     if (!user) return error('Inicia sesión de nuevo.',401)
     const {name,version,chat} = user
-    if (path === '/api/session') return result({name,version,state:JSON.parse(chat),expires:user.expires,duration:user.duration,
+    if (path === '/api/session') return result({name,version,state:withReview(name,chat),expires:user.expires,duration:user.duration,
       notificationDevice:initiatives.device(id)})
     if(path==='/api/initiative'){
       const state=JSON.parse(chat)
@@ -150,6 +194,7 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
       if (!timingSafeEqual(Buffer.from(derivePassword(pass,user.salt)),Buffer.from(user.verifier,'hex')))
         return error('La contraseña actual es incorrecta.',403)
       if (path==='/api/delete') {
+        run('DELETE FROM reviews WHERE name=?',name)
         initiatives.remove(name)
         run('DELETE FROM files WHERE owner=?',name)
         run('DELETE FROM sessions WHERE name=?',name)
@@ -168,12 +213,13 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
       const verifier = password ? Buffer.from(derivePassword(password,salt)).toString('hex') : user.verifier
       run('UPDATE users SET name=?,salt=?,verifier=?,duration=?,version=version+1 WHERE name=?',next,salt,verifier,body.duration,name)
       run('UPDATE files SET owner=? WHERE owner=?',next,name)
+      run('UPDATE reviews SET name=? WHERE name=?',next,name)
       if(next!==name)initiatives.rename(name,next)
       run('DELETE FROM sessions WHERE name=?',name)
       return result({},200,cookie(''))
     }
-    if (path === '/api/mirror' || path === '/api/dialogue' || path === '/api/reflection' || path === '/api/decision') {
-      const s=JSON.parse(chat)
+    if (path === '/api/insights' || path === '/api/mirror' || path === '/api/dialogue' || path === '/api/reflection' || path === '/api/decision') {
+      const s=withReview(name,chat)
       if(!s)return error('Guarda el historial primero.',400)
       const dialogue=path==='/api/dialogue', mirror=path==='/api/mirror'
       const answering=mirror&&body.reply
@@ -196,6 +242,11 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
       if (!ai) return error('La IA no está disponible ahora. Conservé tu conversación.',503)
       if(decision&&mode==='decision'&&relationshipBlocked(index,decisionText(decision),mode))
         return error('Esta decisión menciona a una persona excluida de este análisis.',400)
+      const runModel=invoke.bind(null,name,now)
+      if(path==='/api/insights'){
+        try{return result(await once(JSON.stringify([name,path]),()=>review(user,now)))}
+        catch(err){return err===quotaError?error('Límite diario de IA',429):error('Análisis pendiente',503)}
+      }
       const compassSources=compassRecords(s)
       const local=scope(s,path,answering,index)
       const turn=s.messages.flatMap((m,i)=>m.open&&!m.excluded?[i]:[])
@@ -214,7 +265,14 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
       const used=[],dependencies=[]
       const latest=(answering?s.mirror:s.messages)?.filter(m=>m.mine&&!m.excluded)
       const current=answering?latest?.filter(m=>m.open):dialogue?turn.map(i=>s.messages[i]):[]
-      if(!local&&current?.some(m=>index.unclear.some(row=>row.m===m&&row.ask)))
+      const needsIdentity=m=>{
+        if(m.quoteAt||m.quote!=null||/\b(?:ellos|ellas)\b/i.test(m.text))return false
+        const unresolved=index.unclear.find(row=>row.m===m&&row.ask)
+        if(!unresolved||unresolved.candidates.length<2)return false
+        return !latest.some(prev=>prev.thread===m.thread&&prev.at<m.at&&m.at-prev.at<1200000&&
+          unresolved.candidates.includes(index.bindings.get(prev)?.id))
+      }
+      if(!local&&current?.some(needsIdentity))
         return result({text:'¿A cuál persona te refieres? Puedes indicarme su nombre, apodo o relación contigo.',
           used,dependencies})
       const query=decisionChat?latest?.filter(m=>m.thread===s.thread).slice(-10).map(m=>m.text):
@@ -227,19 +285,6 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
       const model=contextualAI(provider,s,JSON.stringify(query||[]),used,dependencies,path==='/api/decision'?decision:undefined,
         {index,mode,dialogue,turn:current||[],query:query?.flat().filter(Boolean).join(' ')||'',local,compassRecords:compassSources,
           compassTopic:dialogue&&!local&&s.chats?.find(c=>c.id===s.thread)?.compassField})
-      function runModel(model,payload){
-        if(name!==exemptUser){
-          const today=Math.floor(now/86400000)
-          run('DELETE FROM ai_usage WHERE day<?',today)
-          const used=run('INSERT INTO ai_usage VALUES(?,1) ON CONFLICT(day) DO UPDATE SET hits=hits+1 WHERE hits<40 RETURNING hits',today)[0]
-          if(!used)throw quotaError
-        }
-        const [system,...messages]=payload.messages
-        return ai.run(model,{...payload,messages:[
-          {...system,content:identityPrompt+'\n\n'+system.content},...messages
-        ]})
-      }
-      const quotaError=Error('Cuota de AlegrIA')
       const failed=(err,message)=>err===quotaError?error('Se alcanzó el límite diario de IA de la demo.',429):error(message,503)
       if(path==='/api/mirror'){
         if(body.reply){
@@ -285,7 +330,7 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
       }
       const task=reflection
         ? 'No contestes al último mensaje. Escribe una reflexión en primera persona sobre qué piensas de la persona, con franqueza y calidez. Diferencia hechos de hipótesis. Señala un cambio o tensión concreta solo si hay evidencia. Máximo 60 palabras. Escribe para la persona en segunda persona, sin describir tus planes de respuesta. Si la opinión anterior sigue vigente, responde exactamente IGUAL. En la primera reflexión nunca respondas IGUAL. Devuelve texto simple.'
-        : 'Responde al último turno como una conversación natural en 1 a 3 frases. Si pide tu historia completa o una explicación detallada de tu origen, puedes responder en varios párrafos breves. Resuelve primero lo que pide. Cuando pida ayuda práctica ofrece un primer paso concreto con un ejemplo que pueda usar hoy. Evita minimizar lo que siente con frases como «no te preocupes». Si quiere desahogarse, escucha sin imponer soluciones. Haz como máximo una pregunta y solo si ayuda. Interpreta solo el ánimo de la persona, a partir de lo que cuenta y de sus respuestas, no el de terceros. Devuelve exclusivamente JSON {"reply":"respuesta","mood":"emoción breve o cadena vacía si no sabes","level":0,"index":0}. level de 1 difícil a 5 positivo, 0 si incierto. index es el i del mensaje de la persona que lo demuestra en el último turno.'
+        : 'Responde al último turno como una conversación natural con una idea por mensaje, separando mensajes con saltos de línea. En longitud normal orienta la respuesta según el tema: 1–2 mensajes para algo sencillo, 2–4 para lo habitual, 4–6 para temas profundos o más si aportan valor. Desarrolla cada idea en unas 2–5 frases cuando lo amerite, sin relleno. Si pide tu historia completa o una explicación detallada de tu origen, puedes responder en varios párrafos breves. Resuelve primero lo que pide. Cuando pida ayuda práctica ofrece un primer paso concreto con un ejemplo que pueda usar hoy. Evita minimizar lo que siente con frases como «no te preocupes». Si quiere desahogarse, escucha sin imponer soluciones. Haz como máximo una pregunta y solo si ayuda. Interpreta solo el ánimo de la persona, a partir de lo que cuenta y de sus respuestas, no el de terceros. Devuelve exclusivamente JSON {"reply":"respuesta","mood":"emoción breve o cadena vacía si no sabes","level":0,"index":0}. level de 1 difícil a 5 positivo, 0 si incierto. index es el i del mensaje de la persona que lo demuestra en el último turno.'
       const {honesty,humor,trust,colombia,emoji,length}=s.prefs||{}
       const guidance='De cada adjunto solo conoces el nombre y, si aparece, un extracto de texto. No afirmes haber visto el resto. Si respondes con varias ideas, sepáralas con saltos de línea dentro de reply. '
       const citations=' Si el turno contiene mensajes distintos que ameritan respuestas propias, contesta cada uno en orden en respuestas, con objetos {indice, texto}. Usa como indice el i real de un mensaje de la persona marcado actual. La interfaz insertará la cita. Evita duplicar la respuesta en reply. Si basta una respuesta conjunta, ponla en reply y deja respuestas vacío.'
@@ -300,7 +345,7 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
             metas:s.goals?.slice(0,8).map(({title,due})=>({title,due})),
             inicioTurno:(turn[0]??s.messages.length-s.pending),
             anterior:reflection?s.reflection?.text:undefined,espejo:mirrorContext(s),conversacion:lines})}
-        ],max_tokens:reflection?460:900,...(reflection?{}:{response_format:{type:'json_schema',json_schema:{
+        ],max_tokens:reflection?460:2400,...(reflection?{}:{response_format:{type:'json_schema',json_schema:{
           name:'dialogue',strict:true,schema:{type:'object',additionalProperties:false,
             properties:{resolucion:{type:'string',enum:resolutionTypes},reply:{type:'string'},mood:{type:'string'},level:{type:'integer'},index:{type:'integer'},
               respuestas:{type:'array',items:{type:'object',additionalProperties:false,required:['indice','texto'],
@@ -329,11 +374,21 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
       } catch(err) {return failed(err,'La IA no pudo responder ahora. Intenta de nuevo más tarde.')}
     }
     if (path === '/api/save') {
+      if(body.state)delete body.state.insights
       const data = JSON.stringify(body.state)
       if (!Array.isArray(body.state?.messages) || Buffer.byteLength(data)>480000) return error('No se pudo guardar el historial. Revisa su tamaño.',413)
       const attached=new Set([...body.state.messages,...(body.state.mirror||[])].filter(m=>m?.file).map(m=>m.file.id))
       const files=run('SELECT id,staged FROM files WHERE owner=? AND part=0',name)
       if([...attached].some(id=>!files.some(f=>f.id===id)))return error('Vuelve a adjuntar el archivo.',400)
+      if(ai){
+        const previous=run('SELECT data FROM reviews WHERE name=?',name)[0]
+        const inputs={...body.state,insights:JSON.parse(previous?.data||'{}')}
+        try{schedule(name,insightPlan(inputs,now),now)}
+        catch{
+          // Una lectura fallida nunca debe impedir guardar el mensaje.
+          run('INSERT OR REPLACE INTO reviews VALUES(?,NULL,?)',name,now+300000)
+        }
+      }
       run('UPDATE users SET chat=?,version=version+1,activity=? WHERE name=?',data,now,name)
       initiatives.save(name,body.state,body.state.initiativeZone,now)
       for(const f of files){
@@ -344,6 +399,15 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
     }
     return error('Ruta desconocida.',404)
   }
-  handle.scheduled=initiatives.scheduled
+  handle.scheduled=async now=>{
+    await initiatives.scheduled(now)
+    if(!ai)return
+    for(const {name} of run('SELECT name FROM reviews WHERE due<=? ORDER BY due LIMIT 20',now)){
+      const user=run('SELECT * FROM users WHERE name=?',name)[0]
+      if(!user?.chat)continue
+      try{await once(JSON.stringify([name,'/api/insights']),()=>review(user,now))}
+      catch{run('UPDATE reviews SET due=? WHERE name=? AND due<=?',now+300000,name,now)}
+    }
+  }
   return handle
 }

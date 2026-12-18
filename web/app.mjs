@@ -1,3 +1,4 @@
+import {insightPlan,transcript,bogotaDay} from './insights.mjs'
 import {drawLessons} from './learning.mjs'
 import {download} from './download.mjs'
 import {action} from './personal.mjs'
@@ -19,7 +20,7 @@ let drawMirror
 let drawGoals
 import {chatSummary,revise,resetLearning} from './chat.mjs'
 import {evolutionUI} from './evolution.mjs'
-import {citation,evolutionAnswer,evolutionEvidence,evolutionIntent,evolutionReflection,personalityReading} from './evolution-data.mjs'
+import {citation,evolutionAnswer,evolutionEvidence,evolutionIntent,evolutionReflection} from './evolution-data.mjs'
 let fillProfile, evolution, people, peopleIndex, compass, noticeTimer
 function notice(text) {
   clearTimeout(noticeTimer)
@@ -39,6 +40,7 @@ async function request(path,body={}) {
   catch(e) { notice(e.message) }
 }
 function refresh() {
+  setTimeout(reviewInsights,1200)
   if(preparePeople(state))change()
   if(reconcileCompass(state))change()
   peopleIndex=relationshipIndex(state)
@@ -181,12 +183,13 @@ window.addEventListener('beforeunload',event=>{
 window.addEventListener('pageshow',event=>{ if(event.persisted) location.reload() })
 document.addEventListener('visibilitychange',async()=>{
   if (!name) return
-  if (document.hidden) { schedulePrompt(); save(); el('private').hidden = true; return }
+  if (document.hidden) { el('copyDialog').close(); schedulePrompt(); save(); el('private').hidden = true; return }
   try {
     const current = await api('session')
     if (current.name !== name || (!dirty && !saving && current.version !== version)) return location.reload()
+    state.insights=current.state?.insights
     el('private').hidden = false
-    rollover(); schedulePrompt(); dashboard();syncInitiative()
+    rollover(); schedulePrompt(); dashboard();syncInitiative();reviewInsights()
   } catch { location.reload() }
 })
 let selected=null, busy=false, uploading=false, attachment=null
@@ -495,7 +498,7 @@ el('notificationSettings').onclick=()=>{
   el('initiativeSettings').open=true
   requestAnimationFrame(()=>el('initiativeSettings').scrollIntoView({block:'start'}))
 }
-setInterval(()=>{if(!document.hidden){rollover();syncInitiative()}},30000)
+setInterval(()=>{if(!document.hidden){rollover();syncInitiative();reviewInsights()}},30000)
 window.addEventListener('online',syncInitiative)
 navigator.serviceWorker?.addEventListener('message',event=>{
   if(Number.isSafeInteger(event.data?.initiativeNotification))
@@ -543,25 +546,33 @@ function dashboard() {
   if(el('inicio').hidden&&el('evolucion').hidden)return
   const {days} = insights(state.messages)
   el('date').textContent = new Date().toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'})
-  const entries=moodSources(state)
-  const last=entries.at(-1)
-  const today=last&&dayKey(last.at)===days.at(-1).key
-  el('feeling').replaceChildren(today?messageLink(emotion(last),last):'—')
-  el('feeling').setAttribute('aria-label',today?emotion(last):'Sin registro de ánimo hoy')
-  const origin=last?.decision?'Decisión registrada':last?.fromMirror||state.mirror?.includes(last)?'El Espejo':'Chat'
-  el('summary').textContent=today?origin+' · «'+corrected(last).slice(0,120)+'»':''
-  el('summary').hidden=!today
+  const plan=insightPlan(state)
+  const mood=plan.mood.cached
+  const last=moodSources(state).findLast(m=>bogotaDay(m.at)===bogotaDay(Date.now())&&plan.mood.list.some(([at])=>at===m.at))
+  const label=mood?.labels.join(' · ')
+  const fallback=last&&(!mood||last.at>mood.at||last.moodOverride)
+  el('feeling').replaceChildren(fallback?messageLink(emotion(last),last):label||'Aún no tengo suficiente información para identificar tu ánimo.')
+  el('summary').textContent=fallback?'«'+corrected(last).slice(0,120)+'»':label?mood.description:''
+  el('summary').hidden=!el('summary').textContent
+  const history=el('moodHistory')
+  history.hidden=!(mood?.history.length>1)
+  history.querySelector('div').replaceChildren(...(mood?.history||[]).map(item=>{
+    const p=document.createElement('p')
+    p.textContent=new Date(item.at).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})+' · '+item.label
+    return p
+  }))
   if(!el('inicio').hidden){
     const rows=evolutionEvidence(state,{index:peopleIndex??relationshipIndex(state)})
     const personality=el('personality')
-    const reading=personalityReading(rows,currentCompass(state).find(row=>row.field==='current'))
     personality.replaceChildren()
-    if(!reading.length)personality.textContent='Sin información'
-    for(const {text,evidence} of reading){
-      const paragraph=document.createElement('p')
-      paragraph.textContent=text
-      personality.append(paragraph,...evidence.map(row=>evidenceLink(citation(row),row)))
+    for(const trait of plan.traits.cached?.items||[]){
+      const details=document.createElement('details'),title=document.createElement('summary'),p=document.createElement('p')
+      title.textContent=trait.label
+      p.textContent=trait.reason
+      details.append(title,p)
+      personality.append(details)
     }
+    if(!personality.childElementCount)personality.textContent='Aún faltan patrones recurrentes para identificar tus rasgos.'
     const review=el('homeReview')
     review.replaceChildren()
     function item(title,row,text){
@@ -1058,4 +1069,69 @@ function drawMemory(){
     for(const ref of row.refs)if(ref!==row.m)p.append(' ',messageLink('Fuente · '+ref.text.slice(0,50),ref))
     box.append(p)
   }
+}
+
+let reviewing=false,nextReview=0
+async function reviewInsights(){
+  if(reviewing||busy||!state||document.hidden||el('private').hidden||!navigator.onLine||Date.now()<nextReview)return
+  const plan=insightPlan(state)
+  if(!plan.mood.due&&!plan.traits.due)return
+  reviewing=true
+  try{
+    await save()
+    if(dirty||busy)return
+    const result=await api('insights',{name,version})
+    if(document.hidden||busy)return
+    const current=insightPlan(state)
+    for(const key of ['traits','mood']){
+      if(!result[key]||result[key].hash!==current[key].stamp.hash)continue
+      state.insights??={}
+      state.insights[key]=result[key]
+    }
+    dashboard()
+  }catch{
+    nextReview=Date.now()+300000
+    if(!el('inicio').hidden)notice('Análisis de ánimo y personalidad pendiente. Volveré a intentarlo más tarde.')
+  }finally{reviewing=false}
+}
+
+el('copyChat').onclick=()=>{
+  const dialog=el('copyDialog'),list=el('copyList'),status=el('copyStatus')
+  const author=state.profile.nick||state.profile.full?.split(' ')[0]||name
+  const messages=state.messages.filter(m=>m.thread===selected).map(m=>{
+    if(!m.evolution||m.excluded)return m
+    const {today,intent,questionAt}=m.evolution
+    const question=state.messages.find(q=>q.mine&&q.at===questionAt&&q.thread===m.thread&&!q.excluded)
+    if(!question||evolutionIntent(corrected(question))!==intent)return {...m,text:'La pregunta original ya no está disponible.'}
+    return {...m,text:evolutionAnswer(evolutionEvidence(state,{today}),corrected(question),intent,today).text}
+  })
+  list.replaceChildren()
+  status.textContent=''
+  dialog.querySelector('details').open=false
+  const checks=messages.map(m=>{
+    const row=document.createElement('label'),check=document.createElement('input')
+    check.type='checkbox'
+    row.append(check,(m.mine?author:'AlegrIA')+' · '+m.text)
+    list.append(row)
+    return check
+  })
+  async function copy(rows){
+    if(!rows.length){status.textContent='Selecciona al menos un mensaje.';return}
+    const text=transcript(rows,el('chatTitle').textContent,author)
+    try{
+      await navigator.clipboard.writeText(text)
+      dialog.close()
+      notice('Conversación copiada al portapapeles')
+    }catch{
+      const area=document.createElement('textarea')
+      area.readOnly=true
+      area.value=text
+      status.replaceChildren('Copia el texto seleccionado.',area)
+      area.select()
+    }
+  }
+  el('copySome').onclick=()=>copy(messages.filter((_,i)=>checks[i].checked))
+  el('copyAll').onclick=()=>copy(messages)
+  dialog.onclose=()=>{list.replaceChildren();status.replaceChildren();el('copySome').onclick=el('copyAll').onclick=null}
+  dialog.showModal()
 }

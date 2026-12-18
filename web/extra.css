@@ -248,3 +248,16 @@ body {padding-inline:max(5%,env(safe-area-inset-left)) max(5%,env(safe-area-inse
 .keyboard-open:has(#chat:not([hidden])) nav {visibility:hidden}
 .keyboard-open #chat {height:calc(var(--visible-height) - 90px);min-height:170px}
 .keyboard-open #connectionMessage {inset:auto 0 8px}
+
+#copyChat {font-size:13px;margin-left:auto}
+#copyDialog {width:min(92vw,520px);padding:20px}
+#copyDialog summary,#personality summary,#moodHistory summary {cursor:pointer}
+#copyDialog details,#copyAll,#copySome {margin-top:16px}
+#copyList {max-height:48vh;overflow:auto}
+#copyList label {display:flex;align-items:start;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
+#copyList input {width:auto;flex:none}
+#personality details {display:inline-block;vertical-align:top;margin:4px 4px 4px 0}
+#personality summary {background:#dceffc;color:var(--ink);padding:7px 12px;border-radius:18px}
+#personality details[open] {display:block}
+#feeling {overflow-wrap:anywhere;font-size:clamp(20px,2.3vw,29px)}
+@media(max-width:560px){#chat h2 {flex-wrap:wrap;gap:5px}#chatDay{order:5;width:100%}}

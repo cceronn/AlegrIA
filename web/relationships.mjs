@@ -11,9 +11,9 @@ export const relationshipKinds={
   information:'Información compartida'
 }
 const permissions=['initiative','mirror','decision','evolution']
-const roles='mejor amig[oa]|mam[aá]|madre|pap[aá]|padre|herman[oa]|abuel[oa]|prim[oa]|t[ií][oa]|pareja|expareja|novi[oa]|espos[oa]|hij[oa]|amig[oa]|compañer[oa]|jefe'
+const roles='mejor amig[oa]|mam[aá]|madre|pap[aá]|padre|herman[oa]|abuel[oa]|prim[oa]|t[ií][oa]|pareja|expareja|novi[oa]|espos[oa]|hij[oa]|amig[oa]|roomie|compañer[oa] de (?:apartamento|piso|casa)|compañer[oa]|jefe'
 const roleRef=new RegExp('\\bmi ('+roles+')(?=$|[^\\p{L}])','giu')
-const roleKey=value=>fold(value).replace(/^(?:mi )/,'').replace(/^(madre|mama)$/,'mama').replace(/^(padre|papa)$/,'papa')
+const roleKey=value=>fold(value).replace(/^(?:mi )/,'').replace(/^companer[oa] de (apartamento|piso|casa)$/,'roomie').replace(/^(madre|mama)$/,'mama').replace(/^(padre|papa)$/,'papa')
 const proper="[A-ZÁÉÍÓÚÑ][a-záéíóúñü]+"
 const namePart='('+proper+'(?: '+proper+')?)'
 const rolePart='('+roles+')'
@@ -78,6 +78,7 @@ function matchPeople(people,text){
   const norm=normalized(text)
   if(!norm)return []
   const refs=[...text.matchAll(roleRef)].map(match=>roleKey(match[1]))
+  if(/\bmis (papas|padres)\b/.test(norm))refs.push('mama','papa')
   return [...people.values()].filter(p=>{
     if([p.fields.name,p.fields.nickname,...p.aliases].some(value=>typeof value==='string'&&contains(norm,normalized(value))))return true
     return [p.fields.relation,...p.roles].some(value=>value&&refs.includes(roleKey(value)))
@@ -147,6 +148,7 @@ function record(p,row,lines,facts,base,keepIdentity){
 }
 
 export function relationshipIndex(s,{liveThread}={}){
+  const groups=new Map()
   const people=new Map(), bindings=new Map(), unclear=[], recent=new Map(), sourcePeople=new Map(), awaiting=new Map()
   for(const config of s.people||[]){
     const p=createPerson(config.id)
@@ -169,7 +171,7 @@ export function relationshipIndex(s,{liveThread}={}){
     const name=names[0],relation=introductions.find(item=>item.relation)?.relation
     const named=name&&matchPeople(people,name)
     const byRole=relation&&matchPeople(people,'mi '+relation)
-    const multi=names.length>1||roles.length>1||[...corrected(m).matchAll(roleRef)].length>1&&
+    const multi=/\bmis (papas|padres)\b/.test(fold(corrected(m)))||names.length>1||roles.length>1||[...corrected(m).matchAll(roleRef)].length>1&&
       new Set([...corrected(m).matchAll(roleRef)].map(match=>roleKey(match[1]))).size>1
     const quote=origin==='El Espejo'?s.mirror?.find(x=>x.at===m.quoteAt):s.messages[m.quote]
     const last=recent.get(thread)
@@ -177,6 +179,16 @@ export function relationshipIndex(s,{liveThread}={}){
     const forced=people.get(m.relPerson)
     const key=m.relKey||origin+'-'+i+'-'+(m.at||0)
     const reference=corrected(m)
+    // Un grupo sirve para el contexto, sin adjudicar cada frase a una ficha individual.
+    if(!forced&&multi){
+      groups.set(thread,matches)
+    }else if(!forced&&ambiguousPronoun.test(reference)&&!names.length&&!roles.length&&!matches.length){
+      const group=quote?sourcePeople.get(quote):groups.get(thread)
+      if(group?.length){
+        sourcePeople.set(m,group)
+        continue
+      }
+    }else if(matches.length||name||roles.length)groups.delete(thread)
     const candidates=named?.length?named:matches
     const isPronoun=pronoun.test(reference)
     const quoted=quote&&bindings.get(quote)
@@ -190,6 +202,10 @@ export function relationshipIndex(s,{liveThread}={}){
         (!relation||!candidate.fields.relation||roleKey(candidate.fields.relation)===roleKey(relation)||named?.length))p=candidate
     }
     if(!p&&!multi&&!candidates.length&&isPronoun&&!names.length&&!roles.length&&compatiblePronoun(contextual,reference))p=contextual
+    if(!p&&roleOnly&&/^companer[oa]$/.test(roles[0])&&!/\bmi companer[oa] de\b/.test(fold(reference))){
+      const roommates=matchPeople(people,'mi roomie')
+      if(roommates.length===1){sourcePeople.set(m,roommates);continue}
+    }
     if(!p&&!multi&&(name||roleOnly)&&(!candidates.length||
       name&&!named?.length&&namedIntroduction&&!isPronoun&&byRole?.every(item=>item.fields.name))){
       p=people.get(key)
@@ -213,6 +229,12 @@ export function relationshipIndex(s,{liveThread}={}){
         if(lines.some(statement))recent.delete(thread)
       }
       continue
+    }
+    if(!m.open&&statement(reference)&&!p.manualFields.relation&&roleKey(p.fields.relation||'')==='roomie'&&
+      /\bya no (?:vive conmigo|es mi (?:roomie|compañer[oa] de apartamento))\b/iu.test(reference)){
+      p.roles.clear()
+      p.fields.relation='antiguo roomie'
+      p.fieldSources.relation={...row,pos:0}
     }
     bindings.set(m,p)
     // Una pregunta orienta el turno, pero no añade evidencia ni cambia el antecedente.
@@ -247,8 +269,13 @@ export function relationshipBlocked(index,value,mode){
 
 export function relevantPeople(index,query,turn=[],mode){
   const direct=new Set(index.match(query))
+  if(!direct.size&&/\bmi companer[oa]\b/.test(fold(query))&&!/ de /i.test(query)){
+    const roommates=index.match('mi roomie')
+    if(roommates.length===1)direct.add(roommates[0])
+  }
   const unresolved=turn.some(m=>index.unclear.some(row=>row.m===m))
   for(const m of turn){
+    for(const person of index.sourcePeople.get(m)||[])direct.add(person)
     const p=index.bindings.get(m)
     if(p)direct.add(p)
   }

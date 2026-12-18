@@ -1,4 +1,4 @@
-# AlegrIA · 0.24.0
+# AlegrIA · 0.25.0
 
 La paleta visual de AlegrIA combina azul tinta `#102B46`, celeste `#77CCF4` y fondo claro `#F3F8FC`. Los tonos secundarios de la interfaz se derivan de esos tres colores.
 
@@ -49,7 +49,9 @@ Las lecturas de Evolución funcionan sin consumir cuota de IA. Si el proveedor f
 
 ## Inicio
 
-**Tu ánimo hoy** enlaza el último registro del día y muestra un guion cuando falta. **Tu personalidad** reúne cómo te has descrito, tu identidad confirmada en la brújula y tendencias respaldadas por registros de días distintos. Cada descripción enlaza a sus fuentes. Si faltan datos, muestra **Sin información**.
+**Tu ánimo hoy** estima hasta tres emociones y muestra cómo cambian durante el día en Colombia. **Tu personalidad** muestra rasgos tentativos con explicaciones desplegables. La primera lectura se solicita al disponer de datos. Con información nueva se vuelve a analizar el ánimo cada cinco minutos y la personalidad cada 24 horas. Cloudflare comprueba las tareas pendientes cada cinco minutos. En local la app debe estar abierta. Cada análisis usa la cuota de IA y puede aplazarse si falla el servicio. Se excluyen chats privados, mensajes silenciados y fuentes restringidas para Evolución.
+
+En **Chat → Copiar** puedes copiar toda la conversación o elegir mensajes. Se incluyen fechas, horas, autores y nombres de adjuntos. En **Perfil → Lo que sé de ti** puedes revisar, corregir y olvidar recuerdos. Las fichas de **Personas importantes** conservan el historial de vínculos. AlegrIA prioriza el hilo actual para interpretar referencias y adapta el debate, las preguntas y la extensión al tema.
 
 ## Conversación e iniciativa
 
@@ -103,7 +105,7 @@ La clasificación de emociones y asuntos es orientativa. Puede omitir expresione
 
 En El Espejo termina el turno y pulsa «Finalizar tema». El hilo completo pasa al historial con 🪞, sus citas, evidencias, adjuntos y conclusiones. Puedes consultarlo, buscarlo o eliminarlo con las reglas de Chat. El compositor del archivo permanece cerrado. El Espejo vuelve a estar vacío. Las fuentes citadas quedan fuera de nuevas búsquedas automáticas y del seguimiento automático del asunto archivado.
 
-En Perfil → Lo que AlegrIA sabe de mí puedes consultar las aclaraciones con sus fuentes. Chat y El Espejo distinguen contradicción real, cambio de opinión, cambio de circunstancias, error de interpretación, información incompleta, aclaración y problema superado. Se reconstruyen desde los mensajes, respetando cambios y eliminaciones. Las explicaciones tienen prioridad y la IA debe justificar cualquier reconsideración con evidencia nueva pertinente. Una coincidencia temática automática puede ser imperfecta.
+En Perfil → Lo que sé de ti puedes consultar las aclaraciones con sus fuentes. Chat y El Espejo distinguen contradicción real, cambio de opinión, cambio de circunstancias, error de interpretación, información incompleta, aclaración y problema superado. Se reconstruyen desde los mensajes, respetando cambios y eliminaciones. Las explicaciones tienen prioridad y la IA debe justificar cualquier reconsideración con evidencia nueva pertinente. Una coincidencia temática automática puede ser imperfecta.
 
 ## El espejo
 
@@ -171,7 +173,7 @@ Los hilos anteriores se agrupan por su identificador original. Se conservan los 
 
 Chat, incluido el modo **Tomar decisión**, y El Espejo pasan sus solicitudes a Workers AI por el contexto compartido de la cuenta autenticada. El servidor selecciona campos por tema, como ocupación, estudios y ubicación. El correo requiere una consulta específica. Combina fragmentos anteriores, recuerdos, metas, decisiones registradas, aprendizajes, eventos y ánimo con el contexto propio de la conversación. Evolución e Inicio reutilizan las fuentes de estos módulos para preparar sus lecturas locales.
 
-En Perfil → Lo que AlegrIA sabe de mí, revisa frases de Chat y El Espejo por categoría, fuente, fecha, tipo y certeza. Editar corrige el recuerdo para consultas posteriores. Confirmar registra tu aprobación. Olvidar elimina la frase original tras pedir confirmación. Si era todo el mensaje, también se elimina el adjunto. Los análisis vinculados se descartan y las respuestas de Chat afectadas quedan fuera de futuras consultas aunque sigan visibles en el historial. Cuando faltan referencias o hay datos agregados, pueden descartarse análisis adicionales. Los registros manuales y otras menciones independientes se conservan.
+En Perfil → Lo que sé de ti, revisa frases de Chat y El Espejo por categoría, fuente, fecha, tipo y certeza. Editar corrige el recuerdo para consultas posteriores. Confirmar registra tu aprobación. Olvidar elimina la frase original tras pedir confirmación. Si era todo el mensaje, también se elimina el adjunto. Los análisis vinculados se descartan y las respuestas de Chat afectadas quedan fuera de futuras consultas aunque sigan visibles en el historial. Cuando faltan referencias o hay datos agregados, pueden descartarse análisis adicionales. Los registros manuales y otras menciones independientes se conservan.
 
 «Contexto enviado a AlegrIA» resume los recuerdos y datos adicionales seleccionados para respuestas nuevas. El proveedor no indica cuáles determinaron su respuesta. El contexto se construye con campos permitidos, sin credenciales de cuenta ni configuración técnica. Hay un filtro adicional para patrones de secretos en texto libre, que puede equivocarse. Evita escribir o adjuntar claves. El historial y las referencias comparten 480 000 bytes.
 

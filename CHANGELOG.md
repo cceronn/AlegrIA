@@ -1,5 +1,12 @@
 # Historial de AlegrIA
 
+## v0.25.0 · 2026-12-17
+
+- Prioriza el contexto al hablar de personas y grupos y reconoce referencias a compañeros de apartamento.
+- Favorece el debate razonado y separa las ideas en mensajes de extensión flexible.
+- Permite copiar el chat completo o una selección con autores, fechas y horas.
+- Añade análisis de ánimo y rasgos explicables con actualizaciones en segundo plano y controles de memoria en Perfil.
+
 ## v0.24.0 · 2026-12-17
 
 - Devuelve al retrato de AlegrIA sus colores originales en Inicio y Chat.

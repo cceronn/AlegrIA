@@ -13,6 +13,7 @@ const port=Number(process.env.PORT||4173)
 const origin='http://127.0.0.1:'+port
 const files = new Map([
   ['/releases.mjs','text/javascript'], ['/install.mjs','text/javascript'],
+  ['/insights.mjs','text/javascript'],
   ['/download.mjs','text/javascript'],
   ['/notifications.mjs','text/javascript'],
   ['/service-worker.js','text/javascript'], ['/manifest.webmanifest','application/manifest+json'],
