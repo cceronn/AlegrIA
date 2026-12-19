@@ -22,7 +22,7 @@ export function insightPlan(s,now=Date.now()){
     const due=list.length>0&&(!cached||cached.count<list.length&&now-cached.at>=delay)
     return {cached,due,list,stamp:{at:now,count:list.length,hash:signature(list)}}
   }
-  return {mood:check('mood',today,300000),traits:check('traits',all,86400000)}
+  return {mood:check('mood',today,300000),traits:{...check('traits',all,86400000),due:false}}
 }
 
 export function transcript(messages,title,name){

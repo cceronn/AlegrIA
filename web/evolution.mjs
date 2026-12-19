@@ -1,7 +1,7 @@
 import {moodBands} from './mood.mjs'
 import {action} from './personal.mjs'
 import {dayKey} from './chat.mjs'
-import {citation,evolutionEvidence,evolutionPatterns} from './evolution-data.mjs'
+import {evolutionEvidence} from './evolution-data.mjs'
 
 const el=id=>document.getElementById(id)
 function node(tag,text){
@@ -9,21 +9,12 @@ function node(tag,text){
   if(text)item.textContent=text
   return item
 }
-export function evolutionUI(s,{evidenceLink,getMood}){
+export function evolutionUI(s,{getMood}){
   const legend=el('moodLegend')
   for(const band of moodBands){const item=node('span',band.label+' · '+band.states);item.style.setProperty('--mood-color',band.color);legend.append(item)}
   const calendar=new Date()
   calendar.setDate(1)
-  let today,rows=[]
-  function evidence(row,label=citation(row)){
-    return evidenceLink(label,row)
-  }
-  function showPatterns(box,patterns){
-    for(const pattern of patterns){
-      box.append(node('h4',pattern.label+' · '+pattern.title),...pattern.rows.map(row=>evidence(row)))
-      if(pattern.negative)box.append(node('p','Posible punto ciego para revisar · ¿Qué pasó justo antes en ambos episodios? ¿Cuándo reaccionaste de otra manera?'))
-    }
-  }
+  let today
   function showCalendar(){
     const grid=el('calendar')
     grid.replaceChildren()
@@ -55,13 +46,7 @@ export function evolutionUI(s,{evidenceLink,getMood}){
   function draw(){
     if(el('evolucion').hidden)return
     today=dayKey(Date.now())
-    rows=evolutionEvidence(s,{today})
     showCalendar()
-    const box=el('evolutionPatterns')
-    box.replaceChildren()
-    const patterns=evolutionPatterns(rows)
-    if(!patterns.length)box.textContent='Harán falta episodios distintos con un tema compartido para proponer una recurrencia.'
-    showPatterns(box,patterns)
   }
   el('prevMonth').onclick=()=>{calendar.setMonth(calendar.getMonth()-1);showCalendar()}
   el('nextMonth').onclick=()=>{calendar.setMonth(calendar.getMonth()+1);showCalendar()}

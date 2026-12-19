@@ -38,7 +38,7 @@ test('Revisión de varias conversaciones, privacidad, cadencia y correcciones',(
   assert.equal(insightPlan(s,now+300009).mood.due,false)
   assert.equal(insightPlan(s,now+300010).mood.due,true)
   assert.equal(insightPlan(s,now+300010).traits.due,false)
-  assert.equal(insightPlan(s,now+86400010).traits.due,true)
+  assert.equal(insightPlan(s,now+86400010).traits.due,false)
   s.messages[0].excluded=true
   assert.equal(insightPlan(s,now+100).traits.cached,null)
 })
@@ -69,14 +69,14 @@ test('La tarea de servidor actualiza sin abrir la app y no sobrescribe la conver
   assert.equal(session.version,1)
   assert.equal(session.state.insights.mood.labels.length,2)
   assert.ok(Object.values(session.state.moodDays).some(day=>day.label==='Triste · Preocupado'))
-  assert.equal(session.state.insights.traits.items[0].label,'Reflexivo')
+  assert.equal(session.state.insights.traits,undefined)
   await call('insights',{version:1})
   assert.equal(inputs.length,1)
   state.draft='Hablé con mis papás. Ellos me apoyaron.'
   send(state)
   await call('save',{version:1,state})
   await call('dialogue',{version:2,confirmed:true})
-  assert.deepEqual(inputs.at(-1).contexto.rasgos,['Reflexivo'])
+  assert.equal(inputs.at(-1).contexto.rasgos,undefined)
 })
 
 test('Ellos conserva el grupo de padres dentro del hilo sin crear una identidad nueva',()=>{

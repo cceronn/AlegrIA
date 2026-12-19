@@ -1,10 +1,10 @@
 import {removeRetiredFeatures} from './migrations.mjs'
 import {insightPlan,transcript,bogotaDay} from './insights.mjs'
-import {drawLessons} from './learning.mjs'
+import {profileMessageIndex} from './profile-analysis.mjs'
 import {download} from './download.mjs'
 import {action} from './personal.mjs'
 import {resolutions} from './follow.mjs'
-import {corrected,drawKnowledge,trace,sentences,invalidate} from './knowledge.mjs'
+import {corrected,trace,sentences,invalidate} from './knowledge.mjs'
 import {prepareChats,active,switchChat,newChat,numberChats,fold} from './chat.mjs'
 import {learn,profileUI} from './personal.mjs'
 import {defaults,sayGoodbye} from './initiative.mjs'
@@ -15,11 +15,11 @@ import {feedbackLabels} from './conversation.mjs'
 import {forgetAnalyses} from './decisions.mjs'
 import {preparePeople,relationshipIndex,invalidatePersonData} from './relationships.mjs'
 import {peopleUI} from './people-ui.mjs'
-import {compassActivity,compassDate,compassFields,currentCompass,nextCompassReview,reconcileCompass} from './compass.mjs'
+import {compassActivity,compassDate,compassFields,currentCompass,reconcileCompass} from './compass.mjs'
 import {compassUI} from './compass-ui.mjs'
-import {chatSummary,revise,resetLearning} from './chat.mjs'
+import {chatSummary,revise} from './chat.mjs'
 import {evolutionUI} from './evolution.mjs'
-import {citation,evolutionAnswer,evolutionEvidence,evolutionIntent,evolutionReflection} from './evolution-data.mjs'
+import {evolutionAnswer,evolutionEvidence,evolutionIntent} from './evolution-data.mjs'
 let fillProfile, evolution, people, peopleIndex, compass, noticeTimer
 function notice(text) {
   clearTimeout(noticeTimer)
@@ -49,7 +49,6 @@ function refresh() {
   dashboard()
   evolution?.draw()
   compass?.draw()
-  if(location.hash==='#evolucion')drawLessons(state,refresh,commit)
 }
 import {initial, send, finish, insights, waitTime, restartPrompt,dayKey,prepareDays} from './chat.mjs'
 
@@ -184,6 +183,8 @@ document.addEventListener('visibilitychange',async()=>{
     const current = await api('session')
     if (current.name !== name || (!dirty && !saving && current.version !== version)) return location.reload()
     state.insights=current.state?.insights
+    state.profileAnalysis=current.state?.profileAnalysis
+    drawProfileAnalysis()
     el('private').hidden = false
     rollover(); schedulePrompt(); dashboard();syncInitiative();reviewInsights()
   } catch { location.reload() }
@@ -223,7 +224,6 @@ el('newPrivate').onclick=()=>create(true)
 el('newDecisionChat').onclick=()=>create(false,{decision:true})
 function updateNote(item,m,note){
   if(busy)return notice('Espera a que termine el envío.')
-  if(!note?.confirmed)resetLearning(state.messages,item.index)
   if(!note?.confirmed)forgetRelationshipSources([m])
   if(!note?.confirmed){
     delete m.resolution
@@ -513,6 +513,16 @@ el('notificationSettings').onclick=()=>{
   requestAnimationFrame(()=>el('initiativeSettings').scrollIntoView({block:'start'}))
 }
 setInterval(()=>{if(!document.hidden){rollover();syncInitiative();reviewInsights()}},30000)
+setInterval(async()=>{
+  if(!state||!name||document.hidden||profileBusy||dirty||saving||!navigator.onLine)return
+  try{
+    const current=await api('session')
+    if(current.name===name&&current.version===version&&!profileBusy&&!dirty){
+      state.profileAnalysis=current.state?.profileAnalysis
+      drawProfileAnalysis()
+    }
+  }catch{}
+},300000)
 window.addEventListener('online',syncInitiative)
 navigator.serviceWorker?.addEventListener('message',event=>{
   if(Number.isSafeInteger(event.data?.initiativeNotification))
@@ -558,7 +568,6 @@ function highlight(index) {
 }
 function dashboard() {
   if(el('inicio').hidden&&el('evolucion').hidden)return
-  const {days} = insights(state.messages)
   el('date').textContent = new Date().toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'})
   const plan=insightPlan(state)
   const mood=plan.mood.cached
@@ -574,37 +583,7 @@ function dashboard() {
     return p
   }))
   if(!el('inicio').hidden){
-    const rows=evolutionEvidence(state,{index:peopleIndex??relationshipIndex(state)})
-    const personality=el('personality')
-    personality.replaceChildren()
-    for(const trait of plan.traits.cached?.items||[]){
-      const details=document.createElement('details'),title=document.createElement('summary'),p=document.createElement('p')
-      title.textContent=trait.label
-      p.textContent=trait.reason
-      details.append(title,p)
-      personality.append(details)
-    }
-    if(!personality.childElementCount)personality.textContent='Aún faltan patrones recurrentes para identificar tus rasgos.'
-    const review=el('homeReview')
-    review.replaceChildren()
-    function item(title,row,text){
-      const block=document.createElement('div'),heading=document.createElement('h3')
-      heading.textContent=title
-      block.append(heading)
-      if(text){
-        const question=document.createElement('p');question.textContent=text;block.append(question)
-      }
-      block.append(evidenceLink(citation(row),row))
-      review.append(block)
-    }
-    const advance=rows.findLast(row=>row.day>=days[0].key&&row.tags.includes('Avances'))
-    const reflection=evolutionReflection(rows.filter(row=>row.day>=days[0].key))
-    if(advance)item('Avance reciente',advance)
-    if(reflection)item('Una pregunta para ti',reflection.row,reflection.text)
-    const compassDue=nextCompassReview(state)
-    if(compassDue&&compassDue<=days.at(-1).key)
-      review.append(action('Revisar mi brújula',()=>compass.view()))
-    if(!review.children.length)review.textContent='Sin avances recientes.'
+    drawProfileAnalysis()
   }
 
 }
@@ -934,7 +913,7 @@ function navigate() {
     else link.removeAttribute('aria-current')
   }
   if (state) {
-    if(current.id==='evolucion'){evolution.draw();drawLessons(state,refresh,commit)}
+    if(current.id==='evolucion')evolution.draw()
     if(current.id==='perfil'){drawMemory();if(el('peoplePanel').open)people?.draw()}
     if(current.id==='brujula')compass?.draw()
     if (current.id === 'chat') {rollover();render()}
@@ -1044,15 +1023,81 @@ function forgetRelationshipSources(messages){
   }
 }
 function drawMemory(){
-  drawKnowledge(state,updateNote,relatedPeople)
-  const box=el('knowledge')
-  for(const row of resolutions(state).reverse()){
-    if(row.m.open)continue
-    const p=document.createElement('p')
-    p.append(row.type,' · ',messageLink(corrected(row.m),row.m))
-    for(const ref of row.refs)if(ref!==row.m)p.append(' ',messageLink('Fuente · '+ref.text.slice(0,50),ref))
-    box.append(p)
+  drawProfileAnalysis()
+}
+
+function drawProfileAnalysis(){
+  function fill(id,mode,empty){
+    const box=el(id)
+    const opened=new Set([...box.querySelectorAll('details[open]')].map(d=>d.dataset.key))
+    const items=state.profileAnalysis?.[mode]?.items||[]
+    box.replaceChildren()
+    if(!items.length){box.textContent=empty;return}
+    const groups=new Map()
+    for(const item of items){
+      let parent=box
+      if(mode==='knowledge'){
+        if(!groups.has(item.category)){
+          const section=document.createElement('section'),heading=document.createElement('h3')
+          section.className='analysis-category'
+          heading.textContent=item.category
+          section.append(heading)
+          box.append(section)
+          groups.set(item.category,section)
+        }
+        parent=groups.get(item.category)
+      }
+      const card=document.createElement('details'),title=document.createElement('summary')
+      card.className='analysis-result'
+      card.dataset.key=item.category+'|'+item.label
+      card.open=opened.has(card.dataset.key)
+      title.textContent=(mode==='patterns'?item.category+' · ':'')+item.label
+      const description=document.createElement('p'),meta=document.createElement('small')
+      description.textContent=item.description
+      meta.textContent='Certeza '+item.certainty.toLowerCase()+' · '+new Date(item.date).toLocaleDateString('es-CO',{timeZone:'America/Bogota'})
+      card.append(title,description,meta)
+      for(const index of new Set(item.sources.map(profileMessageIndex))){
+        const m=state.messages[index]
+        if(m){const link=messageLink('Fuente · '+new Date(m.at).toLocaleDateString('es-CO',{timeZone:'America/Bogota'}),m);if(link)card.append(link)}
+      }
+      parent.append(card)
+    }
   }
+  fill('personality','traits','Recarga para identificar tus tres rasgos principales.')
+  fill('evolutionPatterns','patterns','Pulsa Analizar para buscar patrones y posibles puntos ciegos.')
+  fill('knowledge','knowledge','Pulsa Analizar para reunir lo importante que AlegrIA sabe de ti.')
+}
+
+let profileBusy=false
+async function runProfileAnalysis(mode,button){
+  if(profileBusy||!state)return
+  profileBusy=true
+  const buttons=['reloadTraits','analyzePatterns','analyzeKnowledge'].map(el)
+  buttons.forEach(b=>b.disabled=true)
+  const label=button.textContent
+  button.textContent='…'
+  try{
+    await save()
+    if(dirty)throw Error('Guarda los cambios antes de analizar.')
+    let reset=mode==='traits'
+    for(;;){
+      const result=await api('profile-analysis',{name,version,mode,reset})
+      reset=false
+      state.profileAnalysis=result.profile
+      drawProfileAnalysis()
+      if(!result.remaining)break
+    }
+    notice('Análisis actualizado')
+  }catch(e){notice(e.message||'No se pudo completar el análisis.')}
+  finally{
+    profileBusy=false
+    button.textContent=label
+    buttons.forEach(b=>b.disabled=false)
+  }
+}
+for(const [id,mode] of [['reloadTraits','traits'],['analyzePatterns','patterns'],['analyzeKnowledge','knowledge']]){
+  const button=el(id)
+  button.onclick=()=>runProfileAnalysis(mode,button)
 }
 
 let reviewing=false,nextReview=0

@@ -1,4 +1,4 @@
-# AlegrIA · 0.27.1
+# AlegrIA · 0.28.0
 
 La paleta visual de AlegrIA combina azul tinta `#102B46`, celeste `#77CCF4` y fondo claro `#F3F8FC`. Los tonos secundarios de la interfaz se derivan de esos tres colores.
 
@@ -41,7 +41,7 @@ En Chat puedes preguntarle «¿Quién eres?», «¿Cómo creciste?», «¿Qué e
 
 ## Evolución personal
 
-En **Evolución** puedes consultar patrones y posibles puntos ciegos, el calendario de ánimo y tus aprendizajes. Las recurrencias requieren episodios de días distintos. Las coincidencias entre relatos se presentan como hipótesis y las aclaraciones tienen prioridad.
+En **Evolución** puedes consultar patrones y posibles puntos ciegos y el calendario de ánimo. Pulsa Analizar para actualizar una lista de hasta diez resultados de solo lectura. AlegrIA procesa los chats pendientes cada medianoche de Colombia mediante la tarea programada. Las aclaraciones tienen prioridad.
 
 En Chat, cierra el turno como siempre después de escribir «¿En qué he cambiado desde que empezamos a hablar?», «¿Qué problemas he conseguido superar?», «¿Qué errores sigo repitiendo?», «¿En qué estoy mejorando?», «¿En qué aspectos me estoy estancando?» o «¿Qué cosas antes me hacían feliz y he dejado de hacer?». Las formulaciones reconocidas abren una lectura breve con fechas y fuentes. La respuesta guardada reconstruye la evidencia al volver a abrir el chat, de modo que refleja correcciones y eliminaciones posteriores.
 
@@ -49,11 +49,11 @@ Las lecturas de Evolución funcionan sin consumir cuota de IA. Si el proveedor f
 
 ## Inicio
 
-**Tu ánimo hoy** estima hasta tres emociones y muestra cómo cambian durante el día en Colombia. El calendario de Evolución usa esa misma lectura diaria y cinco colores, desde rojo para Muy mal hasta verde para Muy bien. En días sin información no se muestra un color de ánimo. **Tu personalidad** muestra rasgos tentativos con explicaciones desplegables. La primera lectura se solicita al disponer de datos. Con información nueva se vuelve a analizar el ánimo cada cinco minutos y la personalidad cada 24 horas. Cloudflare comprueba las tareas pendientes cada cinco minutos. En local la app debe estar abierta. Cada análisis usa la cuota de IA y puede aplazarse si falla el servicio. Se excluyen chats privados, mensajes silenciados y fuentes restringidas para Evolución.
+**Tu ánimo hoy** estima hasta tres emociones y muestra cómo cambian durante el día en Colombia. El calendario de Evolución usa esa misma lectura diaria y cinco colores. **Tu personalidad** ofrece un botón para recalcular los tres rasgos con mayor evidencia, con explicaciones desplegables y fuentes. Si falta evidencia muestra menos resultados. El ánimo se revisa cada cinco minutos cuando hay datos nuevos. Cloudflare comprueba las tareas pendientes cada cinco minutos. En local el servidor debe estar en ejecución. Los análisis usan la cuota de IA y pueden aplazarse si falla el servicio. Se excluyen chats privados, mensajes silenciados y fuentes restringidas para Evolución.
 
 En los debates, AlegrIA plantea su posición, responde a las objeciones y reserva las preguntas para aclaraciones indispensables. El chat revisa repeticiones, preguntas y extensión antes de mostrar la respuesta. Si detecta problemas, envía el borrador y las observaciones al modelo para una única revisión adicional por turno. Conserva la primera respuesta si la segunda falla o no reduce los problemas detectados. Si la persona reconsidera su postura, se siente poco escuchada o intenta entender su reacción, el chat adapta las instrucciones al nuevo enfoque. En esos casos y en debates, tras intentar una corrección puede omitir preguntas dirigidas como «¿No crees que podrías…?» si forman la última burbuja de una respuesta general o citada y queda texto terminado en punto o exclamación. Las conversaciones guiadas de decisiones y brújula mantienen su dinámica.
 
-En **Chat → Copiar** puedes copiar toda la conversación o elegir mensajes. Se incluyen fechas, horas, autores y nombres de adjuntos. En **Perfil → Lo que sé de ti** puedes revisar, corregir y olvidar recuerdos. Las fichas de **Personas importantes** conservan el historial de vínculos. AlegrIA prioriza el hilo actual para interpretar referencias y adapta el debate, las preguntas y la extensión al tema.
+En **Chat → Copiar** puedes copiar toda la conversación o elegir mensajes. Se incluyen fechas, horas, autores y nombres de adjuntos. En **Perfil → Lo que sé de ti**, pulsa Analizar para incorporar los chats pendientes. Los datos importantes aparecen en tarjetas por categoría, con fecha, certeza y fuentes. Puedes corregir o borrar los mensajes originales desde Chat. Las fichas de **Personas importantes** conservan el historial de vínculos.
 
 ## Conversación e iniciativa
 
@@ -89,7 +89,7 @@ La extracción y las fichas funcionan en el navegador con los datos de la cuenta
 
 ## Aprendizaje personal
 
-En **Evolución → Mis aprendizajes** puedes filtrar los relatos más recientes, estrategias que funcionaron o tuvieron dificultades, posibles errores recurrentes, experiencias superadas y conclusiones por comprobar. Abre una propuesta para ver su fuente, ajustar el balance y confirmar o corregir el texto. También puedes rechazarla o eliminarla. En ambos casos se conserva una marca en la fuente para evitar que vuelva a proponerse. El relato original sigue disponible para la memoria general hasta que lo edites o elimines.
+La sección Mis aprendizajes y sus anotaciones se retiran al migrar las cuentas. Los mensajes originales y las decisiones se conservan.
 
 Prueba a contar «Intenté adoptar cinco hábitos simultáneamente y terminé abandonándolos». Cierra el turno. Cuando vuelvas a hablar de hábitos, AlegrIA podrá recuperar ese intento y sugerir comenzar con uno. Revisa «Contexto enviado a AlegrIA» para saber qué recibió el modelo. Hábitos, asuntos de seguimiento y decisiones incluyen un desplegable de experiencias similares cuando hay coincidencias.
 
@@ -107,7 +107,7 @@ La clasificación de emociones y asuntos es orientativa. Puede omitir expresione
 
 En Chat termina el turno y pulsa «Finalizar tema». El hilo completo pasa al historial con 🪞, sus citas, evidencias, adjuntos y conclusiones. Puedes consultarlo, buscarlo o eliminarlo con las reglas de Chat. El compositor del archivo permanece cerrado. Chat vuelve a estar vacío. Las fuentes citadas quedan fuera de nuevas búsquedas automáticas y del seguimiento automático del asunto archivado.
 
-En Perfil → Lo que sé de ti puedes consultar las aclaraciones con sus fuentes. Chat distinguen contradicción real, cambio de opinión, cambio de circunstancias, error de interpretación, información incompleta, aclaración y problema superado. Se reconstruyen desde los mensajes, respetando cambios y eliminaciones. Las explicaciones tienen prioridad y la IA debe justificar cualquier reconsideración con evidencia nueva pertinente. Una coincidencia temática automática puede ser imperfecta.
+Chat distingue contradicción real, cambio de opinión, cambio de circunstancias, error de interpretación, información incompleta, aclaración y problema superado. Las aclaraciones se reconstruyen desde los mensajes y tienen prioridad. Una coincidencia temática automática puede ser imperfecta.
 
 ## Conversar con AlegrIA
 
@@ -155,9 +155,9 @@ Los hilos anteriores se agrupan por su identificador original. Se conservan los 
 
 ## Contexto compartido y memoria
 
-Chat, incluido el modo **Tomar decisión**, pasan sus solicitudes a Workers AI por el contexto compartido de la cuenta autenticada. El servidor selecciona campos por tema, como ocupación, estudios y ubicación. El correo requiere una consulta específica. Combina fragmentos anteriores, recuerdos, decisiones registradas, aprendizajes, eventos y ánimo con el contexto propio de la conversación. Evolución e Inicio reutilizan las fuentes de estos módulos para preparar sus lecturas locales.
+Chat, incluido el modo **Tomar decisión**, pasa sus solicitudes a Workers AI por el contexto compartido de la cuenta autenticada. El servidor selecciona campos por tema, como ocupación, estudios y ubicación. El correo requiere una consulta específica. Combina fragmentos anteriores, recuerdos, decisiones registradas, eventos y ánimo con el contexto de la conversación.
 
-En Perfil → Lo que sé de ti, revisa frases de Chat por categoría, fuente, fecha, tipo y certeza. Editar corrige el recuerdo para consultas posteriores. Confirmar registra tu aprobación. Olvidar elimina la frase original tras pedir confirmación. Si era todo el mensaje, también se elimina el adjunto. Los análisis vinculados se descartan y las respuestas de Chat afectadas quedan fuera de futuras consultas aunque sigan visibles en el historial. Cuando faltan referencias o hay datos agregados, pueden descartarse análisis adicionales. Los registros manuales y otras menciones independientes se conservan.
+Al editar o borrar mensajes de Chat se descartan las conclusiones del perfil que dependían de esas fuentes. Vuelve a pulsar Analizar para reconstruirlas. Las respuestas afectadas quedan fuera de futuras consultas aunque sigan visibles en el historial.
 
 «Contexto enviado a AlegrIA» resume los recuerdos y datos adicionales seleccionados para respuestas nuevas. El proveedor no indica cuáles determinaron su respuesta. El contexto se construye con campos permitidos, sin credenciales de cuenta ni configuración técnica. Hay un filtro adicional para patrones de secretos en texto libre, que puede equivocarse. Evita escribir o adjuntar claves. El historial y las referencias comparten 480 000 bytes.
 

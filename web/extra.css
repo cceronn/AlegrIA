@@ -1,6 +1,14 @@
-#lessons details, #lessons select {margin-block:.8rem}
-#lessons summary {cursor:pointer;overflow-wrap:anywhere}
-#lessons {overflow-wrap:anywhere}
+.analysis-heading {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.analysis-heading h2 {margin:0}
+.analysis-heading button,.analysis-actions button {background:var(--light-tint);color:var(--ink);border-radius:14px;padding:6px 12px;min-height:32px}
+.analysis-heading button {font-size:20px}
+.analysis-actions {display:flex;justify-content:flex-end;margin:4px 0 12px}
+.analysis-result {border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0;background:var(--paper)}
+.analysis-result summary {cursor:pointer;font-size:15px;font-weight:650}
+.analysis-result p {margin:10px 0;line-height:1.5}
+.analysis-result small {display:block;color:var(--muted)}
+.analysis-result .source {margin:5px 4px 0 0;font-size:12px}
+.analysis-category {border-top:1px solid var(--line);margin-top:14px}
 .workspace {max-width:850px;margin:auto}
 .sheet {background:var(--paper);box-shadow:var(--shadow);padding:clamp(18px,3vw,30px);border-radius:26px;margin-bottom:18px;overflow-wrap:anywhere}
 .sheet summary {cursor:pointer;font-weight:650;font-size:18px;letter-spacing:-.03em}

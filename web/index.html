@@ -86,14 +86,10 @@
         <p id="summary"></p><details id="moodHistory" hidden><summary>Evolución de hoy</summary><div></div></details>
       </div>
       <div class="card personality">
-        <h2>Tu personalidad</h2>
+        <div class="analysis-heading"><h2>Tu personalidad</h2><button type="button" id="reloadTraits" aria-label="Recargar personalidad" title="Recargar personalidad">↻</button></div>
         <div id="personality">Sin información</div>
       </div>
     </div>
-    <section class="sheet home-evolution">
-      <a href="#evolucion" class="card-link">Tu evolución <span>↗</span></a>
-      <div id="homeReview"></div>
-    </section>
     <a href="#brujula" class="compass-launch" aria-label="Abrir mi brújula personal" title="Mi brújula personal">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5Z"/></svg>
     </a>
@@ -116,17 +112,16 @@
     <small>Tu historia</small><h1>Evolución</h1>
     <details class="sheet" id="patternsPanel" open>
       <summary>Patrones y posibles puntos ciegos</summary>
-      <div id="evolutionPatterns"></div>
+      <div class="analysis-actions"><button type="button" id="analyzePatterns">Analizar</button></div><div id="evolutionPatterns" aria-live="polite"></div>
     </details>
     <details class="sheet"><summary>Calendario de ánimo</summary><p id="moodInfo"></p>
       <div class="row"><button id="prevMonth" aria-label="Mes anterior">‹</button><b id="month"></b><button id="nextMonth" aria-label="Mes siguiente">›</button></div>
       <div id="calendar"></div><div class="mood-legend" id="moodLegend"></div><p id="dayInfo" role="status"></p>
     </details>
-    <section id="lessons" class="sheet"></section>
   </div>
   <div id="perfil" class="workspace" hidden>
     <small>Mi cuenta</small><h1 class="username"></h1>
-    <details class="sheet"><summary>Lo que sé de ti</summary><div id="knowledge"></div></details>
+    <details class="sheet"><summary>Lo que sé de ti</summary><div class="analysis-actions"><button type="button" id="analyzeKnowledge">Analizar</button></div><div id="knowledge" aria-live="polite"></div></details>
     <details class="sheet" id="peoplePanel"><summary>Personas importantes</summary><div id="people"></div></details>
     <details open class="sheet"><summary>Información personal</summary>
       <p>Los campos son opcionales. AlegrIA los completa a partir de frases directas del chat. Puedes corregirlos aquí.</p>

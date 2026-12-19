@@ -1,4 +1,6 @@
 import {signature,bogotaDay} from './web/insights.mjs'
+import {analyzeProfile} from './profile-analysis.mjs'
+import {profileRecords,validProfile,colombiaMidnight} from './web/profile-analysis.mjs'
 import {reviewedDialogue} from './dialogue-review.mjs'
 import {insightPlan} from './web/insights.mjs'
 import {analyzeInsights} from './insights.mjs'
@@ -63,6 +65,39 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
   }
 
   run('CREATE TABLE IF NOT EXISTS reviews (name TEXT PRIMARY KEY, data TEXT, due INTEGER)')
+  run('CREATE TABLE IF NOT EXISTS profile_reviews (name TEXT PRIMARY KEY, data TEXT)')
+  for(const row of run('SELECT name,chat FROM users WHERE chat LIKE ?', '%"learning":%')){
+    try{
+      const state=JSON.parse(row.chat)
+      for(const m of [...(state.messages||[]),...(state.decisions||[])])delete m.learning
+      run('UPDATE users SET chat=?,version=version+1 WHERE name=?',JSON.stringify(state),row.name)
+    }catch{}
+  }
+  function profileData(name,state){
+    const data=JSON.parse(run('SELECT data FROM profile_reviews WHERE name=?',name)[0]?.data||'{}')
+    const records=profileRecords(state).filter(r=>providerTextAllowed(r.text))
+    for(const key of ['traits','patterns','knowledge'])if(!validProfile(data[key],records))delete data[key]
+    return data
+  }
+  async function reviewProfile(name,mode,now,reset=false){
+    return once(JSON.stringify([name,'profile']),async()=>{
+      const user=run('SELECT chat,salt FROM users WHERE name=?',name)[0]
+      if(!user?.chat)return {remaining:0,profile:{}}
+      const state=JSON.parse(user.chat)
+      const data=profileData(name,state)
+      if(reset)delete data[mode]
+      const update=await analyzeProfile(mode,state,data[mode],invoke.bind(null,name,now))
+      const current=run('SELECT chat FROM users WHERE name=? AND salt=?',name,user.salt)[0]
+      if(!current)throw Error('Cuenta actualizada')
+      const latest=JSON.parse(current.chat)
+      const records=profileRecords(latest).filter(r=>providerTextAllowed(r.text))
+      if(update.saved&&!validProfile(update.saved,records))throw Error('Historial actualizado')
+      if(update.saved)data[mode]=update.saved
+      if(mode==='patterns'&&!update.remaining)data.nightDay=bogotaDay(now)
+      run('INSERT OR REPLACE INTO profile_reviews VALUES(?,?)',name,JSON.stringify(data))
+      return {remaining:update.remaining,profile:data}
+    })
+  }
   function withReview(name,chat){
     const state=JSON.parse(chat)
     const row=run('SELECT data FROM reviews WHERE name=?',name)[0]
@@ -70,6 +105,10 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
       const {days,...insights}=JSON.parse(row.data)
       state.insights=insights
       state.moodDays=days||{}
+    }
+    if(state){
+      const profile=profileData(name,state)
+      if(Object.keys(profile).length)state.profileAnalysis=profile
     }
     return state
   }
@@ -81,6 +120,7 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
     const data={},times=[]
     for(const [key,delay] of [['mood',300000],['traits',86400000]]){
       const {cached,due,list}=plan[key]
+      if(key==='traits')continue
       if(cached)data[key]=cached
       if(due)times.push(now)
       else if(cached&&cached.count<list.length)times.push(cached.at+delay)
@@ -209,6 +249,7 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
         return error('La contraseña actual es incorrecta.',403)
       if (path==='/api/delete') {
         run('DELETE FROM reviews WHERE name=?',name)
+        run('DELETE FROM profile_reviews WHERE name=?',name)
         initiatives.remove(name)
         run('DELETE FROM files WHERE owner=?',name)
         run('DELETE FROM sessions WHERE name=?',name)
@@ -228,9 +269,16 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
       run('UPDATE users SET name=?,salt=?,verifier=?,duration=?,version=version+1 WHERE name=?',next,salt,verifier,body.duration,name)
       run('UPDATE files SET owner=? WHERE owner=?',next,name)
       run('UPDATE reviews SET name=? WHERE name=?',next,name)
+      run('UPDATE profile_reviews SET name=? WHERE name=?',next,name)
       if(next!==name)initiatives.rename(name,next)
       run('DELETE FROM sessions WHERE name=?',name)
       return result({},200,cookie(''))
+    }
+    if(path==='/api/profile-analysis'){
+      if(!['traits','patterns','knowledge'].includes(body.mode))return error('Análisis inválido.',400)
+      if(!ai)return error('La IA no está disponible.',503)
+      try{return result(await reviewProfile(name,body.mode,now,body.reset===true))}
+      catch(err){return err===quotaError?error('Límite diario de IA',429):error('Análisis pendiente. Intenta de nuevo.',503)}
     }
     if (path === '/api/insights' || path === '/api/dialogue' || path === '/api/reflection' || path === '/api/decision') {
       const s=withReview(name,chat)
@@ -372,12 +420,17 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
       } catch(err) {return failed(err,'La IA no pudo responder ahora. Intenta de nuevo más tarde.')}
     }
     if (path === '/api/save') {
-      if(body.state){delete body.state.insights;delete body.state.moodDays}
+      if(body.state){
+        delete body.state.insights;delete body.state.moodDays;delete body.state.profileAnalysis
+        for(const m of [...(body.state.messages||[]),...(body.state.decisions||[])])delete m.learning
+      }
       const data = JSON.stringify(body.state)
       if (!Array.isArray(body.state?.messages) || Buffer.byteLength(data)>480000) return error('No se pudo guardar el historial. Revisa su tamaño.',413)
       const attached=new Set(body.state.messages.filter(m=>m?.file).map(m=>m.file.id))
       const files=run('SELECT id,staged FROM files WHERE owner=? AND part=0',name)
       if([...attached].some(id=>!files.some(f=>f.id===id)))return error('Vuelve a adjuntar el archivo.',400)
+      const storedProfile=run('SELECT data FROM profile_reviews WHERE name=?',name)[0]
+      if(storedProfile)run('UPDATE profile_reviews SET data=? WHERE name=?',JSON.stringify(profileData(name,body.state)),name)
       if(ai){
         const previous=run('SELECT data FROM reviews WHERE name=?',name)[0]
         const inputs={...body.state,insights:JSON.parse(previous?.data||'{}')}
@@ -400,6 +453,19 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
   handle.scheduled=async now=>{
     await initiatives.scheduled(now)
     if(!ai)return
+    for(const user of run('SELECT name,chat FROM users WHERE chat IS NOT NULL')){
+      try{
+        const state=JSON.parse(user.chat)
+        const data=profileData(user.name,state)
+        const records=profileRecords(state,colombiaMidnight(now)).filter(r=>providerTextAllowed(r.text))
+        if(records.length&&data.nightDay!==bogotaDay(now)){
+          for(let i=0;i<5;i++){
+            const outcome=await reviewProfile(user.name,'patterns',now)
+            if(!outcome.remaining)break
+          }
+        }
+      }catch{ /* Se reintenta en el próximo cron. */ }
+    }
     for(const {name} of run('SELECT name FROM reviews WHERE due<=? ORDER BY due LIMIT 20',now)){
       const user=run('SELECT * FROM users WHERE name=?',name)[0]
       if(!user?.chat)continue

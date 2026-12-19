@@ -1,5 +1,13 @@
 # Historial de AlegrIA
 
+## v0.28.0 · 2026-12-19
+
+- Retira la tarjeta Tu evolución de Inicio y conserva el acceso a Evolución.
+- Añade recarga de personalidad con tres rasgos desplegables y fuentes.
+- Añade análisis manual y nocturno en Colombia de patrones y posibles puntos ciegos, con hasta diez resultados de solo lectura.
+- Retira Mis aprendizajes y migra las anotaciones asociadas, conservando los chats y decisiones.
+- Organiza Lo que sé de ti en tarjetas por categoría, fecha y certeza, con análisis de chats pendientes.
+
 ## v0.27.1 · 2026-12-19
 
 - Centra la bandeja de notificaciones y adapta su tamaño a la pantalla.

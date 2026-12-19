@@ -6,6 +6,14 @@ import {createApi} from './accounts.mjs'
 mkdirSync(new URL('./privado/',import.meta.url),{recursive:true})
 const db = new DatabaseSync(new URL('./privado/local.sqlite',import.meta.url))
 const handle = createApi((sql,...args)=>db.prepare(sql).all(...args),undefined,workersAI,process.env.ALEGRIA_UNLIMITED_AI_USER)
+let ticking=false
+setInterval(async()=>{
+  if(ticking)return
+  ticking=true
+  try{await handle.scheduled(Date.now())}
+  catch{console.warn('Tarea programada pendiente.')}
+  finally{ticking=false}
+},300000).unref()
 import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 
@@ -20,7 +28,7 @@ const files = new Map([
   ['/offline','text/html'], ['/downloads/alegria-android.apk','application/vnd.android.package-archive'],
   ['/brand/icon-64.png','image/png'], ['/brand/icon-192.png','image/png'],
   ['/brand/icon-512.png','image/png'], ['/brand/apple-touch-icon.png','image/png'],
-  ['/learning.mjs','text/javascript'],
+  ['/profile-analysis.mjs','text/javascript'],
   ['/evolution-data.mjs','text/javascript'],
   ['/follow.mjs','text/javascript'],
   ['/knowledge.mjs','text/javascript'],

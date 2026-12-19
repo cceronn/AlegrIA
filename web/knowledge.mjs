@@ -81,6 +81,7 @@ export function trace(bubble,m){
 export function invalidate(state,sources){
   delete state.insights
   delete state.moodDays
+  delete state.profileAnalysis
   const dates=new Set(sources.map(m=>m.at||0))
   const affected=m=>!m.dependencies||m.dependencies.some(at=>!at||dates.has(at))
   if(state.reflection&&affected(state.reflection))delete state.reflection

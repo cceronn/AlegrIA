@@ -65,8 +65,7 @@ test('El proyector cruza fuentes fechadas y conserva el tipo de evidencia y la v
   assert.ok(rows.some(row=>row.source==='Chat'&&row.m?.diary&&row.tags.includes('Ánimo')))
   assert.ok(rows.some(row=>row.source==='Chat'&&row.areas.includes('limits')))
   assert.ok(rows.some(row=>row.source==='Decisiones'&&row.tags.includes('Resultados')))
-  assert.ok(rows.some(row=>row.source==='Chat'&&row.tags.includes('Estrategias que funcionaron')))
-  assert.ok(rows.some(row=>row.tags.includes('Estrategias útiles'))||rows.some(row=>row.tags.includes('Aprendizajes')))
+  assert.ok(rows.every(row=>!row.tags.includes('Aprendizajes')))
   const change=compareEvidence(rows,periods('month',today),'values').changes[0]
   assert.equal(change.before.text,'Dedicar más tiempo al trabajo')
   assert.equal(change.after.text,'Proteger mis tardes para estudiar')

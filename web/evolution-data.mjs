@@ -3,7 +3,6 @@ import {compassActivity,compassFields,compassRecords} from './compass.mjs'
 import {conversationSignals,topicBlocked} from './conversation.mjs'
 import {emotion,events,protectedSources,resolutions} from './follow.mjs'
 import {corrected,knowledge,sentences} from './knowledge.mjs'
-import {lessons} from './learning.mjs'
 import {decisionText,relationshipBlocked,relationshipIndex} from './relationships.mjs'
 
 export const areas={
@@ -196,18 +195,6 @@ export function evolutionEvidence(s,{inputsForReview,today=dayKey(Date.now()),in
         tags:[row.kind==='pending'&&!row.closed?'Temas pendientes':'Relaciones'],area:['relationships'],
         nature:row.type||'Registro personal'})
     }
-  }
-  for(const lesson of lessons(scoped)){
-    if(lesson.owner.question?!allowed(decisionText(lesson.owner)):
-      !inputs.has(lesson.owner)||lesson.prior&&!inputs.has(lesson.prior))continue
-    if(!lesson.at)continue
-    const strategy=lesson.kind==='Funcionó'&&(lesson.fields.choice||/me (?:ayudo|funciono|sirvio)\b/.test(fold(lesson.fields.outcome)))
-    if(lesson.owner.question&&!validOutcomes.has(lesson.owner.id))continue
-    add({m:lesson.owner.question?undefined:lesson.owner,decision:lesson.owner.question?lesson.owner.id:undefined,at:lesson.at,
-      source:lesson.owner.question?'Decisiones':inputs.get(lesson.owner),text:lesson.fields.outcome,
-      tags:['Aprendizajes',...(lesson.kind==='Dificultad'?['Retrocesos']:strategy?['Estrategias que funcionaron']:[])],
-      nature:lesson.confirmed?'Aprendizaje confirmado':'Relato con interpretación por confirmar',area:['awareness'],
-      detail:lesson.confirmed?lesson.idea:undefined})
   }
   return [...map.values()].sort((a,b)=>a.day.localeCompare(b.day)||(a.at||0)-(b.at||0))
 }
