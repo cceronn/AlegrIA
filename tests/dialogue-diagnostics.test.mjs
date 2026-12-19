@@ -5,9 +5,12 @@ import {DatabaseSync} from 'node:sqlite'
 import {createApi} from '../accounts.mjs'
 import {initial,prepareChats,send} from '../web/chat.mjs'
 
+const providerError=cause=>Object.assign(new Error('Workers AI',{cause}),{name:'WorkersAIError'})
+
 test('El formato inválido se reintenta una vez y las categorías omiten contenido privado',async()=>{
   let calls=0,stage
-  const run=dialogueRunner(async()=>++calls===1?{response:'{'}:{response:{reply:'Hola'}},s=>stage=s)
+  const run=dialogueRunner(async()=>++calls===1?{response:{respuestas:[{indice:4,texto:'Una cita ajena al turno'}]}}:
+    {response:{reply:'Hola'}},s=>stage=s,new Set([5]))
   assert.equal((await run('modelo',{messages:[{content:'Sistema'}]})).response.reply,'Hola')
   assert.equal(calls,2)
   assert.equal(stage,'procesamiento')
@@ -31,30 +34,42 @@ test('La referencia del proveedor se distingue de errores locales sin registrar 
   assert.deepEqual(failureCategory(error,'proveedor'),{stage:'proveedor',kind:'error_proveedor',
     origin:'workers_ai',type:'TypeError',cloudflareReference:'abcdef1234567890'})
   assert.equal(failureCategory('AiError: 3040: Out of Capacity','proveedor').kind,'capacidad_proveedor')
+  assert.equal(failureCategory({status:429,code:3040},'proveedor').kind,'capacidad_proveedor')
+  assert.equal(failureCategory({code:3036},'proveedor').kind,'limite_proveedor')
 })
 
-test('El chat recupera un rechazo del esquema mediante JSON y evita reintentar límites',async()=>{
+test('El chat sale del modo JSON ante un rechazo del esquema y evita reintentar límites o permisos',async()=>{
   const payload={messages:[{content:'Sistema'}],response_format:{type:'json_schema',json_schema:{type:'object'}}}
   const calls=[]
-  const run=dialogueRunner(async(_,input)=>{
-    calls.push(input)
-    if(calls.length===1)throw Error("JSON Mode couldn't be met")
+  const run=dialogueRunner(async(model,input)=>{
+    calls.push({model,input})
+    if(calls.length===1)throw providerError(Error("JSON Mode couldn't be met"))
     return {response:{reply:'Hola'}}
-  },()=>{})
+  },()=>{},new Set())
   assert.equal((await run('modelo',payload)).response.reply,'Hola')
-  assert.equal(calls[1].response_format.type,'json_object')
-  assert.match(calls[1].messages[0].content,/esquema/)
-  let count=0
-  const limited=dialogueRunner(async()=>{count++;throw Error('HTTP 429')},()=>{})
-  await assert.rejects(limited('modelo',payload),/429/)
-  assert.equal(count,1)
+  assert.equal(calls[1].model,'modelo')
+  assert.equal(calls[1].input.response_format,undefined)
+  assert.match(calls[1].input.messages[0].content,/esquema/)
+  for(const failure of [providerError({status:429,code:3036}),providerError({status:403}),Error('Cuota de AlegrIA')]){
+    let count=0
+    const blocked=dialogueRunner(async()=>{count++;throw failure},()=>{},new Set())
+    await assert.rejects(blocked('modelo',payload),err=>err===failure)
+    assert.equal(count,1)
+  }
 })
 
-test('Un fallo del proveedor devuelve referencia y conserva el turno',async t=>{
+test('Al confirmar el turno se usa otro modelo si el principal falla y se conserva el turno si ambos fallan',async t=>{
   const db=new DatabaseSync(':memory:')
   t.after(()=>db.close())
+  const calls=[]
+  let failBoth=true
   const api=createApi((sql,...args)=>db.prepare(sql).all(...args),()=>Buffer.alloc(32),
-    {run:async()=>{throw Error('HTTP 503 contenido privado')}})
+    {run:async(model,input)=>{
+      calls.push({model,input})
+      if(model.includes('70b'))throw new TypeError('internal error; reference = abcdef1234567890')
+      if(failBoth)throw Error('HTTP 503 contenido privado')
+      return {response:'{"reply":"Cuéntame qué pasó."}'}
+    }})
   const origin='https://demo.example'
   let cookie=''
   async function call(path,body){
@@ -72,4 +87,16 @@ test('Un fallo del proveedor devuelve referencia y conserva el turno',async t=>{
   assert.match((await response.json()).message,/Referencia: [0-9a-f-]{36}/)
   const session=await (await call('session',{})).json()
   assert.equal(session.state.messages.at(-1).text,'Hoy fue un día ocupado.')
+  assert.equal(session.state.messages.at(-1).open,true)
+  assert.equal(calls.length,2)
+  assert.match(calls[0].model,/70b/)
+  assert.equal(calls[0].input.response_format.type,'json_schema')
+  assert.match(calls[1].model,/8b/)
+  assert.equal(calls[1].input.response_format,undefined)
+  assert.deepEqual(calls[1].input.messages.slice(1),calls[0].input.messages.slice(1))
+  failBoth=false
+  const retried=await call('dialogue',{version:1,confirmed:true})
+  assert.equal(retried.status,200)
+  assert.equal((await retried.json()).text,'Cuéntame qué pasó.')
+  assert.equal(calls.length,4)
 })

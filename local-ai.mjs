@@ -4,6 +4,13 @@ import {fileURLToPath} from 'node:url'
 
 const wrangler=fileURLToPath(new URL('./node_modules/wrangler/bin/wrangler.js',import.meta.url))
 let account=process.env.CLOUDFLARE_ACCOUNT_ID, session
+class CloudflareError extends Error{
+  constructor(status,code){
+    super('Cloudflare HTTP '+status)
+    this.status=status
+    this.code=code
+  }
+}
 async function credentials(){
   const {stdout}=await promisify(execFile)(process.execPath,[wrangler,'auth','token','--json'],{windowsHide:true,timeout:20000})
   const {token}=JSON.parse(stdout)
@@ -17,7 +24,8 @@ async function cloud(path,body){
   })
   if(!response.ok){
     if([401,403].includes(response.status))session=null
-    throw Error('Cloudflare HTTP '+response.status+' '+(await response.json()).errors?.[0]?.code)
+    const body=await response.json().catch(()=>null)
+    throw new CloudflareError(response.status,body?.errors?.[0]?.code)
   }
   return (await response.json()).result
 }
@@ -32,7 +40,8 @@ export const workersAI={
       }
       return await cloud('/accounts/'+account+'/ai/run/'+model,input)
     }catch(error){
-      console.warn(error.message.startsWith('Cloudflare HTTP')?error.message:'Revisa la conexión y la sesión de Wrangler.')
+      if(error instanceof CloudflareError)throw error
+      console.warn('Revisa la conexión y la sesión de Wrangler.')
       throw Error('IA no disponible')
     }
   }

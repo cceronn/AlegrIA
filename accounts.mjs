@@ -364,7 +364,7 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
       const reviewChat=dialogue&&!decisionChat&&!activeChat?.compassField
       const allowed=new Set(turn.filter(i=>s.messages[i].mine&&providerTextAllowed(s.messages[i].text)))
       let stage='contexto'
-      const runDialogue=dialogueRunner(runModel,value=>{stage=value})
+      const runDialogue=dialogueRunner(runModel,value=>{stage=value},analyzeNow?new Set():allowed)
       const provider=dialogue?{
         run:(...args)=>once(JSON.stringify([name,path,version,analyzeNow]),()=>
           reviewChat?reviewedDialogue(runDialogue,...args,allowed):runDialogue(...args))

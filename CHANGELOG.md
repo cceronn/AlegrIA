@@ -1,5 +1,10 @@
 # Historial de AlegrIA
 
+## v0.29.5 · 2026-12-19
+
+- Recupera respuestas del chat con un reintento fuera del modo JSON de Workers AI y usa un modelo alternativo cuando falla el principal.
+- Distingue los errores de capacidad de la cuota agotada. Si ambos intentos fallan, el turno sigue pendiente.
+
 ## v0.29.4 · 2026-12-19
 
 - Distingue errores locales de excepciones de Workers AI y conserva su referencia técnica cuando está disponible.
