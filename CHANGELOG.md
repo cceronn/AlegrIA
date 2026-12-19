@@ -1,5 +1,10 @@
 # Historial de AlegrIA
 
+## v0.29.3 · 2026-12-19
+
+- Envía a Workers AI los esquemas JSON directamente en `json_schema` para Chat, Perfil e indicadores.
+- Si el proveedor rechaza el esquema del chat o devuelve un error genérico, intenta una vez el modo de objeto JSON. Conserva los límites de cuota y autorización.
+
 ## v0.29.2 · 2026-12-19
 
 - Mejora la identificación de fallos de Workers AI al reconocer errores de texto y causas anidadas. Registra categorías y códigos técnicos disponibles sin guardar conversaciones.

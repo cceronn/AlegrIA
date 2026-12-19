@@ -1,6 +1,7 @@
 // Public functional history, grouped by feature release. Each entry lists all shipped patch numbers.
 export const releases = [
-  ['0.29', ['0.29.0','0.29.1','0.29.2'], 'Perfil reúne Personas importantes y Referencias por aclarar. Las fichas permiten crear, editar y eliminar personas. Chat y Notificaciones sugieren añadir o vincular personas mencionadas repetidamente o descritas como importantes. Puedes seleccionar varias personas y descartar sugerencias.', {
+  ['0.29', ['0.29.0','0.29.1','0.29.2','0.29.3'], 'Perfil reúne Personas importantes y Referencias por aclarar. Las fichas permiten crear, editar y eliminar personas. Chat y Notificaciones sugieren añadir o vincular personas mencionadas repetidamente o descritas como importantes. Puedes seleccionar varias personas y descartar sugerencias.', {
+    '0.29.3': 'Corrige el formato de los esquemas enviados a Workers AI y añade una alternativa JSON cuando el chat recibe un rechazo del esquema.',
     '0.29.2': 'El diagnóstico de Workers AI reconoce más tipos de error y registra códigos técnicos disponibles para facilitar la solución.',
     '0.29.1': 'Los errores del chat incluyen una referencia para localizar su causa. AlegrIA reintenta una vez si recibe una respuesta con formato inválido.'
   }],

@@ -25,6 +25,23 @@ test('Los errores anidados o lanzados como texto conservan solo datos técnicos'
     {stage:'proveedor',kind:'autorizacion_proveedor',http:401})
 })
 
+test('El chat recupera un rechazo del esquema mediante JSON y evita reintentar límites',async()=>{
+  const payload={messages:[{content:'Sistema'}],response_format:{type:'json_schema',json_schema:{type:'object'}}}
+  const calls=[]
+  const run=dialogueRunner(async(_,input)=>{
+    calls.push(input)
+    if(calls.length===1)throw Error("JSON Mode couldn't be met")
+    return {response:{reply:'Hola'}}
+  },()=>{})
+  assert.equal((await run('modelo',payload)).response.reply,'Hola')
+  assert.equal(calls[1].response_format.type,'json_object')
+  assert.match(calls[1].messages[0].content,/esquema/)
+  let count=0
+  const limited=dialogueRunner(async()=>{count++;throw Error('HTTP 429')},()=>{})
+  await assert.rejects(limited('modelo',payload),/429/)
+  assert.equal(count,1)
+})
+
 test('Un fallo del proveedor devuelve referencia y conserva el turno',async t=>{
   const db=new DatabaseSync(':memory:')
   t.after(()=>db.close())

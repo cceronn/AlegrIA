@@ -410,11 +410,11 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
             inicioTurno:(turn[0]??s.messages.length-s.pending),
             anterior:reflection?s.reflection?.text:undefined,conversacion:lines})}
         ],max_tokens:reflection?460:2400,...(reflection?{}:{response_format:{type:'json_schema',json_schema:{
-          name:'dialogue',strict:true,schema:{type:'object',additionalProperties:false,
+          type:'object',additionalProperties:false,
             properties:{resolucion:{type:'string',enum:resolutionTypes},reply:{type:'string'},mood:{type:'string'},level:{type:'integer'},index:{type:'integer'},
               respuestas:{type:'array',items:{type:'object',additionalProperties:false,required:['indice','texto'],
                 properties:{indice:{type:'integer'},texto:{type:'string'}}}}},
-            required:['resolucion','reply','mood','level','index','respuestas']}
+            required:['resolucion','reply','mood','level','index','respuestas']
         }}})})
         const text=typeof answer.response==='string'?answer.response.trim():JSON.stringify(answer.response)
         if(!answer.response || !text)throw Error()

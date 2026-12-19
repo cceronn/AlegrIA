@@ -47,7 +47,21 @@ export function dialogueRunner(run,setStage){
       setStage('formato')
       return answer
     }
-    let answer=await call(payload)
+    let answer
+    try{
+      answer=await call(payload)
+    }catch(error){
+      const kind=failureCategory(error,'proveedor').kind
+      const local=['Cuota de AlegrIA','Turno en curso'].includes(error?.message)
+      if(local||retried||payload.response_format?.type!=='json_schema'||
+        !['error_proveedor','solicitud_invalida'].includes(kind))throw error
+      // Workers AI puede rechazar el esquema durante la generación.
+      retried=true
+      const schema=payload.response_format.json_schema
+      answer=await call({...payload,response_format:{type:'json_object'},
+        messages:payload.messages.map((m,i)=>i===0?{...m,
+          content:m.content+' Devuelve un objeto JSON válido que cumpla este esquema: '+JSON.stringify(schema)}:m)})
+    }
     if(!valid(answer)&&!retried){
       retried=true
       answer=await call({...payload,messages:payload.messages.map((m,i)=>i===0?{...m,
