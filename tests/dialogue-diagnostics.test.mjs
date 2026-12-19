@@ -16,6 +16,15 @@ test('El formato inválido se reintenta una vez y las categorías omiten conteni
   assert.deepEqual(failureCategory(Error('texto privado'),'formato'),{stage:'formato'})
 })
 
+test('Los errores anidados o lanzados como texto conservan solo datos técnicos',()=>{
+  assert.deepEqual(failureCategory({cause:{message:'AiError: 3030: model not available; texto privado'}},'proveedor'),
+    {stage:'proveedor',kind:'modelo_no_disponible',code:3030})
+  assert.deepEqual(failureCategory('HTTP 503 internal server error, texto privado','proveedor'),
+    {stage:'proveedor',kind:'servicio_no_disponible',http:503})
+  assert.deepEqual(failureCategory({errors:[{status:401,message:'private'}]},'proveedor'),
+    {stage:'proveedor',kind:'autorizacion_proveedor',http:401})
+})
+
 test('Un fallo del proveedor devuelve referencia y conserva el turno',async t=>{
   const db=new DatabaseSync(':memory:')
   t.after(()=>db.close())

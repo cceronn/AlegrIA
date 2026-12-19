@@ -1,6 +1,7 @@
 // Public functional history, grouped by feature release. Each entry lists all shipped patch numbers.
 export const releases = [
-  ['0.29', ['0.29.0','0.29.1'], 'Perfil reúne Personas importantes y Referencias por aclarar. Las fichas permiten crear, editar y eliminar personas. Chat y Notificaciones sugieren añadir o vincular personas mencionadas repetidamente o descritas como importantes. Puedes seleccionar varias personas y descartar sugerencias.', {
+  ['0.29', ['0.29.0','0.29.1','0.29.2'], 'Perfil reúne Personas importantes y Referencias por aclarar. Las fichas permiten crear, editar y eliminar personas. Chat y Notificaciones sugieren añadir o vincular personas mencionadas repetidamente o descritas como importantes. Puedes seleccionar varias personas y descartar sugerencias.', {
+    '0.29.2': 'El diagnóstico de Workers AI reconoce más tipos de error y registra códigos técnicos disponibles para facilitar la solución.',
     '0.29.1': 'Los errores del chat incluyen una referencia para localizar su causa. AlegrIA reintenta una vez si recibe una respuesta con formato inválido.'
   }],
   ['0.28', ['0.28.0','0.28.1'], 'Inicio retira Tu evolución y añade recarga de personalidad con tres rasgos y sus fuentes. Evolución permite analizar hasta diez patrones y posibles puntos ciegos de solo lectura, también cada medianoche de Colombia. Se retiran Mis aprendizajes y sus anotaciones. Perfil organiza Lo que sé de ti en tarjetas con fecha y certeza.', {

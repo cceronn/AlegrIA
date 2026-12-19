@@ -1,14 +1,32 @@
 // Solo registra categorías técnicas. Nunca incluye mensajes, respuestas ni credenciales.
 export function failureCategory(error,stage){
-  const status=Number(error?.status||error?.statusCode)
-  const message=String(error?.message||'')
   if(stage!=='proveedor')return {stage}
+  // Workers AI puede lanzar Error, cadenas u objetos con una causa anidada.
+  const chain=[]
+  let current=error
+  for(let i=0;i<4&&current!=null;i++){
+    chain.push(current)
+    if(typeof current!=='object')break
+    const next=current.cause||current.errors?.[0]
+    if(next===current)break
+    current=next
+  }
+  const message=chain.map(e=>typeof e==='string'?e:typeof e?.message==='string'?e.message:'').join(' ')
+  const status=chain.map(e=>Number(e?.status||e?.statusCode)).find(n=>n>=400&&n<=599)
   const http=Number.isInteger(status)&&status>=400&&status<=599?status:
     Number(message.match(/\b(?:HTTP|status)\s*[:=]?\s*(4\d\d|5\d\d)\b/i)?.[1])||undefined
-  const rawCode=Number(error?.code||message.match(/\bcode\s*[:=]\s*(\d{1,8})\b/i)?.[1])
+  const rawCode=Number(chain.map(e=>e?.code).find(c=>c!=null)||
+    message.match(/\b(?:code|código)\s*[:=]\s*(\d{1,8})\b/i)?.[1]||
+    message.match(/\b(?:AiError|AIError|Inference error)\s*:\s*(\d{3,8})\b/i)?.[1])
   const code=Number.isInteger(rawCode)&&rawCode>0&&rawCode<=99999999?rawCode:undefined
-  const kind=http===429?'limite_proveedor':http===401||http===403?'autorizacion_proveedor':
-    /timeout|timed out|abort/i.test(String(error?.name||'')+' '+message)?'tiempo_agotado':'error_proveedor'
+  const details=chain.map(e=>String(e?.name||'')).join(' ')+' '+message
+  const kind=http===429||/rate.?limit|quota|daily limit|too many requests|neurons.*(?:limit|exceed)/i.test(details)?'limite_proveedor':
+    http===401||http===403||/unauthori[sz]ed|forbidden|authentication|permission denied/i.test(details)?'autorizacion_proveedor':
+    /context (?:length|window)|too many tokens|input.*too (?:long|large)/i.test(details)?'contexto_excedido':
+    /model.*(?:not found|not available|does not exist|unsupported)/i.test(details)?'modelo_no_disponible':
+    /timeout|timed out|abort/i.test(details)?'tiempo_agotado':
+    http>=500||/service unavailable|internal server error|overloaded/i.test(details)?'servicio_no_disponible':
+    http===400||/invalid (?:request|input|argument)|validation error/i.test(details)?'solicitud_invalida':'error_proveedor'
   return {stage,kind,...(http?{http}:{}),...(code?{code}:{})}
 }
 

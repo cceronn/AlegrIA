@@ -1,5 +1,9 @@
 # Historial de AlegrIA
 
+## v0.29.2 · 2026-12-19
+
+- Mejora la identificación de fallos de Workers AI al reconocer errores de texto y causas anidadas. Registra categorías y códigos técnicos disponibles sin guardar conversaciones.
+
 ## v0.29.1 · 2026-12-19
 
 - Añade referencias de diagnóstico a los errores de respuesta del chat y registra su etapa sin incluir conversaciones ni credenciales.
