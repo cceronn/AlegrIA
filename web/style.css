@@ -93,8 +93,6 @@ article {background:var(--tint);border-radius:18px 18px 18px 5px;padding:8px 13p
 #ask {margin:10px auto 0;display:flex;align-items:center;gap:6px;font-size:14px;padding:7px 9px 7px 15px;box-shadow:0 3px 18px var(--shadow-medium);border-radius:26px 26px 26px 7px;flex-wrap:wrap}
 #ask button {padding:8px 12px;border-radius:20px}
 #chat form {padding:12px 16px}
-#devicePanel {margin:6px 12px;padding:10px 14px;border-radius:14px;background:var(--tint);font-size:14px}
-#deviceReply {margin:5px 0}
 .row:first-of-type {border-radius:24px;background:var(--light-tint);padding:4px;align-items:end}
 textarea {resize:none;border:none;outline:none;background:none;flex:1;min-width:0;min-height:38px;padding:9px 12px;font-family:inherit;font-size:16px;line-height:20px;color:inherit}
 .row:focus-within {outline:2px solid var(--action)}

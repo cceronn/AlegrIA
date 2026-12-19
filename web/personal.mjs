@@ -191,12 +191,12 @@ function locationFields(form,profile,notice) {
       notice('No se pudo cargar el catálogo de ciudades. Recarga para intentar de nuevo.')
     }
   }
-  if(!el('configuracion').hidden)load()
+  if(!el('perfil').hidden)load()
   else {
     const observer=new MutationObserver(()=>{
       if(!country.isConnected) observer.disconnect()
-      else if(!el('configuracion').hidden){observer.disconnect();load()}
+      else if(!el('perfil').hidden){observer.disconnect();load()}
     })
-    observer.observe(el('configuracion'),{attributes:true,attributeFilter:['hidden']})
+    observer.observe(el('perfil'),{attributes:true,attributeFilter:['hidden']})
   }
 }

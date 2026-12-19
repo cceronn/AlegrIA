@@ -10,7 +10,7 @@ export const relationshipKinds={
   pending:'Asunto pendiente',change:'Cambio en la relación',interaction:'Interacción',feeling:'Cómo me siento',
   information:'Información compartida'
 }
-const permissions=['initiative','decision','evolution']
+const permissions=['initiative','mirror','decision','evolution']
 const roles='mejor amig[oa]|mam[aá]|madre|pap[aá]|padre|herman[oa]|abuel[oa]|prim[oa]|t[ií][oa]|pareja|expareja|novi[oa]|espos[oa]|hij[oa]|amig[oa]|roomie|compañer[oa] de (?:apartamento|piso|casa)|compañer[oa]|jefe'
 const roleRef=new RegExp('\\bmi ('+roles+')(?=$|[^\\p{L}])','giu')
 const roleKey=value=>fold(value).replace(/^(?:mi )/,'').replace(/^companer[oa] de (apartamento|piso|casa)$/,'roomie').replace(/^(madre|mama)$/,'mama').replace(/^(padre|papa)$/,'papa')
@@ -25,7 +25,6 @@ const introductions=[
 ]
 const firstName=new RegExp('(?:^|[,.] )(?:[Aa]yer |[Hh]oy )?(?:[Cc]onocí a|[Hh]ablé con|[Dd]iscutí con|[Ss]alí con|[Mm]e reuní con|[Cc]elebré con|[Aa]lmorcé con|[Cc]ené con|[Vv]i a|[Mm]e refiero a|[Hh]ablo de) '+namePart+'(?=$|[,.! ])','u')
 const sharedAction=new RegExp('^'+namePart+' (?:y yo|me (?:llamó|escribió|visitó|invitó)|vino a verme)(?=$|[,.! ])','u')
-const namedStatement=new RegExp('^'+namePart+' (?:es (?:muy )?importante para m[ií]|significa mucho para m[ií]|me (?:dijo|contó|ayudó|respondió)|dijo|contó)(?=$|[,.! ])','u')
 const pronoun=/\b(?:ella|ellas|ellos)\b|(?<!\p{L})él(?!\p{L})/iu
 const ambiguousPronoun=/\b(?:ellas|ellos)\b/iu
 const newPerson=new RegExp('\\b(?:otr[oa] (?:'+roles+')|persona distinta)\\b','iu')
@@ -40,6 +39,7 @@ const statement=line=>!/["«»“”¿?]/u.test(line)&&!sensitive.test(line)&&!/
 const clip=(line,max=300)=>line.trim().slice(0,max)
 const label=fields=>fields.name||fields.nickname||(fields.relation?'Mi '+fields.relation:'')
 export const decisionText=d=>[d.question,d.context,...(d.options||[]),d.choice,d.outcome,...Object.values(d.reasoning||{})].join(' ')
+export const goalText=g=>[g.title,...(g.steps||[]).map(step=>step.title)].join(' ')
 export const shareableRelationshipText=text=>typeof text==='string'&&!sensitive.test(text)?text:undefined
 
 function identity(line){
@@ -49,19 +49,20 @@ function identity(line){
     if(match)return {name:match[name],relation:match[relation]}
   }
   const refs=[...line.matchAll(roleRef)]
-  return {name:line.match(firstName)?.[1]||line.match(sharedAction)?.[1]||line.match(namedStatement)?.[1],relation:refs.length===1?refs[0][1]:undefined}
+  return {name:line.match(firstName)?.[1]||line.match(sharedAction)?.[1],relation:refs.length===1?refs[0][1]:undefined}
 }
 
 function eligible(s){
   const privateIds=new Set(s.chats?.filter(c=>c.private).map(c=>c.id))
-  return (s.messages||[]).map((m,i)=>({m,i,thread:m.thread||'chat',origin:'Chat'}))
+  return [...(s.messages||[]).map((m,i)=>({m,i,thread:m.thread||'chat',origin:'Chat'})),
+    ...(s.mirror||[]).map((m,i)=>({m,i,thread:'live-mirror',origin:'El Espejo'}))]
     .filter(({m})=>m.mine&&!m.private&&!m.excluded&&!privateIds.has(m.thread)
       &&!Object.values(m.follow||{}).some(row=>row.status==='Silenciado')
       &&typeof m.text==='string'&&!m.text.startsWith('📎 '))
     .sort((a,b)=>(a.m.at||0)-(b.m.at||0))
 }
 
-// Las fichas descubiertas dependen de su fuente. La clave viaja con el mensaje al editar el chat.
+// Las fichas descubiertas dependen de su fuente. La clave viaja con el mensaje al editar el chat o archivar El Espejo.
 export function preparePeople(s){
   let changed=false
   for(const {m} of eligible(s)){
@@ -162,10 +163,6 @@ export function relationshipIndex(s,{liveThread}={}){
   for(const row of eligible(s)){
     const {m,thread,origin,i}=row
     if(m.relForgotten||m.open&&thread!==liveThread)continue
-    if(Array.isArray(m.relLinks)&&m.relLinks.length){
-      sourcePeople.set(m,m.relLinks.map(id=>people.get(id)).filter(Boolean))
-      continue
-    }
     const lines=split(corrected(m)),facts=lines.map((line,pos)=>m.relOmit?.includes(pos)?{}:identity(line))
     const introductions=facts.filter(item=>item.name||item.relation)
     const names=[...new Set(introductions.map(item=>item.name).filter(Boolean))]
@@ -174,10 +171,9 @@ export function relationshipIndex(s,{liveThread}={}){
     const name=names[0],relation=introductions.find(item=>item.relation)?.relation
     const named=name&&matchPeople(people,name)
     const byRole=relation&&matchPeople(people,'mi '+relation)
-    const multi=/\bmis (papas|padres)\b/.test(fold(corrected(m)))||
-      /\b[A-ZÁÉÍÓÚÑ][a-záéíóúñü]+ y [A-ZÁÉÍÓÚÑ][a-záéíóúñü]+\b/u.test(corrected(m))||names.length>1||roles.length>1||[...corrected(m).matchAll(roleRef)].length>1&&
+    const multi=/\bmis (papas|padres)\b/.test(fold(corrected(m)))||names.length>1||roles.length>1||[...corrected(m).matchAll(roleRef)].length>1&&
       new Set([...corrected(m).matchAll(roleRef)].map(match=>roleKey(match[1]))).size>1
-    const quote=s.messages[m.quote]
+    const quote=origin==='El Espejo'?s.mirror?.find(x=>x.at===m.quoteAt):s.messages[m.quote]
     const last=recent.get(thread)
     const proximal=last&&m.at&&last.at&&m.at>=last.at&&m.at-last.at<=20*60000?last.person:null
     const forced=people.get(m.relPerson)
@@ -261,20 +257,7 @@ export function relationshipIndex(s,{liveThread}={}){
     p.label=label(p.fields)
     p.timeline.sort((a,b)=>b.at-a.at||(b.i??0)-(a.i??0)||(b.pos??0)-(a.pos??0))
   }
-  return {people,bindings,unclear,sourcePeople,confirmedOnly:!!s.peopleSetup,match:text=>matchPeople(people,text)}
-}
-
-// Conserva las fichas que ya existían antes de introducir la confirmación.
-export function initializePeople(s){
-  if(s.peopleSetup)return false
-  const index=relationshipIndex(s)
-  for(const p of index.people.values()){
-    if(p.config||!p.fields.name)continue
-    setPerson(s,{id:p.id,fields:Object.fromEntries(['name','nickname','relation']
-      .map(key=>[key,p.fields[key]||'']))})
-  }
-  s.peopleSetup=true
-  return true
+  return {people,bindings,unclear,sourcePeople,match:text=>matchPeople(people,text)}
 }
 
 export function relationshipBlocked(index,value,mode){
@@ -296,7 +279,7 @@ export function relevantPeople(index,query,turn=[],mode){
     const p=index.bindings.get(m)
     if(p)direct.add(p)
   }
-  return {uncertain:unresolved,people:[...direct].filter(p=>p.label&&(!index.confirmedOnly||p.config)&&!p.exclude[mode]&&(p.timeline.length||p.config)).slice(0,4)}
+  return {uncertain:unresolved,people:[...direct].filter(p=>p.label&&!p.exclude[mode]&&(p.timeline.length||p.config)).slice(0,4)}
 }
 
 export function personConfig(s,id){
@@ -319,11 +302,6 @@ export function forgetPerson(s,p,index){
   const linked=new Set(p.timeline.map(row=>row.m).filter(Boolean))
   for(const [m,people] of index?.sourcePeople||[])if(people.some(person=>person.id===p.id))linked.add(m)
   for(const m of linked){
-    if(m.relLinks){
-      m.relLinks=m.relLinks.filter(id=>id!==p.id)
-      if(m.relLinks.length)continue
-      delete m.relLinks
-    }
     m.relForgotten=true
     delete m.relPerson
     delete m.relKeepIdentity
@@ -350,46 +328,14 @@ export function mergePeople(s,target,other){
   config.anchorKey=target.fieldSources.name?.m.relKey||target.fieldSources.relation?.m.relKey||config.anchorKey
   config.entries=[...(target.config?.entries||[]),...(other.config?.entries||[])]
   for(const {m} of [...target.timeline,...other.timeline])if(m){m.relPerson=target.id;m.relKeepIdentity=true}
-  for(const m of s.messages)if(m.relLinks?.includes(other.id))
-    m.relLinks=[...new Set(m.relLinks.map(id=>id===other.id?target.id:id))]
   s.people=s.people.filter(item=>item.id!==other.id)
 }
 
 export function moveRelationshipSource(s,m,target){
   personConfig(s,target)
   delete m.relForgotten
-  delete m.relLinks
   m.relPerson=target
   delete m.relKeepIdentity
-}
-
-// Las personas detectadas requieren confirmación antes de mostrarse como fichas.
-export function personSuggestions(s,index=relationshipIndex(s)){
-  return [...index.people.values()].filter(p=>!p.config&&p.fields.name).map(p=>{
-    const sources=new Set(p.timeline.map(row=>row.m).filter(Boolean))
-    const count=sources.size
-    const important=p.timeline.some(row=>importance.test(row.text))
-    const status=s.personSuggestions?.[p.id]||{}
-    return {person:p,count,at:Math.max(0,...[...sources].map(m=>m.at||0)),status,
-      visible:!status.never&&(count>=2||important)&&!(status.dismissedAtCount>=count)}
-  }).filter(item=>item.visible)
-}
-
-export function resolvePersonSuggestion(s,id,choice,count=0){
-  const statuses=s.personSuggestions??={}
-  if(choice==='never')statuses[id]={never:true}
-  else if(choice==='later')statuses[id]={dismissedAtCount:count}
-  else if(choice==='read')statuses[id]={...statuses[id],read:true}
-}
-
-export function linkMultiplePeople(s,m,ids){
-  const valid=[...new Set(ids)].filter(id=>(s.people||[]).some(p=>p.id===id))
-  if(!valid.length)return false
-  delete m.relPerson
-  delete m.relKeepIdentity
-  delete m.relForgotten
-  m.relLinks=valid
-  return true
 }
 
 export function invalidatePersonData(s,ids,rows=[]){
@@ -399,7 +345,7 @@ export function invalidatePersonData(s,ids,rows=[]){
   for(const decision of s.decisions||[]){
     if(affected(decision.analysis)||ids.length&&decision.analysis?.dependencies?.includes(0))delete decision.analysis
   }
-  for(const m of s.messages){
+  for(const m of [...s.messages,...(s.mirror||[])]){
     if(m.private)continue
     if(affected(m.feeling))delete m.feeling
     if(m.mine||!affected(m))continue

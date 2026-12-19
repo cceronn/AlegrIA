@@ -30,7 +30,7 @@ test('La copia conserva autor, hora, orden y bloques completos',()=>{
 })
 test('Revisión de varias conversaciones, privacidad, cadencia y correcciones',()=>{
   const s={messages:[message('Perdí el bus.'),{...message('Fue un día largo.',1),thread:'b'},
-    {...message('Dato privado',2),private:true},{...message('Oculto',3),excluded:true},message('Lloré al llegar.',4)]}
+    {...message('Dato privado',2),private:true},{...message('Oculto',3),excluded:true}],mirror:[message('Lloré al llegar.',4)]}
   const p=insightPlan(s,now+10)
   assert.equal(p.mood.list.length,3)
   s.insights={mood:p.mood.stamp,traits:p.traits.stamp}
@@ -38,7 +38,7 @@ test('Revisión de varias conversaciones, privacidad, cadencia y correcciones',(
   assert.equal(insightPlan(s,now+300009).mood.due,false)
   assert.equal(insightPlan(s,now+300010).mood.due,true)
   assert.equal(insightPlan(s,now+300010).traits.due,false)
-  assert.equal(insightPlan(s,now+86400010).traits.due,false)
+  assert.equal(insightPlan(s,now+86400010).traits.due,true)
   s.messages[0].excluded=true
   assert.equal(insightPlan(s,now+100).traits.cached,null)
 })
@@ -68,15 +68,14 @@ test('La tarea de servidor actualiza sin abrir la app y no sobrescribe la conver
   const session=await call('session')
   assert.equal(session.version,1)
   assert.equal(session.state.insights.mood.labels.length,2)
-  assert.ok(Object.values(session.state.moodDays).some(day=>day.label==='Triste · Preocupado'))
-  assert.equal(session.state.insights.traits,undefined)
+  assert.equal(session.state.insights.traits.items[0].label,'Reflexivo')
   await call('insights',{version:1})
   assert.equal(inputs.length,1)
   state.draft='Hablé con mis papás. Ellos me apoyaron.'
   send(state)
   await call('save',{version:1,state})
   await call('dialogue',{version:2,confirmed:true})
-  assert.equal(inputs.at(-1).contexto.rasgos,undefined)
+  assert.deepEqual(inputs.at(-1).contexto.rasgos,['Reflexivo'])
 })
 
 test('Ellos conserva el grupo de padres dentro del hilo sin crear una identidad nueva',()=>{

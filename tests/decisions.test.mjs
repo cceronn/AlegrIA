@@ -18,7 +18,7 @@ test('Recupera solo antecedentes pertinentes y evita realimentar el análisis ac
   const c=decisionContext(s,d)
   assert.deepEqual(c.experiences.map(m=>m.index),[0])
   assert.deepEqual(c.previous.map(p=>p.id),['old'])
-  assert.equal(c.goals,undefined)
+  assert.equal(c.goals[0].title,'Ahorrar para viajar')
   assert.doesNotMatch(JSON.stringify(c),/privado|sugerencia|actual|guitarra|Piano/)
 })
 

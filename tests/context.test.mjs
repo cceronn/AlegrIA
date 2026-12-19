@@ -198,9 +198,7 @@ test('Solo la cuenta configurada puede conversar con la cuota agotada',async t=>
     append(state,'Hola')
     assert.ok((await call('save',{state})).ok)
   }
-  const limited=await otra('dialogue',{confirmed:true})
-  assert.equal(limited.status,429)
-  assert.equal((await limited.json()).deviceInput.messages.at(-1).content,'Hola')
+  assert.equal((await otra('dialogue',{confirmed:true})).status,429)
   assert.equal((await otra('dialogue',{name:'titular',confirmed:true})).status,409)
   const answer=await titular('dialogue',{confirmed:true})
   assert.equal(answer.status,200)
@@ -249,7 +247,7 @@ test('Memoria corregida, confirmada y eliminada con su fuente',()=>{
   assert.doesNotMatch(JSON.stringify(context),/pintar/)
   const source=s.messages[1]
   const dependencies=[source.at]
-
+  s.mirror=[{text:'Lectura',dependencies}]
   s.decisions=[{analysis:{dependencies}},{analysis:{dependencies:[1]}}]
   s.messages[2].dependencies=dependencies
   s.messages[2].used=['pintar']
@@ -257,51 +255,13 @@ test('Memoria corregida, confirmada y eliminada con su fuente',()=>{
   revise(s,1)
   invalidate(s,[source])
   assert.deepEqual(knowledge(s),[])
+  assert.deepEqual(s.mirror,[])
   assert.equal(s.messages[1].used,undefined)
   assert.ok(s.messages[1].excluded)
   assert.equal(s.decisions[0].analysis,undefined)
   assert.ok(s.decisions[1].analysis)
   assert.equal(s.reflection,undefined)
 })
-test('La cuota diaria pausa la IA hasta UTC y el PC recibe solo texto permitido del hilo',async t=>{
-  const start=Date.parse('2026-12-19T23:59:00Z')
-  t.mock.method(Date,'now',()=>start)
-  let calls=0
-  const call=await account(t,{run:async()=>{
-    if(++calls===1)throw Error('AiError: you have used up your daily free allocation of 10,000 neurons')
-    return {choices:[{message:{content:'{"reply":"Hola de nuevo."}'}}]}
-  }})('prueba')
-  const s=chat()
-  append(s,'Mensaje de otro hilo')
-  finish(s,'Respuesta anterior')
-  newChat(s,true)
-  append(s,'Mi contraseña es reservada')
-  append(s,'Hola')
-  assert.ok((await call('save',{state:s})).ok)
-  for(let i=0;i<2;i++){
-    const res=await call('dialogue',{confirmed:true})
-    assert.equal(res.status,429)
-    const data=await res.json()
-    assert.equal(data.retryAt,start+60000)
-    assert.match(data.message,/7 p\. m\./)
-    assert.doesNotMatch(JSON.stringify(data.deviceInput),/reservada|otro hilo|Respuesta anterior/)
-    assert.deepEqual(data.deviceInput.messages.at(-1),{role:'user',content:'Hola'})
-  }
-  assert.equal(calls,1)
-  assert.equal((await (await call('session')).json()).state.pending,2)
-  const normal=chat()
-  append(normal,'Hoy estoy feliz')
-  finish(normal,'Me alegro')
-  assert.ok((await call('save',{state:normal})).ok)
-  assert.deepEqual(await (await call('insights')).json(),{pending:true,retryAt:start+60000})
-  assert.equal(calls,1)
-  assert.ok((await call('save',{state:s})).ok)
-  Date.now.mock.mockImplementation(()=>start+60001)
-  const res=await call('dialogue',{confirmed:true})
-  assert.equal((await res.json()).text,'Hola de nuevo.')
-  assert.equal(calls,2)
-})
-
 test('Workers AI real recupera la ocupación desde SQLite temporal',{skip:process.env.ALEGRIA_LIVE!=='1'},async t=>{
   const call=await account(t,workersAI)('prueba')
   const s=chat()
@@ -330,10 +290,16 @@ test('Una conversación privada no aporta datos a ninguna otra solicitud',async 
   s.mirrorTurn={pending:2,draft:''}
   s.mirror=[{mine:true,open:true,text:'Mi ocupación',at:1},{mine:true,open:true,text:'¿Dónde trabajo?',at:2,quoteAt:1}]
   await call('save',{state:s})
-  assert.equal((await call('mirror',{reply:true})).status,404)
+  assert.equal((await call('mirror',{reply:true})).status,400)
+  assert.equal((await call('mirror',{reply:true,confirmed:true})).status,200)
+  assert.equal(inputs[0].hilo[1].cita,'Mi ocupación')
+  s.mirrorTurn.pending=0
+  s.mirror.forEach(m=>delete m.open)
+  await call('save',{state:s})
   await call('reflection')
   await call('decision',{id:'d'})
-  assert.equal(inputs.length,2)
+  await call('mirror')
+  assert.equal(inputs.length,4)
   for(const data of inputs){
     assert.doesNotMatch(JSON.stringify(data),/MARCADORPRIVADO/)
     assert.equal(data.contexto.perfil.Ocupación,'Ceramista')

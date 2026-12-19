@@ -63,7 +63,7 @@ const closesTopic=/^(?:ya (?:te conte|hablamos de eso|lo resolvi|lo cerre)|eso (
 const namedBoundary=/^(?:no quiero (?:volver a )?hablar (?:de|sobre)|prefiero no hablar (?:de|sobre)|no (?:me preguntes|hablemos) (?:de|sobre))\s+(.+)/i
 
 export function publicConversation(s,{attachments=false}={}){
-  const isolated=new Set(s.chats?.filter(c=>c.private).map(c=>c.id))
+  const isolated=new Set(s.chats?.filter(c=>c.private||c.mirror).map(c=>c.id))
   return s.messages.filter(m=>!isolated.has(m.thread)&&!m.private&&!m.excluded&&!m.relForgotten&&!m.open&&(attachments||!m.file)&&
     !m.fromMirror&&!m.diary&&!Object.values(m.follow||{}).some(r=>r.status==='Silenciado'))
 }
@@ -128,7 +128,7 @@ export function unfinishedTopics(messages){
 }
 
 export function dialoguePreferences(s,local,include,query=''){
-  const visible=m=>!m.excluded&&!m.open&&!m.relForgotten&&!m.file&&!m.greeting
+  const visible=m=>!m.excluded&&!m.open&&!m.relForgotten&&!m.file&&!m.greeting&&!m.fromMirror
   const messages=local?s.messages.filter(m=>visible(m)&&m.thread===s.thread):publicConversation(s).filter(visible)
   const {feedback,boundaries}=conversationSignals(s,messages)
   const selected=feedback.filter((row,i)=>!feedback.slice(i+1).some(later=>later.reaction===row.reaction)).slice(-6)

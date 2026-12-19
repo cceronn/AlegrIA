@@ -52,26 +52,28 @@
     <div id="notice" role="alert"></div>
     <button type="button" id="switch">Crear cuenta</button>
   </form>
+  <div class="install-options access-install" data-install-options></div>
 </div>
 <div id="private" hidden>
 <header><strong class="brand-wordmark"><img src="/brand/icon-64.png" width="32" height="32" alt=""><span>Alegr<span>IA</span></span></strong>
 <nav aria-label="Principal">
 <a href="#inicio"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10H15v-7H9v7H3Z"/></svg>Inicio</a>
 <a href="#chat"><svg viewBox="0 0 24 24"><path d="M4 16a9 8 0 1 1 4 3l-5 2Z"/><path d="M8 10h8m-8 4h5"/></svg>Chat</a>
+<a href="#espejo"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="10" rx="7" ry="9"/><path d="M12 19v3m-5 0h10M9 10l4-5m-2 9 4-5"/></svg>El espejo</a>
+<a href="#objetivos"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 22 2"/></svg>Objetivos</a>
 <a href="#evolucion"><svg viewBox="0 0 24 24"><path d="M4 19v-5m5 5V9m5 10v-8m5 8V4"/></svg>Evolución</a>
 <a href="#perfil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg>Perfil</a>
-<a href="#configuracion"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="17" r="2"/></svg>Configuración</a>
 </nav><div class="header-actions">
-  <button id="openNotifications" aria-label="Notificaciones" aria-haspopup="dialog" aria-controls="notifications">
+  <button id="openNotifications" aria-label="Notificaciones" aria-haspopup="dialog">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17h16l-2-3v-4a6 6 0 0 0-12 0v4zM10 21h4"/></svg>
     <span id="unreadNotifications" hidden></span>
   </button><button id="logout">Salir</button>
 </div></header>
 <div id="feedback" role="status" hidden></div><main>
   <dialog id="notifications" aria-labelledby="notificationsHeading">
-    <div class="notification-header"><h2 id="notificationsHeading">Notificaciones</h2>
+    <div class="row"><h2 id="notificationsHeading">Notificaciones</h2>
       <form method="dialog"><button aria-label="Cerrar notificaciones">Cerrar</button></form></div>
-    <div id="notificationList" aria-label="Lista de notificaciones"></div>
+    <div id="notificationList"></div>
     <div class="notification-actions"><button type="button" id="readNotifications" hidden>Marcar todas como leídas</button>
       <button type="button" id="notificationSettings">Configurar avisos</button></div>
   </dialog>
@@ -86,18 +88,27 @@
         <p id="summary"></p><details id="moodHistory" hidden><summary>Evolución de hoy</summary><div></div></details>
       </div>
       <div class="card personality">
-        <div class="analysis-heading"><h2>Tu personalidad</h2><button type="button" id="reloadTraits" aria-label="Recargar personalidad" title="Recargar personalidad">↻</button></div>
+        <h2>Tu personalidad</h2>
         <div id="personality">Sin información</div>
       </div>
     </div>
+    <section class="sheet home-evolution">
+      <a href="#evolucion" class="card-link">Tu evolución <span>↗</span></a>
+      <div id="homeReview"></div>
+    </section>
     <a href="#brujula" class="compass-launch" aria-label="Abrir mi brújula personal" title="Mi brújula personal">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5Z"/></svg>
     </a>
     <section class="sheet release-card" aria-labelledby="releaseHeading">
       <div class="release-heading">
-        <h2 id="releaseHeading">AlegrIA</h2>
+        <h2 id="releaseHeading">Versiones de AlegrIA</h2>
         <span class="version-current">Versión actual <b id="currentVersion"></b></span>
       </div>
+      <details class="release-history">
+        <summary>Ver historial de versiones</summary>
+        <div id="releaseHistory"></div>
+      </details>
+      <div class="install-options" data-install-options></div>
     </section>
   </div>
   <div id="brujula" class="workspace" hidden>
@@ -108,30 +119,65 @@
     </div>
     <div id="compassContent"></div>
   </div>
+  <div id="objetivos" class="workspace" hidden>
+    <small id="goalStats" aria-live="polite"></small>
+    <div class="row"><h1>Mis objetivos</h1><button class="primary" id="newGoal">＋ Nuevo objetivo</button></div>
+    <div id="suggestions"></div>
+    <div id="goalList"></div>
+    <details class="sheet"><summary>¿Cómo se registran mis avances?</summary>
+      <p>Las tareas y los subobjetivos valen lo mismo. Si no tienes pasos de esos tipos, puedes ajustar el porcentaje al editar el objetivo. Los hábitos llevan un registro diario independiente.</p>
+      <p>Después de crear un paso, cuéntame cuando lo completes. Por ejemplo, para «Practicar inglés» escribe «Hoy practiqué inglés». Puedes consultar el mensaje original y desmarcar cualquier avance.</p>
+      <p>Solo reviso tus mensajes incluidos en el historial. Al editar o borrar una conversación se recalculan los avances automáticos. Las metas que aceptes y tus registros manuales se conservan.</p>
+      <a href="#chat">Ir al chat →</a>
+    </details>
+    <dialog id="goalEditor" aria-labelledby="goalHeading">
+      <form id="goalForm" class="sheet">
+        <h2 id="goalHeading"></h2>
+        <label>Nombre<input name="titleText" required maxlength="90" pattern=".*\S.*" placeholder="Aprender inglés"></label>
+        <label id="termLabel">Plazo<select name="term"><option>Corto</option><option>Mediano</option><option>Largo</option></select></label>
+        <label id="kindLabel">Tipo<select name="kind"><option>Tarea</option><option>Subobjetivo</option><option>Hábito diario</option></select></label>
+        <label id="dueLabel">Fecha límite opcional<input name="due" type="date"></label>
+        <label id="percentLabel">Progreso (%)<input name="percent" type="number" min="0" max="100" step="1"></label>
+        <div class="row"><button id="cancelGoal" type="button">Cancelar</button><button class="primary">Guardar</button></div>
+      </form>
+    </dialog>
+  </div>
+  <div id="espejo" class="workspace" hidden>
+    <small>Memoria compartida</small><h1>El espejo</h1>
+    <div class="sheet">
+      <div class="row"><strong>Sin tapujos</strong><button id="closeMirror">Finalizar tema</button><button id="mirrorRun">Revisar coherencia</button></div>
+      <p>Te voy a cuestionar de frente. Si me equivoco, refútame. Lo que hablemos aquí también lo recordaré en Chat.</p>
+      <div id="mirrorResults" role="log" aria-label="Conversación con El espejo"></div>
+      <p id="mirrorInfo" role="status"></p>
+      <div class="row"><button id="mirrorAttach">＋ Adjuntar</button><input id="mirrorFile" type="file" hidden><button id="mirrorQuote" hidden></button></div>
+      <form id="mirrorForm" class="row"><textarea rows="2" maxlength="1200" aria-label="Respuesta a El espejo" placeholder="Cuéntame tu versión…"></textarea><button class="primary">Enviar</button></form>
+      <button id="mirrorLater" hidden>Sigo respondiendo</button><button id="mirrorRetry" hidden>Ya terminé, respóndeme</button>
+      <button id="mirrorWithoutAI" hidden>Guardar turno sin respuesta</button>
+    </div>
+  </div>
   <div id="evolucion" class="workspace" hidden>
     <small>Tu historia</small><h1>Evolución</h1>
     <details class="sheet" id="patternsPanel" open>
       <summary>Patrones y posibles puntos ciegos</summary>
-      <div class="analysis-actions"><button type="button" id="analyzePatterns">Analizar</button></div><div id="evolutionPatterns" aria-live="polite"></div>
+      <div id="evolutionPatterns"></div>
     </details>
     <details class="sheet"><summary>Calendario de ánimo</summary><p id="moodInfo"></p>
       <div class="row"><button id="prevMonth" aria-label="Mes anterior">‹</button><b id="month"></b><button id="nextMonth" aria-label="Mes siguiente">›</button></div>
-      <div id="calendar"></div><div class="mood-legend" id="moodLegend"></div><p id="dayInfo" role="status"></p>
+      <div id="calendar"></div><p id="dayInfo" role="status"></p>
     </details>
+    <section id="lessons" class="sheet"></section>
+    <details class="sheet"><summary>Actividad de la cuenta</summary><h3>Últimos 7 días · Chat</h3><div id="daily"></div>
+      <div class="stats"><div><b id="count"></b>Mensajes tuyos</div><div><b id="turns"></b>Turnos cerrados</div></div></details>
   </div>
   <div id="perfil" class="workspace" hidden>
     <small>Mi cuenta</small><h1 class="username"></h1>
-    <details class="sheet"><summary>Lo que sé de ti</summary><div class="analysis-actions"><button type="button" id="analyzeKnowledge">Analizar</button></div><div id="knowledge" aria-live="polite"></div></details>
-    <details class="sheet peoplePanel" id="peoplePanel" open><summary>Personas</summary><div id="people"></div></details>
+    <details class="sheet"><summary>Lo que sé de ti</summary><div id="knowledge"></div></details>
+    <details class="sheet" id="peoplePanel"><summary>Personas importantes</summary><div id="people"></div></details>
     <details open class="sheet"><summary>Información personal</summary>
       <p>Los campos son opcionales. AlegrIA los completa a partir de frases directas del chat. Puedes corregirlos aquí.</p>
       <form id="info" class="fields"></form>
       <small>Ubicaciones de <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0) y <a href="https://www.datos.gov.co/d/gdxc-w37w">Datos Abiertos Colombia</a>.</small>
     </details>
-  </div>
-  <div id="configuracion" class="workspace" hidden>
-    <small>Preferencias de cuenta</small><h1>Configuración</h1>
-    <section class="sheet"><h2>Aplicaciones</h2><div class="install-options" data-install-options></div></section>
     <details class="sheet"><summary>Cuenta y seguridad</summary>
       <p>Los cambios de acceso cierran todas las sesiones. La nueva duración aplica al volver a entrar con «Recordar usuario».</p>
       <form id="security" class="fields">
@@ -162,6 +208,7 @@
             <label><input type="checkbox" name="prepare"> Preparar eventos próximos</label>
             <label><input type="checkbox" name="events"> Seguimiento de eventos</label>
             <label><input type="checkbox" name="commitments"> Compromisos y recordatorios</label>
+            <label><input type="checkbox" name="goals"> Metas y avances</label>
             <label><input type="checkbox" name="routine"> Hábitos y cambios de rutina</label>
             <label><input type="checkbox" name="revisit"> Conversaciones pendientes</label>
             <label><input type="checkbox" name="followup"> Cómo te fue al probar una idea</label>
@@ -220,11 +267,6 @@
     <h2><button id="back" aria-label="Volver a los chats">‹</button><img src="/alegria.png" alt=""><span id="chatTitle"></span><small id="chatDay"></small><button id="copyChat">Copiar</button><button id="deleteChat">Eliminar</button></h2>
     <div id="carry" hidden>¿Seguimos con la conversación anterior? <button id="resume">Sí, sigamos</button> <button id="fresh">Empezar otra</button></div>
     <div id="history" role="log"></div>
-    <div id="devicePanel" hidden>
-      <span role="status" id="deviceStatus"></span>
-      Con el motor de AlegrIA abierto en este PC puedes usar los últimos 10 mensajes del chat.
-      <button type="button" class="primary" id="deviceReply">Responder con IA del PC</button>
-    </div>
     <div id="ask" hidden role="group" aria-label="Respuesta de AlegrIA">
       <span aria-live="polite">¿Ya te respondo?</span>
       <button id="yes">Ya terminé, respóndeme</button><button id="later">Sigo respondiendo</button>
