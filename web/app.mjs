@@ -88,11 +88,12 @@ el('reveal').onclick = () => {
 let registering = false
 let state, name, version, timer, expiry, saving, dirty = false
 let cloudTimer, cloudPending=false, cloudEnabled=false
-async function updateCloudUsage(){
+async function updateCloudUsage(refresh=false){
   if(!cloudEnabled||cloudPending||document.hidden)return
   cloudPending=true
+  el('refreshCloudUsage').disabled=true
   try{
-    const usage=await api('cloud-usage')
+    const usage=await api('cloud-usage',{refresh:refresh===true})
     if(!usage.available)throw Error('Sin métricas')
     const percent=Math.round(usage.used/usage.allocation*100)
     el('cloudProgress').max=usage.allocation
@@ -101,12 +102,16 @@ async function updateCloudUsage(){
     el('cloudPercent').textContent=percent+' %'
     const format=n=>Math.round(n).toLocaleString('es-CO')
     el('cloudUsageText').textContent=format(usage.used)+' / '+format(usage.allocation)+' neuronas gratuitas diarias · Reinicio 7 p. m. Colombia. Datos con posible retraso.'
+    const time=new Date(usage.updatedAt).toLocaleTimeString('es-CO',{timeZone:'America/Bogota',hour:'2-digit',minute:'2-digit',second:'2-digit'})
+    el('cloudUsageUpdated').textContent='Consulta '+time+(usage.refreshThrottled?' · Consultado recientemente':'')
   }catch{
     el('cloudProgress').hidden=true
     el('cloudPercent').textContent=''
     el('cloudUsageText').textContent='Consumo de Cloudflare no disponible.'
-  }finally{cloudPending=false}
+    el('cloudUsageUpdated').textContent='Puedes volver a intentar con Recargar.'
+  }finally{cloudPending=false;el('refreshCloudUsage').disabled=false}
 }
+el('refreshCloudUsage').onclick=()=>updateCloudUsage(true)
 async function api(path, body={}) {
   const response = await fetch('/api/'+path,{
     method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)

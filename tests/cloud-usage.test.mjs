@@ -38,3 +38,20 @@ test('Solo el usuario reservado consulta el consumo',async()=>{
   assert.equal((await (await call('cloud-usage',{},owner)).json()).used,1234)
   db.close()
 })
+
+test('Recargar consulta Cloudflare aunque exista caché y limita repeticiones',async t=>{
+  let now=Date.parse('2026-12-19T14:00:00Z'),calls=0
+  t.mock.method(Date,'now',()=>now)
+  const usage=cachedCloudUsage({accountId:'institution',token:'test',fetcher:async()=>{
+    calls++
+    return Response.json({data:{viewer:{accounts:[{aiInferenceAdaptiveGroups:[{sum:{totalNeurons:calls*100}}]}]}}})
+  }})
+  assert.equal((await usage()).used,100)
+  assert.equal((await usage(true)).refreshThrottled,true)
+  assert.equal(calls,1)
+  now+=10001
+  assert.equal((await usage()).used,100)
+  assert.equal((await usage(true)).used,200)
+  assert.equal(calls,2)
+  assert.equal((await usage()).used,200)
+})

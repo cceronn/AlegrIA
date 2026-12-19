@@ -24,12 +24,18 @@ export async function readCloudUsage({accountId,token,now=Date.now(),fetcher=fet
 }
 
 export function cachedCloudUsage(config) {
-  let cached,until=0,pending
-  return async ()=>{
+  let cached,until=0,pending,lastAttempt=0,lastDay
+  return async (refresh=false)=>{
     const now=Date.now()
     const day=new Date(now).toISOString().slice(0,10)
-    if(cached&&now<until&&cached.day===day)return cached
-    if(!pending)pending=readCloudUsage({...config,now}).then(value=>{
+    if(pending)return pending
+    if(cached&&lastDay===day&&now<until&&!refresh)return cached
+    // Limit repeated manual requests while allowing a fresh query past the cache.
+    if(cached&&lastDay===day&&now-lastAttempt<10000&&refresh)
+      return {...cached,refreshThrottled:true}
+    lastAttempt=now
+    lastDay=day
+    pending=readCloudUsage({...config,now}).then(value=>{
       cached=value
       until=now+(value.available?60000:15000)
       return value

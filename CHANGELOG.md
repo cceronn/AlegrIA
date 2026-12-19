@@ -1,5 +1,11 @@
 # Historial de AlegrIA
 
+## v0.32.0 · 2026-12-19
+
+- Añade un botón para consultar de nuevo el consumo de Workers AI sin esperar la actualización automática.
+- Muestra la hora de consulta y limita las recargas repetidas durante diez segundos.
+- Conserva el aviso de posible retraso de las métricas de Cloudflare.
+
 ## v0.31.0 · 2026-12-19
 
 - Añade una barra de consumo diario de neuronas de Workers AI para el usuario reservado.

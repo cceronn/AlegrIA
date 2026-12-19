@@ -209,7 +209,7 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
     const {name,version,chat} = user
     if(path==='/api/cloud-usage'){
       if(!exemptUser||name!==exemptUser)return error('Acceso denegado.',403)
-      return result(cloudUsage?await cloudUsage():{available:false})
+      return result(cloudUsage?await cloudUsage(body.refresh===true):{available:false})
     }
     if (path === '/api/session') return result({name,version,showCloudUsage:!!exemptUser&&name===exemptUser,state:withReview(name,chat),expires:user.expires,duration:user.duration,
       notificationDevice:initiatives.device(id)})
