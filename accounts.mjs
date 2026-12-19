@@ -26,7 +26,7 @@ const result = (data,status=200,cookie) => Response.json(data,{
 })
 const error = (message,status) => result({message},status)
 
-export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, notificationOptions) {
+export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, notificationOptions, cloudUsage) {
   const exemptUser = unlimitedAiUser?.trim().toLowerCase()
   const answeringNow=new Set()
   const profileQueue=new Map()
@@ -207,7 +207,11 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
     const [user] = run('SELECT users.*,sessions.expires FROM users JOIN sessions USING(name) WHERE id=? AND expires>?',id,now)
     if (!user) return error('Inicia sesión de nuevo.',401)
     const {name,version,chat} = user
-    if (path === '/api/session') return result({name,version,state:withReview(name,chat),expires:user.expires,duration:user.duration,
+    if(path==='/api/cloud-usage'){
+      if(!exemptUser||name!==exemptUser)return error('Acceso denegado.',403)
+      return result(cloudUsage?await cloudUsage():{available:false})
+    }
+    if (path === '/api/session') return result({name,version,showCloudUsage:!!exemptUser&&name===exemptUser,state:withReview(name,chat),expires:user.expires,duration:user.duration,
       notificationDevice:initiatives.device(id)})
     if(path==='/api/initiative'){
       const state=JSON.parse(chat)

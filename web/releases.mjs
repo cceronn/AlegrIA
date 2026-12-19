@@ -1,5 +1,6 @@
 // Public functional history, grouped by feature release. Each entry lists all shipped patch numbers.
 export const releases = [
+  ['0.31', ['0.31.0'], 'Inicio y Chat muestran al usuario reservado una barra del consumo diario de Workers AI. La barra indica las neuronas usadas de la asignación gratuita, se actualiza periódicamente y avisa si Cloudflare aún no entrega datos.'],
   ['0.29', ['0.29.0'], 'Perfil reúne Personas importantes y Referencias por aclarar. Las fichas permiten crear, editar y eliminar personas. Chat y Notificaciones sugieren añadir o vincular personas mencionadas repetidamente o descritas como importantes. Puedes seleccionar varias personas y descartar sugerencias.'],
   ['0.28', ['0.28.0','0.28.1'], 'Inicio retira Tu evolución y añade recarga de personalidad con tres rasgos y sus fuentes. Evolución permite analizar hasta diez patrones y posibles puntos ciegos de solo lectura, también cada medianoche de Colombia. Se retiran Mis aprendizajes y sus anotaciones. Perfil organiza Lo que sé de ti en tarjetas con fecha y certeza.', {
     '0.28.1': 'Los análisis ofrecen señales provisionales con pocos mensajes. Una lectura local recupera resultados cuando la IA falla o devuelve una lista vacía. Las solicitudes simultáneas se procesan en orden.'

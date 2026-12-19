@@ -67,6 +67,11 @@
     <span id="unreadNotifications" hidden></span>
   </button><button id="logout">Salir</button>
 </div></header>
+<section id="cloudUsage" class="cloud-usage" aria-label="Consumo diario de Cloudflare IA" hidden>
+  <div class="cloud-usage-heading"><strong>Cloudflare IA</strong><span id="cloudPercent"></span></div>
+  <progress id="cloudProgress" max="10000" value="0" aria-label="Neuronas consumidas hoy" hidden></progress>
+  <small id="cloudUsageText" role="status">Consultando consumo…</small>
+</section>
 <div id="feedback" role="status" hidden></div><main>
   <dialog id="notifications" aria-labelledby="notificationsHeading">
     <div class="notification-header"><h2 id="notificationsHeading">Notificaciones</h2>

@@ -2,10 +2,12 @@ import {workersAI} from './local-ai.mjs'
 import {DatabaseSync} from 'node:sqlite'
 import {mkdirSync} from 'node:fs'
 import {createApi} from './accounts.mjs'
+import {cachedCloudUsage} from './cloud-usage.mjs'
 
 mkdirSync(new URL('./privado/',import.meta.url),{recursive:true})
 const db = new DatabaseSync(new URL('./privado/local.sqlite',import.meta.url))
-const handle = createApi((sql,...args)=>db.prepare(sql).all(...args),undefined,workersAI,process.env.ALEGRIA_UNLIMITED_AI_USER)
+const handle = createApi((sql,...args)=>db.prepare(sql).all(...args),undefined,workersAI,process.env.ALEGRIA_UNLIMITED_AI_USER,
+  undefined,cachedCloudUsage({accountId:process.env.CF_USAGE_ACCOUNT_ID,token:process.env.CF_ANALYTICS_TOKEN}))
 let ticking=false
 setInterval(async()=>{
   if(ticking)return

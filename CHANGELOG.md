@@ -1,5 +1,11 @@
 # Historial de AlegrIA
 
+## v0.31.0 · 2026-12-19
+
+- Añade una barra de consumo diario de neuronas de Workers AI para el usuario reservado.
+- Consulta Analytics de la cuenta institucional, actualiza la barra periódicamente y avisa cuando los datos no están disponibles.
+- Configura el secreto `CF_ANALYTICS_TOKEN` para activar las métricas en producción.
+
 ## v0.29.0 · 2026-12-19
 
 - Organiza Personas en el perfil con fichas editables, búsqueda y referencias por aclarar.

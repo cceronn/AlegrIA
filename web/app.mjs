@@ -87,6 +87,26 @@ el('reveal').onclick = () => {
 }
 let registering = false
 let state, name, version, timer, expiry, saving, dirty = false
+let cloudTimer, cloudPending=false, cloudEnabled=false
+async function updateCloudUsage(){
+  if(!cloudEnabled||cloudPending||document.hidden)return
+  cloudPending=true
+  try{
+    const usage=await api('cloud-usage')
+    if(!usage.available)throw Error('Sin métricas')
+    const percent=Math.round(usage.used/usage.allocation*100)
+    el('cloudProgress').max=usage.allocation
+    el('cloudProgress').value=usage.used
+    el('cloudProgress').hidden=false
+    el('cloudPercent').textContent=percent+' %'
+    const format=n=>Math.round(n).toLocaleString('es-CO')
+    el('cloudUsageText').textContent=format(usage.used)+' / '+format(usage.allocation)+' neuronas gratuitas diarias · Reinicio 7 p. m. Colombia. Datos con posible retraso.'
+  }catch{
+    el('cloudProgress').hidden=true
+    el('cloudPercent').textContent=''
+    el('cloudUsageText').textContent='Consumo de Cloudflare no disponible.'
+  }finally{cloudPending=false}
+}
 async function api(path, body={}) {
   const response = await fetch('/api/'+path,{
     method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
@@ -99,6 +119,8 @@ async function api(path, body={}) {
   }
   if (response.status === 401 && name) location.reload()
   if (!response.ok) throw Error(data.message)
+  if(cloudEnabled&&['dialogue','reflection','decision','insights','profile-analysis'].includes(path))
+    setTimeout(updateCloudUsage,1500)
   return data
 }
 el('switch').onclick = () => {
@@ -188,6 +210,7 @@ document.addEventListener('visibilitychange',async()=>{
     state.profileAnalysis=current.state?.profileAnalysis
     drawProfileAnalysis()
     el('private').hidden = false
+    updateCloudUsage()
     rollover(); schedulePrompt(); dashboard();syncInitiative();reviewInsights()
   } catch { location.reload() }
 })
@@ -969,6 +992,12 @@ window.addEventListener('hashchange', navigate)
 try {
   const session = await api('session')
   name = session.name
+  cloudEnabled=!!session.showCloudUsage
+  el('cloudUsage').hidden=!cloudEnabled
+  if(cloudEnabled){
+    updateCloudUsage()
+    cloudTimer=setInterval(updateCloudUsage,60000)
+  }
   version = session.version
   state = session.state ?? {...initial(),messages:[],chats:[]}
   const migrated=!state.chats||!state.chatNumbers||state.chats.some(c=>!c.number)

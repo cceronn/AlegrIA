@@ -1,6 +1,7 @@
 {
   "name":"alegria",
-  "vars":{"ALEGRIA_UNLIMITED_AI_USER":"carlos"},
+  "account_id":"6f90959ca7af4e7e81610cce059c0224",
+  "vars":{"ALEGRIA_UNLIMITED_AI_USER":"carlos","CF_USAGE_ACCOUNT_ID":"6f90959ca7af4e7e81610cce059c0224"},
   "main":"worker.mjs", "ai":{"binding":"AI"},
   "compatibility_date":"2026-12-10",
   "compatibility_flags":["nodejs_compat"],
