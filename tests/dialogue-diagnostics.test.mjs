@@ -25,6 +25,14 @@ test('Los errores anidados o lanzados como texto conservan solo datos técnicos'
     {stage:'proveedor',kind:'autorizacion_proveedor',http:401})
 })
 
+test('La referencia del proveedor se distingue de errores locales sin registrar texto libre',()=>{
+  const error=new Error('Workers AI',{cause:new TypeError('internal error; reference = abcdef1234567890, texto privado')})
+  error.name='WorkersAIError'
+  assert.deepEqual(failureCategory(error,'proveedor'),{stage:'proveedor',kind:'error_proveedor',
+    origin:'workers_ai',type:'TypeError',cloudflareReference:'abcdef1234567890'})
+  assert.equal(failureCategory('AiError: 3040: Out of Capacity','proveedor').kind,'capacidad_proveedor')
+})
+
 test('El chat recupera un rechazo del esquema mediante JSON y evita reintentar límites',async()=>{
   const payload={messages:[{content:'Sistema'}],response_format:{type:'json_schema',json_schema:{type:'object'}}}
   const calls=[]

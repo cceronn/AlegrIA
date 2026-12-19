@@ -1,5 +1,10 @@
 # Historial de AlegrIA
 
+## v0.29.4 · 2026-12-19
+
+- Distingue errores locales de excepciones de Workers AI y conserva su referencia técnica cuando está disponible.
+- Identifica errores de capacidad y tipo de solicitud del proveedor sin registrar conversaciones.
+
 ## v0.29.3 · 2026-12-19
 
 - Envía a Workers AI los esquemas JSON directamente en `json_schema` para Chat, Perfil e indicadores.

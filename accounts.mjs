@@ -59,7 +59,7 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
   run('CREATE TABLE IF NOT EXISTS files (owner TEXT, id TEXT, part INTEGER, data TEXT, staged INTEGER, PRIMARY KEY(owner,id,part))')
   const initiatives=initiativeService(run,notificationOptions)
   const quotaError=Error('Cuota de AlegrIA')
-  function invoke(name,now,model,payload,withIdentity=true){
+  async function invoke(name,now,model,payload,withIdentity=true){
     if(name!==exemptUser){
       const today=Math.floor(now/86400000)
       run('DELETE FROM ai_usage WHERE day<?',today)
@@ -67,9 +67,15 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
       if(!used)throw quotaError
     }
     const [system,...messages]=payload.messages
-    return ai.run(model,{...payload,messages:[
+    const input={...payload,messages:[
       {...system,content:withIdentity?identityPrompt+'\n\n'+system.content:system.content},...messages
-    ]})
+    ]}
+    try{return await ai.run(model,input)}
+    catch(cause){
+      const failure=new Error('Workers AI',{cause})
+      failure.name='WorkersAIError'
+      throw failure
+    }
   }
 
   run('CREATE TABLE IF NOT EXISTS reviews (name TEXT PRIMARY KEY, data TEXT, due INTEGER)')
@@ -438,7 +444,9 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
       } catch(err) {
         if(dialogue&&err!==quotaError){
           const reference=randomUUID()
-          console.error('Fallo de respuesta de AlegrIA',JSON.stringify({reference,...failureCategory(err,stage)}))
+          const diagnostic=failureCategory(err,stage)
+          if(stage==='proveedor'&&!diagnostic.origin)diagnostic.origin='aplicacion'
+          console.error('Fallo de respuesta de AlegrIA',JSON.stringify({reference,...diagnostic}))
           return error('La IA no pudo responder ahora. Referencia: '+reference,503)
         }
         return failed(err,'La IA no pudo responder ahora. Intenta de nuevo más tarde.')

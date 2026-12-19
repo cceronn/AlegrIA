@@ -1,4 +1,4 @@
-# AlegrIA · 0.29.3
+# AlegrIA · 0.29.4
 
 La paleta visual de AlegrIA combina azul tinta `#102B46`, celeste `#77CCF4` y fondo claro `#F3F8FC`. Los tonos secundarios de la interfaz se derivan de esos tres colores.
 

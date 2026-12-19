@@ -22,12 +22,18 @@ export function failureCategory(error,stage){
   const details=chain.map(e=>String(e?.name||'')).join(' ')+' '+message
   const kind=http===429||/rate.?limit|quota|daily limit|too many requests|neurons.*(?:limit|exceed)/i.test(details)?'limite_proveedor':
     http===401||http===403||/unauthori[sz]ed|forbidden|authentication|permission denied/i.test(details)?'autorizacion_proveedor':
+    code===3040||/out of capacity/i.test(details)?'capacidad_proveedor':
     /context (?:length|window)|too many tokens|input.*too (?:long|large)/i.test(details)?'contexto_excedido':
     /model.*(?:not found|not available|does not exist|unsupported)/i.test(details)?'modelo_no_disponible':
     /timeout|timed out|abort/i.test(details)?'tiempo_agotado':
     http>=500||/service unavailable|internal server error|overloaded/i.test(details)?'servicio_no_disponible':
-    http===400||/invalid (?:request|input|argument)|validation error/i.test(details)?'solicitud_invalida':'error_proveedor'
-  return {stage,kind,...(http?{http}:{}),...(code?{code}:{})}
+    http===400||code===7003||/invalid (?:request|input|argument)|validation error|user input error/i.test(details)?'solicitud_invalida':'error_proveedor'
+  const fromAI=chain.some(e=>e?.name==='WorkersAIError')
+  const type=chain.map(e=>e?.name).find(n=>['TypeError','RangeError','SyntaxError','AiError','AIError','Error'].includes(n))
+  const cloudflareReference=message.match(/\breference\s*[:=]\s*([a-f0-9]{8,64}(?:-[a-f0-9]{4,12})*)\b/i)?.[1]
+  return {stage,kind,...(http?{http}:{}),...(code?{code}:{}),
+    ...(fromAI?{origin:'workers_ai'}:{}),...(fromAI&&type?{type}:{}),
+    ...(fromAI&&cloudflareReference?{cloudflareReference}:{})}
 }
 
 export function dialogueRunner(run,setStage){
