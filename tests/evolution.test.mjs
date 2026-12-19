@@ -5,7 +5,6 @@ import {createApi} from '../accounts.mjs'
 import {scope,contextualAI} from '../context.mjs'
 import {dayKey,finish,initial,newChat,prepareChats} from '../web/chat.mjs'
 import {compassActivity,currentCompass,saveCompass} from '../web/compass.mjs'
-import {archiveMirror} from '../web/mirror.mjs'
 import {learn} from '../web/personal.mjs'
 import {preparePeople,relationshipIndex,setPerson} from '../web/relationships.mjs'
 import {automaticReports,compareEvidence,evolutionAnswer,evolutionEvidence,evolutionIntent,evolutionPatterns,periods,
@@ -54,7 +53,7 @@ test('El proyector cruza fuentes fechadas y conserva el tipo de evidencia y la v
     msg('Practiqué piano.',today,{at:at(today,13)}),
     msg('Intenté entrenar por la mañana y me funcionó.',today,{at:at(today,14)})
   ])
-  s.mirror=[msg('Puse un límite con las horas extra.',today,{at:at(today,12)})]
+  s.messages.push(msg('Puse un límite con las horas extra.',today,{at:at(today,12)}))
   s.goals=[{title:'Llevar una rutina musical',created:at('2026-11-01'),steps:[
     {kind:2,title:'Practicar piano',created:at('2026-11-01'),days:{'2026-12-15':true}},
     {kind:0,title:'Comprar un teclado',created:at('2026-11-01'),done:'2026-12-03'}]}]
@@ -64,10 +63,8 @@ test('El proyector cruza fuentes fechadas y conserva el tipo de evidencia y la v
   saveCompass(s,'priorities','Proteger mis tardes para estudiar',{now:at(today)})
   const rows=evolutionEvidence(s,{today})
   assert.ok(rows.some(row=>row.source==='Chat'&&row.m?.diary&&row.tags.includes('Ánimo')))
-  assert.ok(rows.some(row=>row.source==='El Espejo'&&row.areas.includes('limits')))
+  assert.ok(rows.some(row=>row.source==='Chat'&&row.areas.includes('limits')))
   assert.ok(rows.some(row=>row.source==='Decisiones'&&row.tags.includes('Resultados')))
-  assert.ok(rows.some(row=>row.source==='Objetivos'&&row.tags.includes('Avances')))
-  assert.ok(rows.some(row=>row.source==='Chat'&&row.tags.includes('Hábito registrado')))
   assert.ok(rows.some(row=>row.source==='Chat'&&row.tags.includes('Estrategias que funcionaron')))
   assert.ok(rows.some(row=>row.tags.includes('Estrategias útiles'))||rows.some(row=>row.tags.includes('Aprendizajes')))
   const change=compareEvidence(rows,periods('month',today),'values').changes[0]
@@ -80,7 +77,7 @@ test('Privacidad, correcciones, temas cerrados, permisos relacionales y edicione
   const s=base([
     msg('Mi hermana se llama Paula.'),
     msg('Celebré con Paula.',today,{at:at(today,11)}),
-    msg('Logré nadar la primera vuelta.', '2026-12-12'),
+    msg('Logré nadar la primera vuelta.', '2026-12-12',{excluded:true}),
     msg('Logré MARCADORPRIVADO.',today,{thread:'privado'}),
     msg('Logré MARCADORABIERTO.',today,{open:true}),
     msg('Logré MARCADORADJUNTO.',today,{file:{id:'f'}}),
@@ -92,11 +89,6 @@ test('Privacidad, correcciones, temas cerrados, permisos relacionales y edicione
   preparePeople(s)
   const p=relationshipIndex(s).match('Paula')[0]
   setPerson(s,{id:p.id,fields:{},exclude:{evolution:true}})
-  s.mirror=[
-    {at:at('2026-12-13'),text:'Avance citado',ids:[2]},
-    msg('Logré MARCADORARCHIVADO.','2026-12-13',{at:at('2026-12-13',12)})
-  ]
-  archiveMirror(s)
   s.messages.push(msg('Logré terminar el curso.',today,{notes:{0:{text:'Aún me falta terminar el curso.'}}}))
   let rows=evolutionEvidence(s,{today})
   assert.doesNotMatch(rows.map(row=>row.text).join(' '),/MARCADOR|Paula|ORQUIDEA|primera vuelta|Logré terminar el curso|sin fecha/i)
@@ -122,19 +114,6 @@ test('Los patrones requieren episodios en fechas distintas y nunca reabren una d
   two.messages=two.messages.slice(0,2)
   two.messages[1].day=two.messages[0].day
   assert.equal(evolutionPatterns(evolutionEvidence(two,{today})).length,0)
-})
-
-test('Una lectura de Espejo con fuentes de brújula y decisión pierde vigencia al archivar el tema',()=>{
-  const s=base([])
-  saveCompass(s,'limits','Respetar mis tardes de descanso',{now:at('2026-12-11')})
-  s.decisions=[{id:'d',question:'Aceptar horario adicional',choice:'Proteger las tardes',choiceAt:at('2026-12-12')}]
-  s.mirror=[{text:'La elección fue coherente con el límite registrado.',at:at('2026-12-13'),
-    ids:[],evidence:[currentCompass(s)[0].key,compassActivity(s,today)[0].key]}]
-  assert.ok(evolutionEvidence(s,{today}).some(row=>row.nature==='Hipótesis de AlegrIA'))
-  const archived=archiveMirror(s)
-  assert.ok(s.chats.some(chat=>chat.id===archived&&chat.mirror))
-  assert.ok(s.messages.some(m=>m.thread===archived&&m.evidence.length===2))
-  assert.deepEqual(evolutionEvidence(s,{today}),[])
 })
 
 test('El perfil vuelve a aprender desde la versión corregida y retira campos sin otra fuente autorizada',()=>{

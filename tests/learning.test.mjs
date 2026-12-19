@@ -45,10 +45,10 @@ test('Conecta dos mensajes próximos y retira la inferencia al perder su origen'
 })
 test('La corrección prevalece y retirar la propuesta conserva el relato',()=>{
   const m=message()
-  const s={messages:[],mirror:[m]}
+  const s={messages:[m]}
   m.learning={idea:'Cambió mi horario',confirmed:true,kind:'Superada'}
   assert.equal(related(s,query)[0].idea,m.learning.idea)
-  assert.match(lessons(s)[0].source,/Espejo/)
+  assert.match(lessons(s)[0].source,/Chat/)
   for(const hidden of ['rejected','deleted']){
     m.learning={hidden}
     assert.deepEqual(lessons(s),[])

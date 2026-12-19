@@ -3,7 +3,7 @@ import {corrected} from './knowledge.mjs'
 
 export function personal(s){
   const privateIds=new Set(s.chats?.filter(c=>c.private).map(c=>c.id))
-  return [...s.messages,...(s.mirror||[])].filter(m=>m.mine&&!m.private&&!privateIds.has(m.thread)&&!m.excluded&&!m.relForgotten&&!m.open&&m.at)
+  return s.messages.filter(m=>m.mine&&!m.private&&!privateIds.has(m.thread)&&!m.excluded&&!m.relForgotten&&!m.open&&m.at)
     .sort((a,b)=>a.at-b.at)
 }
 
@@ -43,9 +43,9 @@ export function classification(text){
 // Las explicaciones y los vínculos se reconstruyen desde las fuentes vigentes.
 export function resolutions(s){
   const rows=[],threads=new Map()
-  for(const m of [...s.messages,...(s.mirror||[])]){
+  for(const m of s.messages){
     if(m.private||m.excluded||m.relForgotten)continue
-    const key=(s.mirror||[]).includes(m)?'mirror':m.thread||'original'
+    const key=m.thread||'original'
     const history=threads.get(key)||[]
     threads.set(key,history)
     const text=corrected(m)
@@ -70,10 +70,6 @@ const keywords=text=>new Set((fold(text).match(/[a-z]{5,}/g)||[]).filter(w=>!['p
 const related=(text,set)=>[...keywords(text)].some(w=>set.has(w))
 export function protectedSources(s){
   const blocked=new Set()
-  for(const m of s.messages)if(m.fromMirror){
-    blocked.add(m)
-    for(const i of m.ids||[])blocked.add(s.messages[i])
-  }
   for(const row of resolutions(s))if(row.type!=='Contradicción real'){
     for(const ref of row.refs)blocked.add(ref)
     const terms=keywords(row.refs.map(x=>corrected(x)).join(' '))

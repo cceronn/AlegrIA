@@ -4,7 +4,7 @@ import {personFields,relationshipKinds,relationshipIndex,personConfig,setPerson,
   mergePeople,moveRelationshipSource,invalidatePersonData} from './relationships.mjs'
 
 const filters={
-  initiative:'Iniciativas automáticas',mirror:'El Espejo',decision:'Análisis de decisiones',evolution:'Análisis de evolución'
+  initiative:'Iniciativas automáticas',decision:'Análisis de decisiones',evolution:'Análisis de evolución'
 }
 function node(tag,text){
   const element=document.createElement(tag)

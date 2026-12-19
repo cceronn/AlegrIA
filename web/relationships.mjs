@@ -10,7 +10,7 @@ export const relationshipKinds={
   pending:'Asunto pendiente',change:'Cambio en la relación',interaction:'Interacción',feeling:'Cómo me siento',
   information:'Información compartida'
 }
-const permissions=['initiative','mirror','decision','evolution']
+const permissions=['initiative','decision','evolution']
 const roles='mejor amig[oa]|mam[aá]|madre|pap[aá]|padre|herman[oa]|abuel[oa]|prim[oa]|t[ií][oa]|pareja|expareja|novi[oa]|espos[oa]|hij[oa]|amig[oa]|roomie|compañer[oa] de (?:apartamento|piso|casa)|compañer[oa]|jefe'
 const roleRef=new RegExp('\\bmi ('+roles+')(?=$|[^\\p{L}])','giu')
 const roleKey=value=>fold(value).replace(/^(?:mi )/,'').replace(/^companer[oa] de (apartamento|piso|casa)$/,'roomie').replace(/^(madre|mama)$/,'mama').replace(/^(padre|papa)$/,'papa')
@@ -39,7 +39,6 @@ const statement=line=>!/["«»“”¿?]/u.test(line)&&!sensitive.test(line)&&!/
 const clip=(line,max=300)=>line.trim().slice(0,max)
 const label=fields=>fields.name||fields.nickname||(fields.relation?'Mi '+fields.relation:'')
 export const decisionText=d=>[d.question,d.context,...(d.options||[]),d.choice,d.outcome,...Object.values(d.reasoning||{})].join(' ')
-export const goalText=g=>[g.title,...(g.steps||[]).map(step=>step.title)].join(' ')
 export const shareableRelationshipText=text=>typeof text==='string'&&!sensitive.test(text)?text:undefined
 
 function identity(line){
@@ -54,15 +53,14 @@ function identity(line){
 
 function eligible(s){
   const privateIds=new Set(s.chats?.filter(c=>c.private).map(c=>c.id))
-  return [...(s.messages||[]).map((m,i)=>({m,i,thread:m.thread||'chat',origin:'Chat'})),
-    ...(s.mirror||[]).map((m,i)=>({m,i,thread:'live-mirror',origin:'El Espejo'}))]
+  return (s.messages||[]).map((m,i)=>({m,i,thread:m.thread||'chat',origin:'Chat'}))
     .filter(({m})=>m.mine&&!m.private&&!m.excluded&&!privateIds.has(m.thread)
       &&!Object.values(m.follow||{}).some(row=>row.status==='Silenciado')
       &&typeof m.text==='string'&&!m.text.startsWith('📎 '))
     .sort((a,b)=>(a.m.at||0)-(b.m.at||0))
 }
 
-// Las fichas descubiertas dependen de su fuente. La clave viaja con el mensaje al editar el chat o archivar El Espejo.
+// Las fichas descubiertas dependen de su fuente. La clave viaja con el mensaje al editar el chat.
 export function preparePeople(s){
   let changed=false
   for(const {m} of eligible(s)){
@@ -173,7 +171,7 @@ export function relationshipIndex(s,{liveThread}={}){
     const byRole=relation&&matchPeople(people,'mi '+relation)
     const multi=/\bmis (papas|padres)\b/.test(fold(corrected(m)))||names.length>1||roles.length>1||[...corrected(m).matchAll(roleRef)].length>1&&
       new Set([...corrected(m).matchAll(roleRef)].map(match=>roleKey(match[1]))).size>1
-    const quote=origin==='El Espejo'?s.mirror?.find(x=>x.at===m.quoteAt):s.messages[m.quote]
+    const quote=s.messages[m.quote]
     const last=recent.get(thread)
     const proximal=last&&m.at&&last.at&&m.at>=last.at&&m.at-last.at<=20*60000?last.person:null
     const forced=people.get(m.relPerson)
@@ -345,7 +343,7 @@ export function invalidatePersonData(s,ids,rows=[]){
   for(const decision of s.decisions||[]){
     if(affected(decision.analysis)||ids.length&&decision.analysis?.dependencies?.includes(0))delete decision.analysis
   }
-  for(const m of [...s.messages,...(s.mirror||[])]){
+  for(const m of s.messages){
     if(m.private)continue
     if(affected(m.feeling))delete m.feeling
     if(m.mine||!affected(m))continue

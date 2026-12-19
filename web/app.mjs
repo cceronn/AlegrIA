@@ -1,23 +1,21 @@
+import {removeRetiredFeatures} from './migrations.mjs'
 import {insightPlan,transcript,bogotaDay} from './insights.mjs'
 import {drawLessons} from './learning.mjs'
 import {download} from './download.mjs'
 import {action} from './personal.mjs'
-import {moodSources,emotion,resolutions} from './follow.mjs'
+import {resolutions} from './follow.mjs'
 import {corrected,drawKnowledge,trace,sentences,invalidate} from './knowledge.mjs'
 import {prepareChats,active,switchChat,newChat,numberChats,fold} from './chat.mjs'
 import {learn,profileUI} from './personal.mjs'
 import {defaults,sayGoodbye} from './initiative.mjs'
+import {dailyMood} from './mood.mjs'
 import {notificationDevice} from './notifications.mjs'
 import {feedbackLabels} from './conversation.mjs'
-import {goalsUI} from './goals.mjs'
 import {forgetAnalyses} from './decisions.mjs'
-import {mirrorUI} from './mirror.mjs'
 import {preparePeople,relationshipIndex,invalidatePersonData} from './relationships.mjs'
 import {peopleUI} from './people-ui.mjs'
 import {compassActivity,compassDate,compassFields,currentCompass,nextCompassReview,reconcileCompass} from './compass.mjs'
 import {compassUI} from './compass-ui.mjs'
-let drawMirror
-let drawGoals
 import {chatSummary,revise,resetLearning} from './chat.mjs'
 import {evolutionUI} from './evolution.mjs'
 import {citation,evolutionAnswer,evolutionEvidence,evolutionIntent,evolutionReflection} from './evolution-data.mjs'
@@ -46,13 +44,11 @@ function refresh() {
   peopleIndex=relationshipIndex(state)
   drawMemory()
   if(!el('perfil').hidden&&el('peoplePanel').open)people?.draw()
-  drawGoals?.()
   document.querySelectorAll('.username').forEach(node=>node.textContent=state.profile.nick||state.profile.full||name)
   dashboard()
   evolution?.draw()
   compass?.draw()
   if(location.hash==='#evolucion')drawLessons(state,refresh,commit)
-  drawMirror?.()
 }
 import {initial, send, finish, insights, waitTime, restartPrompt,dayKey,prepareDays} from './chat.mjs'
 
@@ -146,7 +142,6 @@ function save() {
       try {
         preparePeople(state)
         if(reconcileCompass(state)){
-          drawMirror?.()
           compass?.draw()
           if(!el('chat').hidden)render()
         }
@@ -227,7 +222,7 @@ el('newPrivate').onclick=()=>create(true)
 el('newDecisionChat').onclick=()=>create(false,{decision:true})
 function updateNote(item,m,note){
   if(busy)return notice('Espera a que termine el envío.')
-  if(!note?.confirmed)resetLearning(item.origin==='Chat'?state.messages:state.mirror,item.index)
+  if(!note?.confirmed)resetLearning(state.messages,item.index)
   if(!note?.confirmed)forgetRelationshipSources([m])
   if(!note?.confirmed){
     delete m.resolution
@@ -243,14 +238,10 @@ function updateNote(item,m,note){
     const text=parts.join('\n').trim()
     const notes=Object.fromEntries(Object.entries(m.notes||{}).filter(([i])=>+i!==item.pos)
       .map(([i,n])=>[+i>item.pos?i-1:i,n]))
-    if(item.origin==='Chat'){
+    {
       revise(state,item.index,text||null)
       forgetAnalyses(state,{message:item.index,removed:!text})
       if(text)state.messages[item.index].notes=notes
-    }else if(text)Object.assign(m,{text,notes})
-    else{
-      state.mirror.splice(item.index,1)
-      if(m.open)state.mirrorTurn.pending--
     }
     invalidate(state,[m])
   }
@@ -289,7 +280,6 @@ el('deleteAllChats').onclick=()=>{
   delete state.memory
   delete state.invitations
   delete state.initiativeHistory
-  delete state.dismissedGoals
   state.revision=(state.revision||0)+1
   switchChat(state,null)
   if(removed.length)invalidate(state,removed)
@@ -314,7 +304,7 @@ function drawThreads(){
     const indexes=groups.get(c.id)
     const heading=c.id===initiativeThread?'Mensajes de AlegrIA':'AlegrIA '+c.number
     const date=c.day==='legacy'?'Sin fecha':new Date(c.day+'T12:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'short',year:'numeric'})
-    const kind=c.decisionMode?'Tomar decisión':c.compassField?compassFields[c.compassField]?.[0]:c.mirror?'El Espejo':c.private?'Privado':''
+    const kind=c.decisionMode?'Tomar decisión':c.compassField?compassFields[c.compassField]?.[0]:c.private?'Privado':''
     const description=[date,kind].filter(Boolean).join(' · ')
     if(c.id===state.thread){
       el('chatTitle').textContent=heading
@@ -327,7 +317,7 @@ function drawThreads(){
     const title=document.createElement('b')
     const preview=document.createElement('span')
     const icon=document.createElement('i')
-    icon.textContent=c.mirror?'🪞':c.private?'🔒':(c.id===state.thread?state:c).pending?'…':c.number
+    icon.textContent=c.private?'🔒':(c.id===state.thread?state:c).pending?'…':c.number
     title.textContent=heading
     preview.textContent=description+(last?' · '+last.text:'')
     item.append(icon,title,preview)
@@ -342,8 +332,8 @@ function drawList(){
   drawThreads()
   el('conversation').hidden=!selected
   const chat=active(state)
-  el('carry').hidden=!chat||chat.mirror||!state.chooseThread
-  document.querySelector('#chat form').hidden=!chat||chat.mirror||!!state.chooseThread
+  el('carry').hidden=!chat||!state.chooseThread
+  document.querySelector('#chat form').hidden=!chat||!!state.chooseThread
   if(!el('history').childElementCount)el('history').textContent=chat?.private?
     'Chat privado. Se guarda en tu cuenta y queda fuera de la memoria y los análisis.':'¿Cómo te sientes hoy?'
 }
@@ -405,6 +395,17 @@ function configureInitiative(){
   }
   pauseStatus()
 }
+function openNotificationPanel(){
+  const panel=el('notifications'),rect=el('openNotifications').getBoundingClientRect()
+  panel.style.top=(rect.bottom+8)+'px'
+  panel.style.right=Math.max(12,window.innerWidth-rect.right)+'px'
+  panel.show()
+  drawNotifications()
+}
+document.addEventListener('click',event=>{
+  const panel=el('notifications')
+  if(panel.open&&!panel.contains(event.target)&&!el('openNotifications').contains(event.target))panel.close()
+})
 function markNotifications(id){
   const messages=state.messages.filter(m=>m.notificationId&&(!id||m.notificationId===id)&&!m.notificationRead)
   if(messages.length){
@@ -460,7 +461,7 @@ async function syncInitiative(){
     if(dirty||busy)return
     const {cursor,items}=await api('initiative',{
       cursor:state.initiativeCursor,zone:initiativeZone,
-      suspend:!!(attachment||[...staged.values()].some(Boolean)||el('mirrorFile').files.length||input.value.trim())
+      suspend:!!(attachment||[...staged.values()].some(Boolean)||input.value.trim())
     })
     if(busy||dirty)return
     const appended=items.filter(item=>item.at>(state.initiativeClearedAt||0)&&
@@ -490,11 +491,11 @@ async function syncInitiative(){
     syncingInitiative=false
   }
 }
-el('openNotifications').onclick=()=>{el('notifications').showModal();drawNotifications();syncInitiative()}
+el('openNotifications').onclick=()=>{el('notifications').open?el('notifications').close():openNotificationPanel();drawNotifications();syncInitiative()}
 el('readNotifications').onclick=()=>markNotifications()
 el('notificationSettings').onclick=()=>{
   el('notifications').close()
-  location.hash='perfil'
+  location.hash='configuracion'
   el('initiativeSettings').open=true
   requestAnimationFrame(()=>el('initiativeSettings').scrollIntoView({block:'start'}))
 }
@@ -548,11 +549,9 @@ function dashboard() {
   el('date').textContent = new Date().toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'})
   const plan=insightPlan(state)
   const mood=plan.mood.cached
-  const last=moodSources(state).findLast(m=>bogotaDay(m.at)===bogotaDay(Date.now())&&plan.mood.list.some(([at])=>at===m.at))
-  const label=mood?.labels.join(' · ')
-  const fallback=last&&(!mood||last.at>mood.at||last.moodOverride)
-  el('feeling').replaceChildren(fallback?messageLink(emotion(last),last):label||'Aún no tengo suficiente información para identificar tu ánimo.')
-  el('summary').textContent=fallback?'«'+corrected(last).slice(0,120)+'»':label?mood.description:''
+  const currentMood=dailyMood(state,bogotaDay(Date.now()),mood,plan.mood.list)
+  el('feeling').replaceChildren(currentMood?.label||'Aún no tengo suficiente información para identificar tu ánimo.')
+  el('summary').textContent=currentMood?.description||''
   el('summary').hidden=!el('summary').textContent
   const history=el('moodHistory')
   history.hidden=!(mood?.history.length>1)
@@ -594,13 +593,7 @@ function dashboard() {
       review.append(action('Revisar mi brújula',()=>compass.view()))
     if(!review.children.length)review.textContent='Sin avances recientes.'
   }
-  el('daily').replaceChildren()
-  for (const d of days) {
-    const label = d.date.toLocaleDateString('es-CO',{weekday:'short',day:'numeric'})
-    const row = document.createElement('div')
-    row.append(label+' · '+d.count+(d.count===1?' mensaje':' mensajes'))
-    el('daily').prepend(row)
-  }
+
 }
 function update() {
   input.disabled=busy || state.chooseThread
@@ -654,7 +647,7 @@ function options(index){
     el('reactions').append(button)
   }
   const feedback=el('conversationFeedback')
-  feedback.hidden=!!(m.mine||m.greeting||m.fromMirror||m.excluded&&!m.private)
+  feedback.hidden=!!(m.mine||m.greeting||m.excluded&&!m.private)
   const choices=el('conversationFeedbackChoices')
   choices.replaceChildren()
   if(!feedback.hidden)for(const [key,label] of Object.entries(feedbackLabels)){
@@ -769,7 +762,7 @@ function render() {
     const meta=document.createElement('button')
     meta.className='messageMeta'
     meta.title='Reaccionar o gestionar mensaje'
-    const time=message.fromMirror?new Date(message.at).toLocaleString('es-CO'):message.at?new Date(message.at).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'}):''
+    const time=message.at?new Date(message.at).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'}):''
     meta.textContent=[reactionLabels.get(message.reaction),feedbackLabels[message.conversationFeedback],message.edited?'Editado':'',time,'•••'].filter(Boolean).join('  ')
     meta.setAttribute('aria-label',meta.title+' '+meta.textContent)
     meta.onclick=()=>options(index)
@@ -781,15 +774,12 @@ function render() {
     }
     if(!message.excluded)showCompassEvidence(bubble,message.evidence)
     row.append(bubble)
-    if(!message.fromMirror)row.append(cite)
+    row.append(cite)
     log.append(row)
   })
   drawList()
   input.value = state.draft
   showQuote()
-  const count = state.messages.filter(m => m.mine&&!m.private).length
-  el('count').textContent = count
-  el('turns').textContent = state.messages.filter((m,i)=>!m.private&&!m.mine&&!m.continuation&&!m.greeting&&!m.initiative&&(i||m.at)).length
   dashboard()
   update()
   log.scrollTop = log.scrollHeight
@@ -852,7 +842,7 @@ input.addEventListener('paste',e=>{
 document.querySelector('#chat form').onsubmit = async event => {
   event.preventDefault()
   rollover()
-  if(!active(state)||active(state).mirror||busy || state.chooseThread || selected!==state.thread)return
+  if(!active(state)||busy || state.chooseThread || selected!==state.thread)return
   let file
   if(attachment){
     busy=uploading=true;update()
@@ -904,12 +894,10 @@ el('closeWithoutAI').onclick=()=>{
   change();render();refresh()
 }
 el('clear').onclick = () => {
-  if (!busy&&confirm('¿Borrar los chats de AlegrIA y El espejo, los borradores y los datos y recuerdos extraídos del chat?')) {
+  if (!busy&&confirm('¿Borrar los chats de AlegrIA, los borradores y los datos y recuerdos extraídos del chat?')) {
     Object.assign(state,{messages:[],chats:[],thread:null,draft:'',pending:0,quote:null,deferrals:0,askAt:null,chooseThread:false})
     state.revision=(state.revision||0)+1
-    el('mirrorFile').value=''
-    delete state.mirrorTurn
-    delete state.mirror; delete state.reflection; delete state.memory
+    delete state.reflection; delete state.memory; delete state.moodDays
     delete state.dismissedGoals
     state.people=state.people?.filter(p=>Object.values(p.fields||{}).some(Boolean)||p.entries?.length)
     delete state.invitations
@@ -924,8 +912,9 @@ function navigate() {
     if(followNotification())return
     syncInitiative()
   }
-  const pages = [...document.querySelectorAll('main > [id]')]
+  const pages = [...document.querySelectorAll('main > div[id]')]
   const current = pages.find(page => '#' + page.id === location.hash) ?? el('inicio')
+  if(location.hash&&location.hash!=='#inicio'&&current.id==='inicio')history.replaceState(null,'','#inicio')
   for (const page of pages) page.hidden = page !== current
   for (const link of document.querySelectorAll('nav a')) {
     if (link.hash === '#' + current.id) link.setAttribute('aria-current', 'page')
@@ -935,8 +924,6 @@ function navigate() {
     if(current.id==='evolucion'){evolution.draw();drawLessons(state,refresh,commit)}
     if(current.id==='perfil'){drawMemory();if(el('peoplePanel').open)people?.draw()}
     if(current.id==='brujula')compass?.draw()
-    if(current.id==='espejo')drawMirror?.()
-    if(current.id==='objetivos')drawGoals?.()
     if (current.id === 'chat') {rollover();render()}
     else { schedulePrompt(); dashboard() }
   }
@@ -950,6 +937,7 @@ try {
   version = session.version
   state = session.state ?? {...initial(),messages:[],chats:[]}
   const migrated=!state.chats||!state.chatNumbers||state.chats.some(c=>!c.number)
+  const cleaned=removeRetiredFeatures(state)
   prepareChats(state)
   if(state.pending||location.hash==='#chat'&&state.draft)selected=state.thread
   const learned=learn(state)
@@ -960,12 +948,10 @@ try {
     showCompassEvidence,relatedCompass:compass.related}
   people=peopleUI(state,{commit,refresh:()=>{learn(state);fillProfile();refresh()},notice,messageLink,canEdit:()=>!busy})
   el('peoplePanel').ontoggle=()=>{if(el('peoplePanel').open)people.draw()}
-  drawGoals=goalsUI(state,tools)
   fillProfile=profileUI(state,session,tools)
-  drawMirror=mirrorUI(state,tools)
-  evolution=evolutionUI(state,tools)
+  evolution=evolutionUI(state,{...tools,getMood:()=>{const p=insightPlan(state).mood;return day=>dailyMood(state,day,p.cached,p.list)}})
   refresh()
-  if(learned || migrated) change()
+  if(learned || migrated || cleaned) change()
   el('access').hidden = true
   el('private').hidden = false
   expireAt(session.expires)
@@ -994,22 +980,10 @@ function messageLink(label,m){
   })
   const i=state.messages.indexOf(m)
   if(i>=0)return source(label,i)
-  return action(label,()=>{
-    location.hash='espejo'
-    requestAnimationFrame(()=>{
-      const row=el('mirrorResults').children[state.mirror.indexOf(m)]
-      row?.scrollIntoView({block:'center'})
-      row?.animate([{outline:'3px solid #2196d9'},{outline:'3px solid transparent'}],1600)
-    })
-  })
 }
 function evidenceLink(label,row){
   if(row.m||row.decision)return messageLink(label,row.m||row)
   if(row.field)return action(label,()=>compass.view(row.field,row.at))
-  if(row.goal)return action(label,()=>{
-    location.hash='objetivos'
-    requestAnimationFrame(()=>[...el('goalList').querySelectorAll('h2')].find(title=>title.textContent===row.goal)?.scrollIntoView({block:'center'}))
-  })
   if(row.person)return action(label,()=>people.open(row.person))
   const text=document.createElement('p')
   text.textContent=label
@@ -1036,10 +1010,7 @@ function showCompassEvidence(box,keys){
     if(anchor)box.append(action(anchor.label+' · '+compassDate(anchor.at)+' · «'+anchor.text+'»',()=>compass.view(anchor.field)))
     if(event){
       const label=event.label+' · '+compassDate(event.at)+' · «'+event.text+'»'
-      box.append(event.decision?messageLink(label,event):action(label,()=>{
-        location.hash='objetivos'
-        requestAnimationFrame(()=>[...el('goalList').querySelectorAll('h2')].find(title=>title.textContent===event.goal)?.scrollIntoView({block:'center'}))
-      }))
+      box.append(messageLink(label,event))
     }
   }
 }
@@ -1088,7 +1059,10 @@ async function reviewInsights(){
       state.insights??={}
       state.insights[key]=result[key]
     }
+    state.moodDays=result.days||{}
     dashboard()
+    evolution?.draw()
+    change()
   }catch{
     nextReview=Date.now()+300000
     if(!el('inicio').hidden)notice('Análisis de ánimo y personalidad pendiente. Volveré a intentarlo más tarde.')

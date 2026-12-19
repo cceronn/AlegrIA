@@ -1,5 +1,6 @@
 // Public functional history, grouped by feature release. Each entry lists all shipped patch numbers.
-const releases = [
+export const releases = [
+  ['0.27', ['0.27.0'], 'Configuración reúne los controles de cuenta, las preferencias y la instalación. Se retiran Espejo y Objetivos. Evolución muestra el ánimo diario por colores y la campana abre una bandeja flotante.' ],
   ['0.26', ['0.26.0', '0.26.1', '0.26.2', '0.26.3'], '', {
     '0.26.3': 'El historial muestra cada parche y sus cambios. Las instrucciones del proyecto ahora exigen actualizar este historial en cada entrega.',
     '0.26.2': 'Mejora la detección de preguntas dirigidas y revisa las respuestas para evitar atribuir intenciones sin fundamento.',
@@ -35,25 +36,4 @@ const releases = [
 
 export const currentVersion = releases[0][1].at(-1)
 
-document.querySelector('#currentVersion').textContent = currentVersion
-const history = document.querySelector('#releaseHistory')
-for (const [series, versions, description, changes] of releases) {
-  const entry = document.createElement('details')
-  const title = document.createElement('summary')
-  title.textContent = `Versión ${series}`
-  const numbers = document.createElement('small')
-  numbers.textContent = versions.join(' · ')
-  entry.append(title, numbers)
-  if (changes) {
-    for (const version of [...versions].reverse()) {
-      const summary = document.createElement('p')
-      summary.textContent = `${version} · ${changes[version]}`
-      entry.append(summary)
-    }
-  } else {
-    const summary = document.createElement('p')
-    summary.textContent = description
-    entry.append(summary)
-  }
-  history.append(entry)
-}
+if(typeof document!=='undefined')document.querySelector('#currentVersion').textContent = currentVersion

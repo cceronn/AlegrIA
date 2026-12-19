@@ -1,5 +1,13 @@
 # Historial de AlegrIA
 
+## v0.27.0 · 2026-12-19
+
+- Añade Configuración y traslada allí las preferencias, los controles de cuenta y la instalación.
+- Retira Espejo y Objetivos, incluidos sus servicios y datos al migrar cuentas.
+- Sincroniza el calendario de ánimo con Inicio y añade cinco colores y su leyenda.
+- Elimina la actividad de la cuenta en Evolución y abre las notificaciones en una bandeja flotante.
+- Inicio muestra únicamente la versión actual.
+
 ## v0.26.3 · 2026-12-19
 
 - Exige registrar cada entrega en el historial visible de Inicio mediante AGENTS.md y la skill del proyecto.

@@ -58,12 +58,12 @@ export function lessons(s){
   const blocked=protectedSources(s)
   const hidden=new Set(s.chats?.filter(c=>c.private).map(c=>c.id))
   function visible(m){
-    if(!m?.mine||blocked.has(m)||m.private||hidden.has(m.thread)||m.open||m.excluded||m.relForgotten||m.file||
+    if(!m?.mine||m.fromMirror||blocked.has(m)||m.private||hidden.has(m.thread)||m.open||m.excluded||m.relForgotten||m.file||
       Object.values(m.follow||{}).some(r=>r.status==='Silenciado'))return ''
     const text=corrected(m).trim()
     return /^(?:📎|["“«>])|\?|^(?:si |supongamos|imagina)/i.test(text)?'':text
   }
-  for(const [name,list] of [['Chat',s.messages],['El Espejo',s.mirror]]){
+  for(const [name,list] of [['Chat',s.messages]]){
     list?.forEach((m,i)=>{
       let text=visible(m)
       if(!text)return

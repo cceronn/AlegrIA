@@ -91,77 +91,17 @@
     66% {background:var(--soft-blue);box-shadow:8px 0 var(--mid-blue),16px -3px var(--action)}
   }
 }
-#objetivos>.row {background:none;padding:0;margin:6px 0 22px;flex-wrap:wrap}
-#objetivos h1 {margin:0}
-#goalList>h3 {font-size:15px;color:var(--muted);margin:22px 0 10px}
-#objetivos .goalCard>.row {background:none;padding:0;border-radius:0}
-.goalCard strong {color:var(--action);font-size:21px}
-.goalCard progress {appearance:none;width:100%;height:10px;border:none;border-radius:12px;overflow:hidden;background:var(--tint);margin:13px 0 6px;accent-color:var(--action)}
-.goalCard progress::-webkit-progress-bar {background:var(--tint)}
-.goalCard progress::-webkit-progress-value {background:linear-gradient(90deg,var(--action),var(--mid-blue));border-radius:12px}
-.goalCard progress::-moz-progress-bar {background:var(--action)}
-.advice {background:var(--light-tint);border-radius:15px;padding:12px 16px}
-.goalStep,.goalControls {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.goalStep,.goalCard>.goalControls {border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
-.goalStep {justify-content:space-between}
-.goalStep>div:first-child {flex:1 1 290px;min-width:0}
-.goalStep small {display:block;margin-bottom:4px}
-.goalStep button {text-align:left;overflow-wrap:anywhere}
-.goalStep button[aria-pressed=true] {color:var(--ink)}
-.goalControls button {padding:7px 9px;margin:0}
-.goalCard>.goalControls button:first-child {background:var(--tint);border-radius:14px}
-.habitWeek {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;max-width:415px}
-.habitWeek button {border-radius:10px;background:var(--light-tint);margin:4px 0;text-align:center;font-size:12px;padding:10px 0}
-.habitWeek button[aria-pressed=true] {background:var(--action);color:var(--paper)}
-.proposal {background:var(--tint)}
-.proposal h2 {margin-top:6px}
-.proposal .goalControls {margin-bottom:8px}
-#goalEditor {width:min(420px,94vw);border:none;border-radius:24px;padding:0;color:var(--ink)}
-#goalForm {display:grid;gap:16px;margin:0}
-#goalForm .row {background:none;padding:0}
-@media(min-width:931px) and (max-width:1100px){nav a {padding:12px 8px;gap:3px}}
-@media(max-width:420px){nav a {font-size:clamp(8px,2.55vw,10px);padding:8px 0}}
-#initiativeForm label:has(input[type=checkbox]) {display:flex;flex-direction:row;align-items:center;gap:10px;cursor:pointer}
-#initiativeForm input[type=checkbox] {width:19px;height:19px;flex:none;accent-color:var(--action)}
-#initiativeForm small {line-height:1.55}
-.initiative-options {border-top:1px solid var(--line);padding:12px 0}
-.initiative-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:12px;margin-top:14px}
-.initiative-days {border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 14px}
-.initiative-days legend {margin-bottom:6px}
-.header-actions {display:flex;gap:8px;align-items:center}
-#openNotifications {position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--light-tint);flex:none}
-#unreadNotifications {position:absolute;top:0;right:-3px;min-width:17px;padding:1px 4px;border-radius:12px;background:var(--action);color:white;font-size:10px}
-#notifications {width:min(92vw,500px);max-height:80vh;padding:20px}
-#notificationList {margin:14px 0;max-height:48vh;overflow:auto}
-.notification-message {display:block;width:100%;padding:10px 12px;margin-bottom:4px;border-radius:10px;text-align:left;overflow-wrap:anywhere;color:var(--ink)}
-.notification-message:hover,.notification-message[data-unread=true] {background:var(--light-tint)}
-.notification-message small {display:block;margin-top:3px;font-weight:400}
-.notification-actions {display:flex;flex-wrap:wrap;gap:4px 16px}
-#mirrorResults {max-height:46dvh;overflow:auto;display:grid;gap:14px;scrollbar-gutter:stable}
-#mirrorResults .mine article {margin-left:auto}
-#mirrorResults small {display:block;color:inherit;opacity:.84;font-size:11px;margin-bottom:6px;letter-spacing:normal}
-#mirrorResults .source {width:100%;text-align:left;background:var(--paper);border-left:3px solid var(--mid-blue);border-radius:8px;padding:10px;white-space:normal;overflow-wrap:anywhere;margin:8px 0 2px}
-#mirrorForm {background:var(--light-tint);border-radius:18px;padding:5px}
-#mirrorForm button {width:auto}
-#mirrorForm:focus-within {outline:2px solid var(--action)}
-#mirrorRun {font-size:13px;padding:9px 12px;color:var(--action);background:var(--light-tint)}
-@media(min-width:931px) and (max-width:1150px){nav a{padding:10px 5px;font-size:13px}}
-@media(max-width:930px){nav a{min-width:0;font-size:clamp(8px,2.2vw,11px);white-space:nowrap}}
-#knowledge p,article details {overflow-wrap:anywhere}
-#knowledge button,#newChat,#newPrivate,#mirrorLater,#mirrorRetry {padding:8px;color:var(--action)}
+#knowledge button,#newChat,#newPrivate {padding:8px;color:var(--action)}
 #knowledge small,article summary {opacity:.85;font-size:13px}
 article summary {cursor:pointer;margin-top:8px}
 #deleteChat {font-size:13px}
 #chatDay {min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #inbox>.row {flex-wrap:wrap}
-#mirrorAttach,#mirrorQuote {overflow-wrap:anywhere;min-width:0}
-#mirrorResults article>button {margin:4px;font-size:13px}
 #knowledge p {margin:12px 0 20px}
 #knowledge h3 {margin-top:18px}
-#knowledge button:hover,#mirrorLater:hover,#mirrorRetry:hover {text-decoration:underline}
+#knowledge button:hover {text-decoration:underline}
 
-#espejo .row:has(#closeMirror) {flex-wrap:wrap}
-#closeMirror,#follow button {font-size:13px;padding:8px;color:var(--action);background:var(--light-tint);border-radius:10px;margin:3px}
+
 #follow p {padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 #follow .source {text-align:left;white-space:normal}
 #fixMood,#journal {font-size:13px;color:var(--tint);background:transparent;text-decoration:underline;padding:6px}
@@ -221,11 +161,7 @@ article summary {cursor:pointer;margin-top:8px}
 .release-card {margin-top:18px}
 .release-heading {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px}
 .version-current {color:var(--ink);background:var(--tint);padding:5px 10px;border-radius:14px;font-size:14px}
-.release-history {margin-top:12px}
-.release-history summary,.install-options summary {padding:10px 0;cursor:pointer;min-height:44px}
-#releaseHistory {padding-inline-start:14px;border-inline-start:2px solid var(--line)}
-#releaseHistory details+details {border-top:1px solid var(--line)}
-#releaseHistory p {margin:4px 0 12px;overflow-wrap:anywhere}
+.install-options summary {padding:10px 0;cursor:pointer;min-height:44px}
 .install-options {display:flex;align-items:baseline;flex-wrap:wrap;gap:0 18px;margin-top:14px}
 .android-download {display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:8px 14px;border-radius:14px;background:var(--ink);color:var(--paper);font-size:14px;font-weight:650}
 .android-download:hover {background:var(--action)}
@@ -261,3 +197,10 @@ body {padding-inline:max(5%,env(safe-area-inset-left)) max(5%,env(safe-area-inse
 #personality details[open] {display:block}
 #feeling {overflow-wrap:anywhere;font-size:clamp(20px,2.3vw,29px)}
 @media(max-width:560px){#chat h2 {flex-wrap:wrap;gap:5px}#chatDay{order:5;width:100%}}
+
+/* Calendario de ánimo */
+.mood-legend {display:flex;flex-wrap:wrap;gap:8px 14px;margin:16px 0;font-size:13px;color:var(--muted)}
+.mood-legend span::before {content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--mood-color);margin-right:6px}
+#calendar button.recorded {color:white}
+#notifications {position:fixed;inset:auto;margin:0;width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 110px);overflow:auto;z-index:12;box-shadow:0 10px 36px var(--shadow-medium)}
+#notifications .row {margin-bottom:8px}
