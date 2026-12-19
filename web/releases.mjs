@@ -1,6 +1,11 @@
 // Public functional history, grouped by feature release. Each entry lists all shipped patch numbers.
 const releases = [
-  ['0.26', ['0.26.0'], 'AlegrIA desarrolla su postura en los debates y revisa las respuestas para evitar preguntas repetitivas.'],
+  ['0.26', ['0.26.0', '0.26.1', '0.26.2', '0.26.3'], '', {
+    '0.26.3': 'El historial muestra cada parche y sus cambios. Las instrucciones del proyecto ahora exigen actualizar este historial en cada entrega.',
+    '0.26.2': 'Mejora la detección de preguntas dirigidas y revisa las respuestas para evitar atribuir intenciones sin fundamento.',
+    '0.26.1': 'Adapta las respuestas cuando alguien se siente poco escuchado y reduce ciertos cierres repetitivos.',
+    '0.26.0': 'AlegrIA desarrolla su postura en los debates y revisa las respuestas para evitar preguntas repetitivas.'
+  }],
   ['0.25', ['0.25.0'], 'Chat entiende mejor las referencias a personas, desarrolla opiniones y permite copiar conversaciones completas o parciales. Inicio muestra la evolución del ánimo y rasgos de personalidad desplegables.'],
   ['0.24', ['0.24.0'], 'AlegrIA inicia conversaciones con mensajes en el chat y avisos en la campana, iPhone y Android. Configura hasta 24 mensajes al día, los temas, los horarios y las pausas. El retrato vuelve a sus colores originales.'],
   ['0.23', ['0.23.0', '0.23.1'], 'Instala AlegrIA en Android o desde Safari en iPhone y iPad. Usa tu cuenta en la web y las apps, descarga el APK más reciente y consulta el historial desde Inicio. La 0.23.1 unifica la paleta azul de la interfaz y los iconos en todas las plataformas.'],
@@ -32,14 +37,23 @@ export const currentVersion = releases[0][1].at(-1)
 
 document.querySelector('#currentVersion').textContent = currentVersion
 const history = document.querySelector('#releaseHistory')
-for (const [series, versions, description] of releases) {
+for (const [series, versions, description, changes] of releases) {
   const entry = document.createElement('details')
   const title = document.createElement('summary')
   title.textContent = `Versión ${series}`
   const numbers = document.createElement('small')
   numbers.textContent = versions.join(' · ')
-  const summary = document.createElement('p')
-  summary.textContent = description
-  entry.append(title, numbers, summary)
+  entry.append(title, numbers)
+  if (changes) {
+    for (const version of [...versions].reverse()) {
+      const summary = document.createElement('p')
+      summary.textContent = `${version} · ${changes[version]}`
+      entry.append(summary)
+    }
+  } else {
+    const summary = document.createElement('p')
+    summary.textContent = description
+    entry.append(summary)
+  }
   history.append(entry)
 }

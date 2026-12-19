@@ -1,5 +1,10 @@
 # Historial de AlegrIA
 
+## v0.26.3 · 2026-12-19
+
+- Exige registrar cada entrega en el historial visible de Inicio mediante AGENTS.md y la skill del proyecto.
+- Muestra los cambios de cada parche de la serie 0.26 en la web.
+
 ## v0.26.2 · 2026-12-18
 
 - Unifica la separación de mensajes de la interfaz y la revisión. Detecta preguntas dirigidas incluso después de un punto en la misma línea y en respuestas con cita.

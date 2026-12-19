@@ -1,4 +1,4 @@
-# AlegrIA · 0.26.2
+# AlegrIA · 0.26.3
 
 La paleta visual de AlegrIA combina azul tinta `#102B46`, celeste `#77CCF4` y fondo claro `#F3F8FC`. Los tonos secundarios de la interfaz se derivan de esos tres colores.
 
@@ -9,7 +9,7 @@ Abre [AlegrIA](https://alegria.cceronn.workers.dev/) y usa tu cuenta habitual. L
 - **iPhone y iPad.** Abre el sitio en Safari, toca **Compartir → Agregar a pantalla de inicio**, activa **Abrir como app web** si aparece y toca **Agregar**. El icono abre AlegrIA como una app. Si se pierde la conexión, AlegrIA muestra un aviso y necesita internet para volver a consultar tu cuenta.
 - **Android.** Pulsa **Descargar para Android** en la pantalla de acceso o al final de Inicio. Abre el APK descargado. Android puede pedirte autorizar la instalación desde el navegador o gestor de archivos que lo abre. Para actualizar, vuelve a descargarlo desde ese mismo enlace e instálalo sobre tu app. El APK requiere Android 8 o posterior.
 
-La tarjeta **Versiones de AlegrIA**, al final de Inicio, muestra la versión actual y permite desplegar los resúmenes de todas las series, con sus números de versión.
+La tarjeta **Versiones de AlegrIA**, al final de Inicio, muestra la versión actual y permite desplegar los resúmenes de todas las series. Desde la serie 0.26, cada parche incluye su propio resumen. Cada entrega debe actualizar `web/releases.mjs` junto con este archivo y `CHANGELOG.md`.
 
 ### Publicar otra versión de Android
 
