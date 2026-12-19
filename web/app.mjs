@@ -36,7 +36,10 @@ async function request(path,body={}) {
   await save()
   if(dirty) return notice('Hay cambios sin guardar. Revisa la conexión.')
   try { return await api(path,{...body,name,version}) }
-  catch(e) { notice(e.message) }
+  catch(e) {
+    if(path==='dialogue'&&e.data?.deviceInput)return e.data
+    notice(e.message)
+  }
 }
 function refresh() {
   setTimeout(reviewInsights,1200)
@@ -98,7 +101,7 @@ async function api(path, body={}) {
       (ref ? ' Referencia: '+ref : ''))
   }
   if (response.status === 401 && name) location.reload()
-  if (!response.ok) throw Error(data.message)
+  if (!response.ok) throw Object.assign(Error(data.message),{data})
   return data
 }
 el('switch').onclick = () => {
@@ -573,11 +576,17 @@ el('resume').onclick=()=>{state.chooseThread=false;change();render();input.focus
 el('fresh').onclick=()=>create(false)
 document.querySelector('nav a[href="#chat"]').onclick=()=>openChat(null)
 let promptTimer
+const deviceTurns=new WeakMap()
+function deviceTurn(){
+  const turn=deviceTurns.get(state.messages.at(-1))
+  return turn?.thread===state.thread&&turn?.revision===state.revision&&turn?.version===version&&
+    turn?.retryAt>Date.now()&&turn
+}
 function schedulePrompt() {
   clearTimeout(promptTimer)
   el('ask').hidden = true
   if (!state || document.hidden || el('chat').hidden) return
-  if (busy || attachment || el('messageActions').open || selected!==state.thread || el('conversation').hidden) return
+  if (busy || deviceTurn() || attachment || el('messageActions').open || selected!==state.thread || el('conversation').hidden) return
   const delay = waitTime(state)
   if (delay == null) return
   promptTimer = setTimeout(()=>{
@@ -628,13 +637,16 @@ function dashboard() {
 
 }
 function update() {
+  const device=deviceTurn()
+  el('devicePanel').hidden=!device||busy||!!state.draft.trim()||!!attachment||state.quote!=null
+  el('deviceStatus').textContent=device?.message||''
   input.disabled=busy || state.chooseThread
   el('attach').disabled=input.disabled
   el('removeFile').disabled=busy
   el('removeFile').hidden=!attachment
   el('removeFile').textContent=attachment?'× '+fileLabel(attachment):''
   el('send').disabled = input.disabled || (!state.draft.trim()&&!attachment)
-  el('finish').hidden=state.prefs?.replyMode!=='Al enviar'
+  el('finish').hidden=state.prefs?.replyMode!=='Al enviar'&&!device
   el('finish').disabled = busy || !state.pending || !!state.draft.trim() || !!attachment
   el('deleteAllChats').disabled=busy||!state.chats.length
   el('analyzeDecision').hidden=!active(state)?.decisionMode
@@ -796,7 +808,7 @@ function render() {
     meta.className='messageMeta'
     meta.title='Reaccionar o gestionar mensaje'
     const time=message.at?new Date(message.at).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'}):''
-    meta.textContent=[reactionLabels.get(message.reaction),feedbackLabels[message.conversationFeedback],message.edited?'Editado':'',time,'•••'].filter(Boolean).join('  ')
+    meta.textContent=[reactionLabels.get(message.reaction),feedbackLabels[message.conversationFeedback],message.device?'IA del PC':'',message.edited?'Editado':'',time,'•••'].filter(Boolean).join('  ')
     meta.setAttribute('aria-label',meta.title+' '+meta.textContent)
     meta.onclick=()=>options(index)
     trace(bubble,message)
@@ -894,20 +906,42 @@ document.querySelector('#chat form').onsubmit = async event => {
 }
 el('finish').onclick=()=>answerChat()
 el('analyzeDecision').onclick=()=>answerChat(true)
-async function answerChat(analyzeNow=false){
+el('deviceReply').onclick=()=>{
+  const turn=deviceTurn()
+  if(turn)answerChat(turn.deviceInput.analyzeNow,turn)
+}
+async function answerChat(analyzeNow=false,device=null){
   if(busy||attachment||state.quote!=null||(!analyzeNow&&!state.pending)||state.draft.trim())return
   if(!active(state)?.decisionMode&&state.pending===1&&state.messages.at(-1)?.thread===state.thread&&sayGoodbye(state)){
     change();refresh();render();return
   }
   busy=true;update()
   const original=state.messages.at(-1),revision=state.revision
-  const response=await request('dialogue',{confirmed:true,today:dayKey(Date.now()),analyzeNow})
-  busy=false
+  let response
+  try{
+    if(device){
+      const r=await fetch('http://127.0.0.1:4176/respuesta',{method:'POST',credentials:'omit',redirect:'error',
+        headers:{'Content-Type':'application/json'},body:JSON.stringify(device.deviceInput),signal:AbortSignal.timeout(175000)})
+      if(!r.ok)throw Error()
+      const {text}=await r.json()
+      if(typeof text!=='string'||!text.trim())throw Error()
+      response={text,dependencies:device.dependencies,used:['IA del PC · Conversación reciente']}
+    }else response=await request('dialogue',{confirmed:true,today:dayKey(Date.now()),analyzeNow})
+  }catch{
+    if(!device)notice('No se pudo completar la solicitud.')
+    else notice('Revisa que el motor de AlegrIA esté abierto en este PC y permite el acceso local.')
+  }finally{busy=false}
   if(original!==state.messages.at(-1)||revision!==state.revision)return render()
+  if(response?.deviceInput){
+    nextReview=response.retryAt
+    deviceTurns.set(original,{...response,thread:state.thread,revision,version})
+    response=null
+  }
   if(!response) {
     el('closeWithoutAI').hidden=!state.pending
     restartPrompt(state);update();return
   }
+  deviceTurns.delete(original)
   const lastTurn=state.messages.findLast(m=>m.open&&m.thread===state.thread)
   if(lastTurn&&response.resolution){lastTurn.resolution=response.resolution;delete state.reflection}
   if(response.mood)state.messages[response.mood.index].feeling={...response.mood,dependencies:response.dependencies}
@@ -918,7 +952,10 @@ async function answerChat(analyzeNow=false){
   if(response.evolution)first.evolution=response.evolution
   el('closeWithoutAI').hidden=true
   if(first)first.used=response.used
-  for(const m of state.messages.slice(start))m.dependencies=response.dependencies
+  for(const m of state.messages.slice(start)){
+    m.dependencies=response.dependencies
+    if(device)m.device=true
+  }
   change();refresh();render()
   if(!el('chat').hidden)input.focus()
 }
@@ -1164,6 +1201,7 @@ async function reviewInsights(){
     await save()
     if(dirty||busy)return
     const result=await api('insights',{name,version})
+    if(result.pending){nextReview=result.retryAt;return}
     if(document.hidden||busy)return
     const current=insightPlan(state)
     for(const key of ['traits','mood']){

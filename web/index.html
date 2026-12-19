@@ -220,6 +220,11 @@
     <h2><button id="back" aria-label="Volver a los chats">‹</button><img src="/alegria.png" alt=""><span id="chatTitle"></span><small id="chatDay"></small><button id="copyChat">Copiar</button><button id="deleteChat">Eliminar</button></h2>
     <div id="carry" hidden>¿Seguimos con la conversación anterior? <button id="resume">Sí, sigamos</button> <button id="fresh">Empezar otra</button></div>
     <div id="history" role="log"></div>
+    <div id="devicePanel" hidden>
+      <span role="status" id="deviceStatus"></span>
+      Con el motor de AlegrIA abierto en este PC puedes usar los últimos 10 mensajes del chat.
+      <button type="button" class="primary" id="deviceReply">Responder con IA del PC</button>
+    </div>
     <div id="ask" hidden role="group" aria-label="Respuesta de AlegrIA">
       <span aria-live="polite">¿Ya te respondo?</span>
       <button id="yes">Ya terminé, respóndeme</button><button id="later">Sigo respondiendo</button>

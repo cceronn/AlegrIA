@@ -1,5 +1,8 @@
 // Public functional history, grouped by feature release. Each entry lists all shipped patch numbers.
 export const releases = [
+  ['0.30', ['0.30.0','0.30.1'], 'El chat avisa cuándo vuelve la cuota y permite responder con la IA de este PC. Se separa la cuenta de Cloudflare, se actualizan los modelos y se evitan reintentos innecesarios.', {
+    '0.30.1': 'El análisis de ánimo queda pendiente hasta la renovación y el límite diario de la demo permite usar la IA del PC.'
+  }],
   ['0.29', ['0.29.0','0.29.1','0.29.2','0.29.3','0.29.4','0.29.5'], 'Perfil reúne Personas importantes y Referencias por aclarar. Las fichas permiten crear, editar y eliminar personas. Chat y Notificaciones sugieren añadir o vincular personas mencionadas repetidamente o descritas como importantes. Puedes seleccionar varias personas y descartar sugerencias.', {
     '0.29.5': 'El chat reintenta fuera del modo JSON cuando falla el formato y usa un modelo alternativo si falla el principal. Distingue falta de capacidad de cuota agotada.',
     '0.29.4': 'Los diagnósticos distinguen los errores locales de Workers AI y conservan referencias técnicas disponibles para investigar fallos.',

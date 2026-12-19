@@ -1,7 +1,22 @@
+export function failureMessage({stage,kind}){
+  if(stage==='formato')return 'La IA devolvió una respuesta incompleta.'
+  return ({
+    cuota_diaria:'Se agotó la cuota diaria de Cloudflare. Se renueva a las 7 p. m. de Colombia.',
+    limite_proveedor:'Cloudflare alcanzó un límite de IA. Intenta más tarde.',
+    autorizacion_proveedor:'Cloudflare rechazó el acceso a la IA. Revisa los permisos del Worker.',
+    capacidad_proveedor:'Cloudflare no tiene capacidad disponible ahora.',
+    contexto_excedido:'El contexto supera el límite del modelo. Prueba con un turno más corto.',
+    modelo_no_disponible:'El modelo de IA no está disponible.',
+    tiempo_agotado:'La IA tardó demasiado en responder.',
+    servicio_no_disponible:'El servicio de IA no está disponible ahora.',
+    solicitud_invalida:'Cloudflare rechazó el formato de la consulta.',
+    error_proveedor:'Falló la llamada a Workers AI.'
+  })[kind]||'La IA no pudo responder ahora.'
+}
+
 // Solo registra categorías técnicas. Nunca incluye mensajes, respuestas ni credenciales.
 export function failureCategory(error,stage){
   if(stage!=='proveedor')return {stage}
-  // Workers AI puede lanzar Error, cadenas u objetos con una causa anidada.
   const chain=[]
   let current=error
   for(let i=0;i<4&&current!=null;i++){
@@ -17,10 +32,12 @@ export function failureCategory(error,stage){
     Number(message.match(/\b(?:HTTP|status)\s*[:=]?\s*(4\d\d|5\d\d)\b/i)?.[1])||undefined
   const rawCode=Number(chain.map(e=>e?.code).find(c=>c!=null)||
     message.match(/\b(?:code|código)\s*[:=]\s*(\d{1,8})\b/i)?.[1]||
-    message.match(/\b(?:AiError|AIError|Inference error)\s*:\s*(\d{3,8})\b/i)?.[1])
+    message.match(/\b(?:AiError|AIError|Inference error)\s*:\s*(\d{3,8})\b/i)?.[1]||
+    message.match(/^(?:Workers AI )?(\d{4,8}):/)?.[1])
   const code=Number.isInteger(rawCode)&&rawCode>0&&rawCode<=99999999?rawCode:undefined
   const details=chain.map(e=>String(e?.name||'')).join(' ')+' '+message
-  const kind=code===3040||/out of capacity|capacity temporarily exceeded/i.test(details)?'capacidad_proveedor':
+  const kind=code===4006||/daily free allocation|used up.*neurons/i.test(details)?'cuota_diaria':
+    code===3040||/out of capacity|capacity temporarily exceeded/i.test(details)?'capacidad_proveedor':
     code===3036||http===429||/rate.?limit|quota|daily limit|too many requests|neurons.*(?:limit|exceed)/i.test(details)?'limite_proveedor':
     http===401||http===403||/unauthori[sz]ed|forbidden|authentication|permission denied/i.test(details)?'autorizacion_proveedor':
     /context (?:length|window)|too many tokens|input.*too (?:long|large)/i.test(details)?'contexto_excedido':
@@ -36,7 +53,7 @@ export function failureCategory(error,stage){
     ...(fromAI&&cloudflareReference?{cloudflareReference}:{})}
 }
 
-const alternateModel='@cf/meta/llama-3.1-8b-instruct-fast'
+const alternateModel='@cf/meta/llama-3.3-70b-instruct-fp8-fast'
 const alternateModelFailures=['error_proveedor','capacidad_proveedor','servicio_no_disponible','modelo_no_disponible','tiempo_agotado']
 
 export function dialogueRunner(run,setStage,allowed){

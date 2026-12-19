@@ -69,7 +69,7 @@ createServer(async (req, res) => {
       'Content-Length': data.length,
       'Cache-Control': 'no-store',
       ...(isApk && {'Content-Disposition':'attachment; filename="AlegrIA-Android.apk"'}),
-      'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'"
+      'Content-Security-Policy': "default-src 'self'; connect-src 'self' http://127.0.0.1:4176; img-src 'self' data:; frame-ancestors 'none'"
     }).end(req.method === 'HEAD' ? undefined : data)
   } catch (error) {
     res.writeHead(error.code === 'ENOENT' ? 404 : 500).end()

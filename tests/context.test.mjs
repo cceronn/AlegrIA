@@ -198,7 +198,9 @@ test('Solo la cuenta configurada puede conversar con la cuota agotada',async t=>
     append(state,'Hola')
     assert.ok((await call('save',{state})).ok)
   }
-  assert.equal((await otra('dialogue',{confirmed:true})).status,429)
+  const limited=await otra('dialogue',{confirmed:true})
+  assert.equal(limited.status,429)
+  assert.equal((await limited.json()).deviceInput.messages.at(-1).content,'Hola')
   assert.equal((await otra('dialogue',{name:'titular',confirmed:true})).status,409)
   const answer=await titular('dialogue',{confirmed:true})
   assert.equal(answer.status,200)
@@ -261,6 +263,45 @@ test('Memoria corregida, confirmada y eliminada con su fuente',()=>{
   assert.ok(s.decisions[1].analysis)
   assert.equal(s.reflection,undefined)
 })
+test('La cuota diaria pausa la IA hasta UTC y el PC recibe solo texto permitido del hilo',async t=>{
+  const start=Date.parse('2026-12-19T23:59:00Z')
+  t.mock.method(Date,'now',()=>start)
+  let calls=0
+  const call=await account(t,{run:async()=>{
+    if(++calls===1)throw Error('AiError: you have used up your daily free allocation of 10,000 neurons')
+    return {choices:[{message:{content:'{"reply":"Hola de nuevo."}'}}]}
+  }})('prueba')
+  const s=chat()
+  append(s,'Mensaje de otro hilo')
+  finish(s,'Respuesta anterior')
+  newChat(s,true)
+  append(s,'Mi contraseña es reservada')
+  append(s,'Hola')
+  assert.ok((await call('save',{state:s})).ok)
+  for(let i=0;i<2;i++){
+    const res=await call('dialogue',{confirmed:true})
+    assert.equal(res.status,429)
+    const data=await res.json()
+    assert.equal(data.retryAt,start+60000)
+    assert.match(data.message,/7 p\. m\./)
+    assert.doesNotMatch(JSON.stringify(data.deviceInput),/reservada|otro hilo|Respuesta anterior/)
+    assert.deepEqual(data.deviceInput.messages.at(-1),{role:'user',content:'Hola'})
+  }
+  assert.equal(calls,1)
+  assert.equal((await (await call('session')).json()).state.pending,2)
+  const normal=chat()
+  append(normal,'Hoy estoy feliz')
+  finish(normal,'Me alegro')
+  assert.ok((await call('save',{state:normal})).ok)
+  assert.deepEqual(await (await call('insights')).json(),{pending:true,retryAt:start+60000})
+  assert.equal(calls,1)
+  assert.ok((await call('save',{state:s})).ok)
+  Date.now.mock.mockImplementation(()=>start+60001)
+  const res=await call('dialogue',{confirmed:true})
+  assert.equal((await res.json()).text,'Hola de nuevo.')
+  assert.equal(calls,2)
+})
+
 test('Workers AI real recupera la ocupación desde SQLite temporal',{skip:process.env.ALEGRIA_LIVE!=='1'},async t=>{
   const call=await account(t,workersAI)('prueba')
   const s=chat()

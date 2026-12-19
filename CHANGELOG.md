@@ -1,5 +1,16 @@
 # Historial de AlegrIA
 
+## v0.30.1 · 2026-12-19
+
+- Aplaza el análisis de ánimo hasta la renovación de la cuota sin borrar resultados previos. Muestra el respaldo local también al alcanzar el límite de la demo.
+
+## v0.30.0 · 2026-12-19
+
+- Separa la sesión de Wrangler y fija la cuenta de AlegrIA para evitar confusiones entre proyectos.
+- Reconoce la cuota diaria de Workers AI, informa cuándo se renueva y pausa los intentos redundantes. Admite respuestas en formato de chat y usa Llama 4 Scout para el chat y las lecturas.
+- Permite responder desde el PC con un motor opcional de Windows cuando se agota la cuota. Filtra el hilo y marca los mensajes generados localmente.
+- Añade pruebas de aislamiento y recuperación tras la renovación de la cuota.
+
 ## v0.29.5 · 2026-12-19
 
 - Recupera respuestas del chat con un reintento fuera del modo JSON de Workers AI y usa un modelo alternativo cuando falla el principal.

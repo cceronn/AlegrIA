@@ -1,4 +1,4 @@
-# AlegrIA · 0.29.5
+# AlegrIA · 0.30.1
 
 La paleta visual de AlegrIA combina azul tinta `#102B46`, celeste `#77CCF4` y fondo claro `#F3F8FC`. Los tonos secundarios de la interfaz se derivan de esos tres colores.
 
@@ -11,11 +11,19 @@ Abre [AlegrIA](https://alegria.cceronn.workers.dev/) y usa tu cuenta habitual. L
 
 Inicio muestra la versión actual de AlegrIA. Configuración reúne la instalación para Android y PWA, los controles de cuenta, las preferencias y la privacidad. El registro técnico de cambios se mantiene en CHANGELOG.md y web/releases.mjs.
 
+### Cuando se agota la cuota de IA
+
+La cuota gratuita de Workers AI se renueva a las 00:00 UTC (7 p. m. en Colombia). Es compartida por los modelos de la cuenta. El código 4006 pausa las consultas en esa instancia hasta la renovación. El turno permanece abierto. El chat y las lecturas usan Llama 4 Scout y el chat conserva Llama 3.3 como respaldo ante errores temporales.
+
+En Windows x64 puedes ejecutar `Instalar-motor.ps1` una vez para descargar y verificar llama.cpp y Qwen2.5 1.5B Instruct (unos 1,15 GB). Ejecuta **Iniciar-motor.cmd** y deja la consola abierta. Al agotarse la cuota de Cloudflare o el límite diario de la demo, pulsa **Responder con IA del PC** en el chat de este equipo. Permite la conexión local si el navegador la solicita. Cierra con Ctrl+C. No queda instalado como servicio.
+
+El respaldo usa hasta diez mensajes recientes del hilo activo, con un máximo de 3800 caracteres. No analiza archivos, perfil ni memoria de otros chats. Funciona en este PC con el sitio de producción o con el servidor local del puerto 4173. El motor escucha solo en 127.0.0.1 (4176 y 4177). El navegador necesita conexión para acceder a la cuenta y guardar los resultados, que se identifican como **IA del PC**.
+
 ### Diagnosticar errores de respuesta
 
 Después de publicar esta versión, si Chat muestra una referencia, abre **Cloudflare → Workers & Pages → alegria → Observability** y busca esa referencia en los registros. El evento `Fallo de respuesta de AlegrIA` indica la etapa `contexto`, `proveedor`, `formato` o `procesamiento`. En fallos del proveedor puede incluir una categoría y un código HTTP. El evento omite el texto del chat y las credenciales.
 
-Para observar una reproducción en tiempo real, desde la carpeta del proyecto ejecuta `npx wrangler tail` y vuelve a solicitar la respuesta. Un código 429 apunta a un límite del proveedor, 401 o 403 a autorización y 5xx a un fallo del servicio. Si aparece `formato`, revisa la salida estructurada del modelo. Los registros anteriores a esta versión pueden carecer de referencias.
+Para observar una reproducción en tiempo real, desde la carpeta del proyecto ejecuta `node cloudflare.mjs tail` y vuelve a solicitar la respuesta. Un código 429 apunta a un límite del proveedor, 401 o 403 a autorización y 5xx a un fallo del servicio. Si aparece `formato`, revisa la salida estructurada del modelo. Los registros anteriores a esta versión pueden carecer de referencias.
 
 ### Publicar otra versión de Android
 
@@ -121,7 +129,7 @@ Chat distingue contradicción real, cambio de opinión, cambio de circunstancias
 
 En Chat, Enter envía y Mayús + Enter añade una línea. Cada envío reinicia la espera predeterminada de cinco segundos. **Ya terminé, respóndeme** solicita la respuesta y **Sigo respondiendo** reinicia la espera. Un borrador, una cita o un archivo por enviar detienen el aviso. En **Configuración → Personalizar a AlegrIA** puedes cambiar la espera o elegir **Al enviar**. En **Tomar decisión**, enviar un mensaje solicita la siguiente pregunta.
 
-Para usar el servidor local, instala las dependencias con `npm ci` y usa `npx wrangler login` si no tienes sesión de Cloudflare. Ejecuta `node server.mjs` y abre la dirección que muestra. Si el puerto está ocupado, usa `$env:PORT=4174` en PowerShell antes de arrancar. Con varias cuentas de Cloudflare define CLOUDFLARE_ACCOUNT_ID.
+Para usar el servidor local, instala las dependencias con `npm ci` y usa `node cloudflare.mjs login` si no tienes sesión de Cloudflare. Ejecuta `node server.mjs` y abre la dirección que muestra. Si el puerto está ocupado, usa `$env:PORT=4174` en PowerShell antes de arrancar. La cuenta de producción está fijada en wrangler.jsonc. Usa `node cloudflare.mjs whoami` para comprobar la sesión aislada de AlegrIA.
 
 El servidor usa la sesión de Wrangler sin enviar el token al navegador. Requiere internet. Consulta más abajo cómo se selecciona el contexto. AlegrIA aplica una cuota de demo de 40 solicitudes de IA por día UTC, compartida entre las cuentas de cada base de datos. Las pruebas con el proveedor real también consumen cuota de Workers AI.
 

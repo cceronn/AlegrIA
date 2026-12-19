@@ -36,6 +36,8 @@ test('La referencia del proveedor se distingue de errores locales sin registrar 
   assert.equal(failureCategory('AiError: 3040: Out of Capacity','proveedor').kind,'capacidad_proveedor')
   assert.equal(failureCategory({status:429,code:3040},'proveedor').kind,'capacidad_proveedor')
   assert.equal(failureCategory({code:3036},'proveedor').kind,'limite_proveedor')
+  assert.equal(failureCategory(providerError({status:429,code:4006}),'proveedor').kind,'cuota_diaria')
+  assert.equal(failureCategory(providerError(Error('4006: daily free allocation')),'proveedor').kind,'cuota_diaria')
 })
 
 test('El chat sale del modo JSON ante un rechazo del esquema y evita reintentar límites o permisos',async()=>{
@@ -66,7 +68,7 @@ test('Al confirmar el turno se usa otro modelo si el principal falla y se conser
   const api=createApi((sql,...args)=>db.prepare(sql).all(...args),()=>Buffer.alloc(32),
     {run:async(model,input)=>{
       calls.push({model,input})
-      if(model.includes('70b'))throw new TypeError('internal error; reference = abcdef1234567890')
+      if(model.includes('scout'))throw new TypeError('internal error; reference = abcdef1234567890')
       if(failBoth)throw Error('HTTP 503 contenido privado')
       return {response:'{"reply":"Cuéntame qué pasó."}'}
     }})
@@ -89,9 +91,9 @@ test('Al confirmar el turno se usa otro modelo si el principal falla y se conser
   assert.equal(session.state.messages.at(-1).text,'Hoy fue un día ocupado.')
   assert.equal(session.state.messages.at(-1).open,true)
   assert.equal(calls.length,2)
-  assert.match(calls[0].model,/70b/)
+  assert.match(calls[0].model,/scout/)
   assert.equal(calls[0].input.response_format.type,'json_schema')
-  assert.match(calls[1].model,/8b/)
+  assert.match(calls[1].model,/70b/)
   assert.equal(calls[1].input.response_format,undefined)
   assert.deepEqual(calls[1].input.messages.slice(1),calls[0].input.messages.slice(1))
   failBoth=false
