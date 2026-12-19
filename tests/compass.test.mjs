@@ -5,9 +5,8 @@ import {createApi} from '../accounts.mjs'
 import {selectContext} from '../context.mjs'
 import {dayKey,initial,prepareChats,newChat,send,finish} from '../web/chat.mjs'
 import {dimensions} from '../web/decisions.mjs'
-import {canCompareCompass,compassFields,compassMirrorLines,compassProposals,currentCompass,dismissCompass,
+import {compassFields,compassProposals,currentCompass,dismissCompass,
   nextCompassReview,reconcileCompass,recordCompassReview,saveCompass} from '../web/compass.mjs'
-import {analyzeMirror,archiveMirror,mirrorLines} from '../web/mirror.mjs'
 
 const base=new Date(2025,3,1,12).getTime(),day=86400000
 const message=(text,at=base,extra={})=>({mine:true,text,at,day:dayKey(at),thread:'public',...extra})
@@ -67,40 +66,6 @@ test('Conserva la evolución, retira datos derivados al editar fuentes y mantien
   assert.equal(s.compass.reviews.length,2)
 })
 
-test('El Espejo usa evidencia fechada, reconoce coherencia y respeta temas aclarados o archivados',async()=>{
-  const s=state([message('Trabajé todos los domingos.'),message('Reservé el domingo para mi familia.',base+3*day),
-    message('Quiero reservar más tiempo para mi familia.',base+4*day)])
-  saveCompass(s,'priorities','Reservar los domingos para mi familia',{now:base+day})
-  s.decisions=[{id:'trabajo',question:'Turnos los fines de semana',choice:'Dejar libre el domingo',choiceAt:base+2*day}]
-  s.goals=[{title:'Cuidar mi tiempo familiar',created:base,steps:[
-    {title:'Compartir los domingos',created:base,kind:2,days:{[dayKey(base+4*day)]:true,[dayKey(base+5*day)]:false}}
-  ]}]
-  const lines=compassMirrorLines(s,mirrorLines(s.messages,s))
-  const anchor=lines.find(line=>line.tipo==='Brújula confirmada')
-  const choice=lines.find(line=>line.tipo==='Elección')
-  const habit=lines.find(line=>line.tipo==='Hábito registrado')
-  assert.ok(canCompareCompass([anchor,choice]))
-  assert.equal(canCompareCompass([anchor]),false)
-  const observation=(tipo,fuentes)=>({tipo,fuentes,lectura:'Reservaste tiempo para tu familia.',pregunta:'¿Cómo te funcionó?'})
-  const {items}=await analyzeMirror({run:async()=>({response:{hallazgos:[
-    observation('Posible tensión',[anchor.id,0]),observation('Coherencia',[anchor.id,-900]),
-    observation('Coherencia',[anchor.id,2]),
-    observation('Coherencia',[anchor.id,choice.id,habit.id,1])
-  ]}})},lines)
-  assert.equal(items.length,1)
-  assert.deepEqual(items[0].ids,[1])
-  assert.ok(items[0].evidence.includes(anchor.key)&&items[0].evidence.includes(choice.key))
-  s.mirror.push({text:'Lectura',at:base+6*day,ids:[1],evidence:items[0].evidence,dependencies:items[0].evidence},
-    message('Te aclaro que ese domingo era un caso excepcional.',base+7*day,{thread:undefined}))
-  const next=()=>compassMirrorLines(s,mirrorLines(s.messages,s))
-  assert.ok(next().every(line=>line.key!==choice.key&&line.key!==habit.key&&line.id!==1))
-  assert.ok(archiveMirror(s))
-  assert.ok(next().every(line=>line.key!==choice.key&&line.id!==1))
-  s.goals[0].steps[0].days[dayKey(base+4*day)]=false
-  assert.ok(reconcileCompass(s))
-  assert.ok(s.messages.find(m=>m.at===base+6*day).excluded)
-})
-
 test('La API usa la brújula vigente en sus consultas existentes y la aísla de chats privados y otras cuentas',async t=>{
   const db=new DatabaseSync(':memory:'),requests=[]
   t.after(()=>db.close())
@@ -138,19 +103,14 @@ test('La API usa la brújula vigente en sus consultas existentes y la aísla de 
   s.decisions=[{id:decisionId,question:'Proyecto de fin de semana',options:['Aceptar','Esperar'],
     choice:'Guardar el domingo para mi familia',choiceAt:base+day}]
   assert.ok((await a('save',{state:s})).ok)
-  const mirror=await a('mirror')
-  assert.equal(mirror.status,200)
-  const finding=await mirror.json()
-  assert.ok(finding.items[0].evidence.includes(anchor.key))
-  assert.ok(finding.items[0].evidence.every(key=>finding.dependencies.includes(key)))
-  assert.ok(requests[0].mensajes.every(line=>!Object.hasOwn(line,'key')))
+  assert.equal((await a('mirror')).status,404)
   s.draft='Estoy considerando un proyecto todos los fines de semana.'
   send(s)
   assert.ok((await a('save',{state:s})).ok)
   const dialogue=await a('dialogue',{confirmed:true})
   assert.equal(dialogue.status,200)
   assert.ok((await dialogue.json()).dependencies.includes(anchor.key))
-  assert.equal(requests[1].contexto.brujula[0].declaracion,'Tiempo para mi familia')
+  assert.equal(requests[0].contexto.brujula[0].declaracion,'Tiempo para mi familia')
   finish(s,'Pensémoslo.')
   assert.ok((await a('save',{state:s})).ok)
   const analysis=await a('decision',{id:decisionId})

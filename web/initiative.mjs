@@ -1,12 +1,12 @@
 import {events,adjustEvent} from './follow.mjs'
 import {dayKey,fold,finish} from './chat.mjs'
-import {history,evaluate} from './goals.mjs'
-import {goalText,relationshipBlocked,relationshipIndex} from './relationships.mjs'
+import {history,completed} from './activity.mjs'
+import {relationshipBlocked,relationshipIndex} from './relationships.mjs'
 import {conversationSignals,normalized,publicConversation,topicBlocked,topicKeys,topics,unavailable,unfinishedTopics} from './conversation.mjs'
 import {emotion} from './follow.mjs'
 
 export const defaults={enabled:false,morning:true,events:true,commitments:true,routine:true,evening:true,
-  casual:false,revisit:false,personal:false,checkin:true,prepare:true,goals:true,followup:false,pause:false,weekly:false,
+  casual:false,revisit:false,personal:false,checkin:true,prepare:true,followup:false,pause:false,weekly:false,
   intensity:'normal',start:'07:00',night:'20:00',end:'22:00',limit:3,days:[0,1,2,3,4,5,6]}
 const pacing={gentle:{idle:60,gap:180},normal:{idle:30,gap:90},lively:{idle:20,gap:60}}
 const hour=3600000, dayMs=24*hour
@@ -85,7 +85,7 @@ export function agenda(messages,now,facts=[],calendar=initiativeClock(now)){
       if(due!==today&&!(event&&due===yesterday))continue
       if(task){
         const title=task[2].replace(/\b(hoy|pasado manana|manana|(?:el )?(?:proximo )?(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo))\b/g,'').replace(/\d{4}-\d\d-\d\d/g,'').trim()
-        if(evaluate({title,steps:[],created:m.at+1,start:due},facts,today).direct.done)continue
+        if(completed(title,m.at+1,facts))continue
       }
       const title=original.slice(0,120)
       const kind=event?'events':'commitments'
@@ -140,11 +140,9 @@ function candidates(s,now,p,messages,relationships,calendar,direct){
     list.push({kind:'evening',text:(formal?'¿Cómo terminó su día':'¿Cómo terminó tu día')+who+'?'})
   const blocked=value=>relationshipBlocked(relationships,value,'initiative')
   const available=messages.filter(m=>!blocked(m))
-  const facts=p.commitments||p.routine||direct&&p.goals?history(available,today).facts:[]
-  const archived=new Set(s.messages.filter(m=>m.fromMirror).flatMap(m=>m.ids||[]).map(i=>s.messages[i]))
+  const facts=p.commitments||p.routine?history(available,today).facts:[]
   if(p.events||direct&&p.prepare)for(const row of events(s,now,today).reverse()){
     if(blocked(row.m)||blocked(row.update)||blocked(row.title))continue
-    if(!row.manual&&(row.m.fromMirror||archived.has(row.m)))continue
     if(!row.manual&&row.due<near(-7))continue
     if(direct&&p.prepare&&row.due===near(1)&&['Futuro','Aplazado'].includes(row.status)){
       list.push({kind:'prepare',key:'event:'+row.key+':before',dependencies:[row.m.at],
@@ -158,7 +156,7 @@ function candidates(s,now,p,messages,relationships,calendar,direct){
     list.push({kind:'events',key,row,dependencies:[row.m.at,...(relationships.sourcePeople.get(row.m)||[]).map(p=>'person:'+p.id)],
       text:'Me contaste «'+row.title+'». '+(after?'¿Cómo te fue?':'¿Cómo te sientes al respecto?')})
   }
-  if(p.commitments)list.push(...agenda(available.filter(m=>!m.private&&!m.open&&!m.fromMirror&&!archived.has(m)&&!Object.values(m.follow||{}).some(r=>r.status)),now,facts,calendar).filter(item=>item.kind==='commitments'))
+  if(p.commitments)list.push(...agenda(available.filter(m=>!m.private&&!m.open&&!Object.values(m.follow||{}).some(r=>r.status)),now,facts,calendar).filter(item=>item.kind==='commitments'))
   if(p.commitments)for(const person of relationships.people.values()){
     if(!person.label||person.exclude.initiative)continue
     const row=person.timeline.find(row=>row.kind==='pending'&&!row.closed&&row.at&&now-row.at<7*86400000&&dayKey(row.at)<today)
@@ -167,29 +165,6 @@ function candidates(s,now,p,messages,relationships,calendar,direct){
     if((row.m?.relAsked?.includes(row.pos)||row.asked)&&s.invitations?.active!==key)continue
     list.push({kind:'commitments',key,relationship:row,dependencies:[row.at,'person:'+person.id],
       text:'La última vez mencionaste un pendiente con '+person.label+'. ¿Pudiste retomarlo?'})
-  }
-  if((p.routine||p.commitments||direct&&p.goals)&&s.goals?.length){
-    for(const goal of s.goals){
-      if(blocked(goalText(goal)))continue
-      const result=evaluate(goal,facts,today)
-      if(direct&&p.goals){
-        const key='goal:'+(goal.created??goal.title)
-        const latest=[goal.updated,result.direct.latest,...result.steps.map(step=>step.latest)].filter(Boolean).sort().at(-1)
-        if(result.percent===100&&latest>=near(-7))
-          list.push({kind:'goals',key:key+':done',text:'Completaste «'+goal.title+'». ¿Qué te ayudó a lograrlo?'})
-        else if(result.percent<100)
-          list.push({kind:'goals',key,text:'¿Quieres elegir un paso pequeño para avanzar en «'+goal.title+'»?'})
-      }
-      if(result.percent===100)continue
-      const due=[goal,...result.steps.filter(step=>!step.done).map(step=>step.item)].find(item=>item.due===today)
-      if(due&&p.commitments)list.push({kind:'commitments',text:'Hoy vence «'+due.title+'». ¿Quieres que pensemos en el siguiente paso?'})
-      if(p.routine)for(const step of result.steps){
-        if(step.item.kind!==2||step.done)continue
-        const logged=n=>step.days.has(near(-n))
-        if(!logged(1)&&!logged(2)&&[3,4,5,6,7,8,9].filter(logged).length>=4)
-          list.push({kind:'routine',text:'Antes registrabas «'+step.item.title+'» con frecuencia. Estos dos últimos días no hay registros. ¿Cambió algo en tu rutina?'})
-      }
-    }
   }
   if(p.routine){
     const days=new Set(available.filter(m=>m.mine&&!m.private&&!m.excluded).map(m=>m.day))
@@ -220,7 +195,7 @@ export function invitation(s,now=new Date(),{direct=false,zone,unanswered=0}={})
   const pace=pacing[p.intensity]||pacing.normal
   const calendar=initiativeClock(now,zone),{day}=calendar
   const occupied=c=>c?.pending||c?.draft?.trim()||c?.quote!=null
-  if(s.chats?.some(c=>c.id===s.thread?!direct&&(c.private||c.mirror):occupied(c))||occupied(s.mirrorTurn))return null
+  if(s.chats?.some(c=>c.id===s.thread?!direct&&c.private:occupied(c)))return null
   if(!initiativeWindow(p,now,zone)||s.quietUntil>+now||
     occupied(s))return null
   const chat=publicConversation(s,{attachments:true})

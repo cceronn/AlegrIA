@@ -2,15 +2,13 @@ import {dayKey,fold,trait} from './chat.mjs'
 import {compassActivity,compassFields,compassRecords} from './compass.mjs'
 import {conversationSignals,topicBlocked} from './conversation.mjs'
 import {emotion,events,protectedSources,resolutions} from './follow.mjs'
-import {evaluate,history} from './goals.mjs'
 import {corrected,knowledge,sentences} from './knowledge.mjs'
-import {lessons} from './learning.mjs'
-import {decisionText,goalText,relationshipBlocked,relationshipIndex} from './relationships.mjs'
+import {decisionText,relationshipBlocked,relationshipIndex} from './relationships.mjs'
 
 export const areas={
   personality:'Personalidad',emotional:'Madurez emocional',thinking:'Forma de pensar',habits:'Hábitos',
   discipline:'Disciplina',relationships:'Relaciones personales',decisions:'Toma de decisiones',conflicts:'Manejo de conflictos',
-  awareness:'Autoconocimiento',goals:'Cumplimiento de objetivos',values:'Valores y prioridades',limits:'Límites',
+  awareness:'Autoconocimiento',progress:'Avances personales',values:'Valores y prioridades',limits:'Límites',
   problems:'Problemas recurrentes',strengths:'Fortalezas desarrolladas',overcome:'Dificultades superadas'
 }
 export const presets={yesterday:'Ayer',week:'Semana pasada',month:'Mes pasado',quarter:'Hace tres meses',half:'Hace seis meses',year:'Hace un año',first:'Desde que empezamos a hablar',custom:'Periodo personalizado'}
@@ -58,7 +56,7 @@ export function periods(key,today,rows=[],custom={}){
 }
 
 const kindRules=[
-  ['Avances','goals',/^(?:logre|consegui|mejore|avance|termine|complete|cumpli|pude) /,'Logro personal'],
+  ['Avances','progress',/^(?:logre|consegui|mejore|avance|termine|complete|cumpli|pude) /,'Logro personal'],
   ['Retrocesos','problems',/^(?:volvi a|empeore|falle|no pude|no logre|no cumpli|abandone|retrocedi)\b/],
   ['Actividades que dejaste','habits',/^(?:deje de|ya no (?:practico|salgo|hago|juego|toco|bailo|cocino|leo|escribo|corro|camino|pinto|nado|entreno))\b/],
   ['Dificultades superadas','overcome',/^(?:(?:por fin |ya )?(?:supere|resolvi|solucione)|logre superar)\b/,'Dificultad superada'],
@@ -84,10 +82,10 @@ const kindRules=[
   ['Aprendizajes','awareness',/^aprendi\b/],
   ['Valores y prioridades','values',/^(?:valoro|mi prioridad|para mi es (?:fundamental|importante)|mis valores)\b/],
   ['Límites','limits',/^(?:puse (?:un |mis )?limites?|dije que no|mi limite|no tolero|no permito|no estoy dispuest[oa])\b/],
-  ['Temas pendientes','goals',/^(?:debo|tengo que|me falta|mi meta es)\b/]
+  ['Temas pendientes','progress',/^(?:debo|tengo que|me falta|mi meta es)\b/]
 ]
 const memoryArea={'Valores y principios':'values','Gustos y preferencias':'habits','Fortalezas y dificultades':'strengths',
-  'Inseguridades y miedos':'awareness','Sueños y aspiraciones':'goals','Experiencias significativas':'awareness',
+  'Inseguridades y miedos':'awareness','Sueños y aspiraciones':'progress','Experiencias significativas':'awareness',
   'Límites personales':'limits','Felicidad y malestar':'emotional','Estrategias útiles':'habits','Personalidad e hipótesis':'personality'}
 const sensitive=/\b(?:password|passwd|contrasena|credencial|token|api[ _-]?key|bearer|pin)\b|https?:\/\/[^/\s]+@/i
 const safeText=text=>typeof text==='string'&&!!text.trim()&&!sensitive.test(fold(text))
@@ -95,32 +93,19 @@ function statement(text){
   return safeText(text)&&!/[¿?«»“”"]/u.test(text)&&!/(?:^|\b)(?:dijo|dice|me conto|imagina|supongamos|quiza|posiblemente|los ejemplos)\b|^(?:si |por ejemplo|no es cierto)/.test(fold(text))
 }
 
-function sourceName(m,mirror){
-  return mirror?'El Espejo':'Chat'
-}
-
 // Se recalcula desde los originales. Los registros derivados nunca sustituyen a su fuente.
 export function evolutionEvidence(s,{inputsForReview,today=dayKey(Date.now()),index=relationshipIndex(s)}={}){
-  const excludedThreads=new Set((s.chats||[]).filter(c=>c.private||c.mirror).map(c=>c.id))
+  const excludedThreads=new Set((s.chats||[]).filter(c=>c.private).map(c=>c.id))
   const eligible=m=>m&&!m.private&&!m.excluded&&!m.open&&!m.fromMirror&&!excludedThreads.has(m.thread)&&
     !Object.values(m.follow||{}).some(r=>r.status==='Silenciado')&&safeText(corrected(m))&&!relationshipBlocked(index,m,'evolution')
   // Reconstruir aclaraciones con posiciones de cita intactas, sin usar registros fuera del alcance.
   const scoped={...s,messages:s.messages.map(m=>eligible(m)?m:{...m,excluded:true}),
-    mirror:(s.mirror||[]).map(m=>eligible(m)?m:{...m,excluded:true}),
     decisions:(s.decisions||[]).filter(d=>!d.private&&!d.excluded&&!relationshipBlocked(index,decisionText(d),'evolution'))}
   const boundaries=conversationSignals(scoped).boundaries
   const allowed=(text,m)=>safeText(text)&&!relationshipBlocked(index,text,'evolution')&&
     !boundaries.some(b=>topicBlocked([b],text)&&(!m||!m.at||m.at<=b.m.at||b.m===m))&&
     (!m||!boundaries.some(b=>b.reply===m||b.user===m||b.m===m))
   const resolved=new Set(protectedSources(scoped))
-  const archived=new Set()
-  const archivedKeys=new Set()
-  for(const m of s.messages){
-    if(!m.fromMirror)continue
-    archived.add(m)
-    for(const i of m.ids||[])archived.add(s.messages[i])
-    for(const key of m.evidence||[])archivedKeys.add(key)
-  }
   const resolvedKeys=new Set([...resolved].flatMap(m=>m?.evidence||[]))
   const liveEvidence=new Set()
   const map=new Map()
@@ -139,9 +124,9 @@ export function evolutionEvidence(s,{inputsForReview,today=dayKey(Date.now()),in
   }
   const inputs=new Map()
   const corrections=new Map(resolutions(scoped).map(row=>[row.m,row.type]))
-  for(const [isMirror,list] of [[false,scoped.messages],[true,scoped.mirror]])for(const m of list){
-    if(!m.mine||m.excluded||!Number.isFinite(m.at)||m.at<=0||archived.has(m))continue
-    const source=sourceName(m,isMirror)
+  for(const m of scoped.messages){
+    if(!m.mine||m.excluded||!Number.isFinite(m.at)||m.at<=0)continue
+    const source='Chat'
     const text=corrected(m)
     if(!allowed(text,m))continue
     inputs.set(m,source)
@@ -163,7 +148,7 @@ export function evolutionEvidence(s,{inputsForReview,today=dayKey(Date.now()),in
     }
   }
   for(const entry of knowledge(scoped)){
-    const m=(entry.origin==='Chat'?scoped.messages:scoped.mirror)[entry.index]
+    const m=scoped.messages[entry.index]
     if(!inputs.has(m)||resolved.has(m)||!statement(entry.text))continue
     add({m,source:inputs.get(m),text:entry.text,tags:[entry.category],area:[memoryArea[entry.category]||'awareness'],
       nature:entry.certainty==='Confirmado'?'Recuerdo confirmado':entry.type+' · memoria'})
@@ -174,36 +159,18 @@ export function evolutionEvidence(s,{inputsForReview,today=dayKey(Date.now()),in
     add({m:event.m,source:inputs.get(event.m),text:event.title,tags:['Acontecimientos',...(upcoming?['Temas pendientes']:[])],
       detail:[event.status,event.due].filter(Boolean).join(' · ')})
   }
-  const goalRecords=(s.goals||[]).filter(g=>!g.private&&!g.excluded&&!relationshipBlocked(index,goalText(g),'evolution'))
   const validOutcomes=new Set()
-  for(const row of compassActivity({...scoped,goals:goalRecords},today)){
+  for(const row of compassActivity(scoped,today)){
     const decision=row.decision
     const outcome=decision&&row.kind==='Resultado'
-    if(archivedKeys.has(row.key)||decision&&!allowed(row.related))continue
+    if(decision&&!allowed(row.related))continue
     const feeling=outcome&&emotion({text:scoped.decisions.find(d=>d.id===decision).outcome})
-    const added=add({...row,source:decision?'Decisiones':'Objetivos',
+    const added=add({...row,source:'Decisiones',
       tags:decision?[outcome?'Resultados':'Decisiones tomadas',...(feeling?['Ánimo']:[])]:['Avances',row.kind],
-      area:decision?['decisions',...(feeling?['emotional']:[])]:['goals',...(row.kind==='Hábito registrado'?['habits','discipline']:[])],
+      area:['decisions',...(feeling?['emotional']:[])],
       positive:row.kind==='Objetivo o paso completado'?['Logro personal']:[],feeling,nature:'Registro fechado'})
     if(added&&!resolvedKeys.has(row.key))liveEvidence.add(row.key)
     if(added&&outcome)validOutcomes.add(decision)
-  }
-  const goalMessages=s.messages.map(m=>inputs.has(m)&&!resolved.has(m)&&!archived.has(m)?{...m,text:corrected(m)}:{...m,excluded:true})
-  const {facts}=history(goalMessages,today)
-  for(const goal of goalRecords){
-    const {direct,steps}=evaluate({...goal,steps:goal.steps||[]},facts,today)
-    for(const {item,source,done,days,evidence} of [direct,...steps]){
-      const habit=item.kind===2
-      const entries=habit?[...evidence.values()].filter(fact=>days.has(fact.day)&&item.days?.[fact.day]!==true):
-        done&&source&&!item.done?[source]:[]
-      for(const fact of entries){
-        const m=s.messages[fact.index]
-        add({m,source:inputs.get(m),goal:goal.title,text:corrected(m),
-          tags:['Avances',habit?'Hábito registrado':'Objetivo o paso completado'],
-          area:habit?['goals','habits','discipline']:['goals'],
-          positive:habit?[]:['Logro personal'],detail:item.title})
-      }
-    }
   }
   const records=compassRecords(scoped)
   for(const [field,versions] of Object.entries(s.compass?.fields||{})){
@@ -211,7 +178,7 @@ export function evolutionEvidence(s,{inputsForReview,today=dayKey(Date.now()),in
     for(const version of versions){
       const origin=records.get(version.from)
       const key='compass:'+version.id
-      if(archivedKeys.has(key)||!version.text||version.from&&(!origin||!origin.m.decision&&!inputs.has(origin.m)))continue
+      if(!version.text||version.from&&(!origin||!origin.m.decision&&!inputs.has(origin.m)))continue
       const added=add({field,at:version.at,source:'Mi brújula personal',text:version.text,
         tags:['Mi brújula personal'],area:[field==='current'?'personality':field==='limits'?'limits':
           ['values','priorities','principles','essential','tradeoffs'].includes(field)?'values':'awareness'],
@@ -228,24 +195,6 @@ export function evolutionEvidence(s,{inputsForReview,today=dayKey(Date.now()),in
         tags:[row.kind==='pending'&&!row.closed?'Temas pendientes':'Relaciones'],area:['relationships'],
         nature:row.type||'Registro personal'})
     }
-  }
-  for(const lesson of lessons(scoped)){
-    if(lesson.owner.question?!allowed(decisionText(lesson.owner)):
-      !inputs.has(lesson.owner)||lesson.prior&&!inputs.has(lesson.prior))continue
-    if(!lesson.at)continue
-    const strategy=lesson.kind==='Funcionó'&&(lesson.fields.choice||/me (?:ayudo|funciono|sirvio)\b/.test(fold(lesson.fields.outcome)))
-    if(lesson.owner.question&&!validOutcomes.has(lesson.owner.id))continue
-    add({m:lesson.owner.question?undefined:lesson.owner,decision:lesson.owner.question?lesson.owner.id:undefined,at:lesson.at,
-      source:lesson.owner.question?'Decisiones':inputs.get(lesson.owner),text:lesson.fields.outcome,
-      tags:['Aprendizajes',...(lesson.kind==='Dificultad'?['Retrocesos']:strategy?['Estrategias que funcionaron']:[])],
-      nature:lesson.confirmed?'Aprendizaje confirmado':'Relato con interpretación por confirmar',area:['awareness'],
-      detail:lesson.confirmed?lesson.idea:undefined})
-  }
-  for(const m of scoped.mirror){
-    if(m.mine||!eligible(m)||resolved.has(m)||!m.at||!(m.ids?.length||m.evidence?.length))continue
-    if(m.ids?.some(i=>!inputs.has(s.messages[i])||resolved.has(s.messages[i])))continue
-    if(m.evidence?.some(key=>!liveEvidence.has(key)))continue
-    add({m,source:'El Espejo',text:corrected(m),tags:['Lecturas de El Espejo'],nature:'Hipótesis de AlegrIA'})
   }
   return [...map.values()].sort((a,b)=>a.day.localeCompare(b.day)||(a.at||0)-(b.at||0))
 }
@@ -377,7 +326,7 @@ const reportSections=['Ánimo','Acontecimientos','Avances','Retrocesos','Decisio
   'Aclaraciones','Relaciones','Momentos felices','Motivos de orgullo','Temas pendientes']
 const capacity={day:1,week:2,month:3,year:4}
 export function personalReport(rows,period,today){
-  const records=rows.filter(row=>inPeriod(row,period)&&!has(row,'Lecturas de El Espejo'))
+  const records=rows.filter(row=>inPeriod(row,period))
   const count=recordCount(records)
   const days=new Set(records.map(row=>row.day)).size
   const minimum=period.kind==='day'?2:capacity[period.kind]
@@ -407,7 +356,6 @@ export function automaticReports(rows,today){
     let from='',days=new Set(),records=[]
     for(let i=rows.length-1;i>=0;i--){
       const row=rows[i]
-      if(has(row,'Lecturas de El Espejo'))continue
       const period=reportPeriod(kind,row.day)
       if(period.to>=today)continue
       if(period.from!==from){

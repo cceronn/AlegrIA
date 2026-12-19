@@ -3,12 +3,11 @@ import assert from 'node:assert/strict'
 import {DatabaseSync} from 'node:sqlite'
 import {createApi} from '../accounts.mjs'
 import {scope} from '../context.mjs'
-import {archiveMirror,mirrorLines} from '../web/mirror.mjs'
 import {evolutionEvidence} from '../web/evolution-data.mjs'
 import {initial,prepareChats,newChat,send,finish,dayKey} from '../web/chat.mjs'
 import {invitation} from '../web/initiative.mjs'
 import {preparePeople,relationshipIndex,setPerson,mergePeople,moveRelationshipSource,
-  forgetPerson,invalidatePersonData} from '../web/relationships.mjs'
+  forgetPerson,invalidatePersonData,personSuggestions,resolvePersonSuggestion,linkMultiplePeople,initializePeople} from '../web/relationships.mjs'
 
 const base=new Date(2026,11,16,9).getTime()
 function message(text,offset=0,extra={}){
@@ -86,13 +85,13 @@ test('unión y separación conservan las fuentes; eliminar la ficha retira los d
   const s=state(first,conflict)
   preparePeople(s)
   const main=lookup(s,'Elisa')
-  const duplicate=setPerson(s,{fields:{name:'Eli'},exclude:{mirror:true}})
+  const duplicate=setPerson(s,{fields:{name:'Eli'},exclude:{evolution:true}})
   const nick=message('Ayer hablé con Eli.',120000)
   s.messages.push(nick)
   preparePeople(s)
   mergePeople(s,main,relationshipIndex(s).people.get(duplicate))
   assert.equal(relationshipIndex(s).people.size,1)
-  assert.ok(lookup(s,'Elisa').exclude.mirror)
+  assert.ok(lookup(s,'Elisa').exclude.evolution)
   assert.ok(lookup(s,'Elisa').timeline.some(row=>row.m===nick))
   const separated=setPerson(s,{fields:{name:'Eliana'}})
   moveRelationshipSource(s,nick,separated)
@@ -119,20 +118,7 @@ test('unión y separación conservan las fuentes; eliminar la ficha retira los d
   assert.ok(first.excluded&&conflict.excluded)
 })
 
-test('El Espejo conserva la identidad y la fuente al archivar su conversación',()=>{
-  const s=state()
-  s.mirror=[message('Mi amigo se llama Simón.',0,{thread:undefined}),message('Ayer hablé con él.',60000,{thread:undefined})]
-  preparePeople(s)
-  const p=lookup(s,'Simón')
-  assert.equal(p.timeline[0].origin,'El Espejo')
-  const archive=archiveMirror(s)
-  const archived=lookup(s,'Simón')
-  assert.equal(p.id,archived.id)
-  assert.equal(archived.timeline[0].m.thread,archive)
-  assert.equal(archived.timeline[0].m.fromMirror,true)
-})
-
-test('los permisos independientes cubren iniciativas, Espejo, decisiones y evolución',()=>{
+test('los permisos independientes cubren iniciativas, decisiones y evolución',()=>{
   const intro=message('Mi hermana se llama Lidia.')
   const ongoing=message('Quiero hablar con Lidia sobre el conflicto.',60000)
   const pronoun=message('Me siento triste con ella.',120000)
@@ -145,13 +131,11 @@ test('los permisos independientes cubren iniciativas, Espejo, decisiones y evolu
   assert.equal(invitation(structuredClone(s),now)?.kind,'commitments')
   setPerson(s,{id:p.id,fields:{},exclude:{initiative:true,mirror:true,evolution:true,decision:true}})
   assert.equal(invitation(s,now),null)
-  assert.deepEqual(mirrorLines(s.messages,s).map(row=>row.id),[3])
   assert.deepEqual([...new Set(evolutionEvidence(s,{today:'2026-12-16'}).map(row=>row.m))],[other])
   s.goals=[{title:'Preparar una conversación con Lidia'},{title:'Practicar natación'}]
   s.decisions=[{question:'Hablar con Lidia'},{question:'Seguir estudiando'}]
   const copy=structuredClone(s)
   scope(copy,'/api/decision')
-  assert.deepEqual(copy.goals.map(g=>g.title),['Practicar natación'])
   assert.deepEqual(copy.decisions.map(d=>d.question),['Seguir estudiando'])
   assert.ok(copy.messages.slice(0,3).every(m=>m.excluded))
   scope(s,'/api/dialogue')
@@ -209,4 +193,49 @@ test('la API pregunta ante una referencia ambigua y recupera el historial pertin
   await call('dialogue',{confirmed:true})
   assert.equal(inputs[1].data.contexto.personas,undefined)
   assert.doesNotMatch(JSON.stringify(inputs[1].data),/Irene|discutí|nos reímos/)
+})
+
+test('las sugerencias requieren menciones repetidas o importancia explícita y respetan descartes',()=>{
+  const s=state(message('Hablé con Ana.'))
+  preparePeople(s)
+  assert.equal(personSuggestions(s).length,0)
+  s.messages.push(message('Ana me llamó.',60000))
+  preparePeople(s)
+  let [suggestion]=personSuggestions(s)
+  assert.equal(suggestion.person.label,'Ana')
+  assert.equal(suggestion.count,2)
+  resolvePersonSuggestion(s,suggestion.person.id,'later',2)
+  assert.equal(personSuggestions(s).length,0)
+  s.messages.push(message('Discutí con Ana.',120000))
+  ;[suggestion]=personSuggestions(s)
+  assert.equal(suggestion.count,3)
+  resolvePersonSuggestion(s,suggestion.person.id,'never')
+  assert.equal(personSuggestions(s).length,0)
+  const important=state(message('Ana es muy importante para mí.'))
+  preparePeople(important)
+  assert.equal(personSuggestions(important)[0]?.person.label,'Ana')
+})
+
+test('una referencia puede vincular varias fichas sin atribuir el relato a una sola',()=>{
+  const m=message('Hablé con Ana y Luis.')
+  const s=state(m)
+  const ana=setPerson(s,{fields:{name:'Ana'}})
+  const luis=setPerson(s,{fields:{name:'Luis'}})
+  assert.ok(linkMultiplePeople(s,m,[ana,luis,ana]))
+  const index=relationshipIndex(s)
+  assert.deepEqual(index.sourcePeople.get(m).map(p=>p.id),[ana,luis])
+  assert.ok([...index.people.values()].every(p=>!p.timeline.some(row=>row.m===m)))
+  assert.equal(linkMultiplePeople(s,m,['missing']),false)
+})
+
+test('la migración conserva fichas anteriores y exige confirmar las nuevas',()=>{
+  const s=state(message('Mi hermana se llama Ana.'))
+  preparePeople(s)
+  const id=lookup(s,'Ana').id
+  assert.ok(initializePeople(s))
+  assert.equal(initializePeople(s),false)
+  assert.ok(relationshipIndex(s).people.get(id).config)
+  s.messages.push(message('Luis es importante para mí.',60000))
+  preparePeople(s)
+  assert.deepEqual(personSuggestions(s).map(x=>x.person.label),['Luis'])
 })

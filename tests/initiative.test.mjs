@@ -57,20 +57,7 @@ test('Retoma cambios de rutina de conversación y hábitos sin inferir incumplim
   const s=setup()
   s.messages=[7,8,9,10].map(day=>msg('Hola',day))
   assert.equal(invitation(s,date(16,14)).kind,'routine')
-  const other=setup()
-  const days=Object.fromEntries(s.messages.map(m=>[m.day,true]))
-  other.goals=[{title:'Cuidarme',start:dayKey(date(5)),steps:[{title:'Caminar',days,kind:2}]}]
-  assert.match(invitation(other,date(16,14)).text,/Caminar/)
-  other.goals[0].steps[0].days[dayKey(date(15))]=true
-  assert.equal(invitation(other,date(16,14)),null)
-})
 
-test('Un plazo completado no genera recordatorio',()=>{
-  const s=setup()
-  s.goals=[{title:'Leer un libro',due:dayKey(date(16)),start:dayKey(date(3)),steps:[]}]
-  assert.match(invitation(s,date(16,14)).text,/Leer un libro/)
-  s.goals[0].percent=100
-  assert.equal(invitation(s,date(16,14)),null)
 })
 
 test('Responder lleva la pregunta al hilo de hoy sin abrir un turno del usuario',()=>{

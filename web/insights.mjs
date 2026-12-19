@@ -4,7 +4,7 @@ const colombia=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Bogota'})
 export const bogotaDay=at=>colombia.format(at)
 
 // Conserva solo una firma del conjunto analizado. Una corrección invalida sus conclusiones.
-function signature(rows){
+export function signature(rows){
   let hash=2166136261
   for(const row of rows)for(const ch of JSON.stringify(row))hash=Math.imul(hash^ch.codePointAt(0),16777619)
   return hash>>>0
@@ -22,7 +22,7 @@ export function insightPlan(s,now=Date.now()){
     const due=list.length>0&&(!cached||cached.count<list.length&&now-cached.at>=delay)
     return {cached,due,list,stamp:{at:now,count:list.length,hash:signature(list)}}
   }
-  return {mood:check('mood',today,300000),traits:check('traits',all,86400000)}
+  return {mood:check('mood',today,300000),traits:{...check('traits',all,86400000),due:false}}
 }
 
 export function transcript(messages,title,name){

@@ -134,17 +134,9 @@ export function chatSummary(messages,indexes,search=''){
   return {title,match}
 }
 
-export function resetLearning(list,index){
-  const source=list[index],next=list[index+1]
-  if(!source)return
-  delete source.learning
-  if(source.at&&next?.learning?.prior===source.at)delete next.learning
-}
-
 export function revise(s,index,text){
   const m=s.messages[index]
   if(!m)return
-  if(text==null||m.mine&&text.trim())resetLearning(s.messages,index)
   if(text==null){
     if(s.chats){
       if(m.open){
@@ -171,16 +163,6 @@ export function revise(s,index,text){
     delete s.messages[index].resolution
     delete s.messages[index].follow
     delete s.messages[index].moodOverride
-  }
-  if(s.mirror){
-    let affected=false
-    s.mirror=s.mirror.filter(turn=>{
-      if(turn.ids){
-        affected=turn.ids.includes(index)
-        if(text==null)turn.ids=turn.ids.map(i=>i>index?i-1:i)
-      }
-      return !affected||turn.mine
-    })
   }
   if(!m.private)delete s.reflection
   s.revision=(s.revision||0)+1

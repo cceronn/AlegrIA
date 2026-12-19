@@ -247,7 +247,7 @@ test('Memoria corregida, confirmada y eliminada con su fuente',()=>{
   assert.doesNotMatch(JSON.stringify(context),/pintar/)
   const source=s.messages[1]
   const dependencies=[source.at]
-  s.mirror=[{text:'Lectura',dependencies}]
+
   s.decisions=[{analysis:{dependencies}},{analysis:{dependencies:[1]}}]
   s.messages[2].dependencies=dependencies
   s.messages[2].used=['pintar']
@@ -255,7 +255,6 @@ test('Memoria corregida, confirmada y eliminada con su fuente',()=>{
   revise(s,1)
   invalidate(s,[source])
   assert.deepEqual(knowledge(s),[])
-  assert.deepEqual(s.mirror,[])
   assert.equal(s.messages[1].used,undefined)
   assert.ok(s.messages[1].excluded)
   assert.equal(s.decisions[0].analysis,undefined)
@@ -290,16 +289,10 @@ test('Una conversación privada no aporta datos a ninguna otra solicitud',async 
   s.mirrorTurn={pending:2,draft:''}
   s.mirror=[{mine:true,open:true,text:'Mi ocupación',at:1},{mine:true,open:true,text:'¿Dónde trabajo?',at:2,quoteAt:1}]
   await call('save',{state:s})
-  assert.equal((await call('mirror',{reply:true})).status,400)
-  assert.equal((await call('mirror',{reply:true,confirmed:true})).status,200)
-  assert.equal(inputs[0].hilo[1].cita,'Mi ocupación')
-  s.mirrorTurn.pending=0
-  s.mirror.forEach(m=>delete m.open)
-  await call('save',{state:s})
+  assert.equal((await call('mirror',{reply:true})).status,404)
   await call('reflection')
   await call('decision',{id:'d'})
-  await call('mirror')
-  assert.equal(inputs.length,4)
+  assert.equal(inputs.length,2)
   for(const data of inputs){
     assert.doesNotMatch(JSON.stringify(data),/MARCADORPRIVADO/)
     assert.equal(data.contexto.perfil.Ocupación,'Ceramista')

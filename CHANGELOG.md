@@ -1,5 +1,45 @@
 # Historial de AlegrIA
 
+## v0.29.0 · 2026-12-19
+
+- Organiza Personas en el perfil con fichas editables, búsqueda y referencias por aclarar.
+- Simplifica las fichas a nombre, apodo y tipo de relación.
+- Sugiere personas tras menciones repetidas o importancia explícita, con opciones para añadir, vincular o descartar.
+- Permite seleccionar varias personas o descartar una referencia.
+
+## v0.28.1 · 2026-12-19
+
+- Permite obtener señales iniciales de personalidad, patrones y conocimiento con conversaciones breves.
+- Recupera los análisis con una lectura local cuando la IA falla o entrega resultados vacíos.
+- Serializa análisis simultáneos y muestra cuándo una lectura es provisional.
+
+## v0.28.0 · 2026-12-19
+
+- Retira la tarjeta Tu evolución de Inicio y conserva el acceso a Evolución.
+- Añade recarga de personalidad con tres rasgos desplegables y fuentes.
+- Añade análisis manual y nocturno en Colombia de patrones y posibles puntos ciegos, con hasta diez resultados de solo lectura.
+- Retira Mis aprendizajes y migra las anotaciones asociadas, conservando los chats y decisiones.
+- Organiza Lo que sé de ti en tarjetas por categoría, fecha y certeza, con análisis de chats pendientes.
+
+## v0.27.1 · 2026-12-19
+
+- Centra la bandeja de notificaciones y adapta su tamaño a la pantalla.
+- Presenta cada aviso en una tarjeta de estilo iOS con fondo sólido, resumen, fecha y estado de lectura.
+- Permite recorrer todos los avisos y cerrar la bandeja con Escape o tocando fuera.
+
+## v0.27.0 · 2026-12-19
+
+- Añade Configuración y traslada allí las preferencias, los controles de cuenta y la instalación.
+- Retira Espejo y Objetivos, incluidos sus servicios y datos al migrar cuentas.
+- Sincroniza el calendario de ánimo con Inicio y añade cinco colores y su leyenda.
+- Elimina la actividad de la cuenta en Evolución y abre las notificaciones en una bandeja flotante.
+- Inicio muestra únicamente la versión actual.
+
+## v0.26.3 · 2026-12-19
+
+- Exige registrar cada entrega en el historial visible de Inicio mediante AGENTS.md y la skill del proyecto.
+- Muestra los cambios de cada parche de la serie 0.26 en la web.
+
 ## v0.26.2 · 2026-12-18
 
 - Unifica la separación de mensajes de la interfaz y la revisión. Detecta preguntas dirigidas incluso después de un punto en la misma línea y en respuestas con cita.

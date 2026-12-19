@@ -17,7 +17,7 @@ const categories=[
 export const sentences=m=>m.text.split(/(?<=[.!?])\s+|\n+/u)
 export function knowledge(s){
   const entries=[]
-  for(const [origin,list] of [['Chat',s.messages],['El Espejo',s.mirror||[]]]){
+  for(const [origin,list] of [['Chat',s.messages]]){
     list.forEach((m,index)=>{
       if(!m.mine||m.private||m.excluded||m.relForgotten)return
       sentences(m).forEach((line,pos)=>{
@@ -49,7 +49,7 @@ export function drawKnowledge(s,update,relatedPeople){
     box.append(title)
     for(const item of items.reverse()){
       const {origin,index,pos,type,certainty,text,at}=item
-      const m=(origin==='Chat'?s.messages:s.mirror)[index]
+      const m=s.messages[index]
       const row=document.createElement('p'),meta=document.createElement('small')
       meta.textContent=[origin+' #'+(index+1),at?new Date(at).toLocaleDateString('es-CO'):'Sin fecha',type,certainty].join(' · ')
       row.append(meta,document.createElement('br'),text,document.createElement('br'),
@@ -80,6 +80,8 @@ export function trace(bubble,m){
 
 export function invalidate(state,sources){
   delete state.insights
+  delete state.moodDays
+  delete state.profileAnalysis
   const dates=new Set(sources.map(m=>m.at||0))
   const affected=m=>!m.dependencies||m.dependencies.some(at=>!at||dates.has(at))
   if(state.reflection&&affected(state.reflection))delete state.reflection
@@ -93,6 +95,4 @@ export function invalidate(state,sources){
     if(!m.mine&&!m.greeting)m.excluded=true
     if(m.feeling&&(dates.has(m.at||0)||m.feeling.dependencies?.some(at=>!at||dates.has(at))))delete m.feeling
   }
-  if(state.mirror)state.mirror=state.mirror.filter(m=>m.mine||
-    (m.dependencies?!affected(m):!sources.some(source=>source.at<=m.at)))
 }

@@ -1,6 +1,18 @@
 // Public functional history, grouped by feature release. Each entry lists all shipped patch numbers.
-const releases = [
-  ['0.26', ['0.26.0'], 'AlegrIA desarrolla su postura en los debates y revisa las respuestas para evitar preguntas repetitivas.'],
+export const releases = [
+  ['0.29', ['0.29.0'], 'Perfil reúne Personas importantes y Referencias por aclarar. Las fichas permiten crear, editar y eliminar personas. Chat y Notificaciones sugieren añadir o vincular personas mencionadas repetidamente o descritas como importantes. Puedes seleccionar varias personas y descartar sugerencias.'],
+  ['0.28', ['0.28.0','0.28.1'], 'Inicio retira Tu evolución y añade recarga de personalidad con tres rasgos y sus fuentes. Evolución permite analizar hasta diez patrones y posibles puntos ciegos de solo lectura, también cada medianoche de Colombia. Se retiran Mis aprendizajes y sus anotaciones. Perfil organiza Lo que sé de ti en tarjetas con fecha y certeza.', {
+    '0.28.1': 'Los análisis ofrecen señales provisionales con pocos mensajes. Una lectura local recupera resultados cuando la IA falla o devuelve una lista vacía. Las solicitudes simultáneas se procesan en orden.'
+  }],
+  ['0.27', ['0.27.0', '0.27.1'], 'Configuración reúne los controles de cuenta, las preferencias y la instalación. Se retiran Espejo y Objetivos. Evolución muestra el ánimo diario por colores. La campana abre una bandeja centrada con tarjetas resumidas de fondo sólido.', {
+    '0.27.1': 'La bandeja se centra y se adapta a la pantalla. Cada aviso muestra un resumen, fecha y estado de lectura en una tarjeta de estilo iOS con fondo sólido. Se pueden recorrer todos los avisos y cerrar la bandeja con Escape o tocando fuera.'
+  }],
+  ['0.26', ['0.26.0', '0.26.1', '0.26.2', '0.26.3'], '', {
+    '0.26.3': 'El historial muestra cada parche y sus cambios. Las instrucciones del proyecto ahora exigen actualizar este historial en cada entrega.',
+    '0.26.2': 'Mejora la detección de preguntas dirigidas y revisa las respuestas para evitar atribuir intenciones sin fundamento.',
+    '0.26.1': 'Adapta las respuestas cuando alguien se siente poco escuchado y reduce ciertos cierres repetitivos.',
+    '0.26.0': 'AlegrIA desarrolla su postura en los debates y revisa las respuestas para evitar preguntas repetitivas.'
+  }],
   ['0.25', ['0.25.0'], 'Chat entiende mejor las referencias a personas, desarrolla opiniones y permite copiar conversaciones completas o parciales. Inicio muestra la evolución del ánimo y rasgos de personalidad desplegables.'],
   ['0.24', ['0.24.0'], 'AlegrIA inicia conversaciones con mensajes en el chat y avisos en la campana, iPhone y Android. Configura hasta 24 mensajes al día, los temas, los horarios y las pausas. El retrato vuelve a sus colores originales.'],
   ['0.23', ['0.23.0', '0.23.1'], 'Instala AlegrIA en Android o desde Safari en iPhone y iPad. Usa tu cuenta en la web y las apps, descarga el APK más reciente y consulta el historial desde Inicio. La 0.23.1 unifica la paleta azul de la interfaz y los iconos en todas las plataformas.'],
@@ -30,16 +42,4 @@ const releases = [
 
 export const currentVersion = releases[0][1].at(-1)
 
-document.querySelector('#currentVersion').textContent = currentVersion
-const history = document.querySelector('#releaseHistory')
-for (const [series, versions, description] of releases) {
-  const entry = document.createElement('details')
-  const title = document.createElement('summary')
-  title.textContent = `Versión ${series}`
-  const numbers = document.createElement('small')
-  numbers.textContent = versions.join(' · ')
-  const summary = document.createElement('p')
-  summary.textContent = description
-  entry.append(title, numbers, summary)
-  history.append(entry)
-}
+if(typeof document!=='undefined')document.querySelector('#currentVersion').textContent = currentVersion

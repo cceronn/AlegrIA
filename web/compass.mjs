@@ -1,7 +1,7 @@
 import {dayKey,fold} from './chat.mjs'
 import {corrected} from './knowledge.mjs'
 import {resolutions} from './follow.mjs'
-import {decisionText,goalText,relationshipBlocked,relationshipIndex} from './relationships.mjs'
+import {decisionText,relationshipBlocked,relationshipIndex} from './relationships.mjs'
 
 export const compassFields={
   current:['Quién soy actualmente','¿Cómo te describirías hoy y qué experiencia reciente lo muestra?',/^(?:hoy )?(?:soy|me considero|me describo como) (.+)/],
@@ -46,11 +46,11 @@ export function compassRecords(s){
   const privateIds=new Set((s.chats||[]).filter(c=>c.private).map(c=>c.id))
   const chats=new Map((s.chats||[]).map(c=>[c.id,c]))
   const answers=new Set(),rows=new Map()
-  for(const m of [...s.messages,...(s.mirror||[])]){
+  for(const m of s.messages){
     const topic=chats.get(m.thread)?.compassField
     if(!m.mine||!m.at||m.open||m.private||privateIds.has(m.thread)||m.excluded||m.relForgotten||m.file||
       Object.values(m.follow||{}).some(r=>r.status==='Silenciado'))continue
-    const origin=m.diary?'Diario':m.fromMirror||s.mirror?.includes(m)?'El Espejo':'Chat'
+    const origin=m.diary?'Diario':'Chat'
     const text=corrected(m)
     const guided=Object.hasOwn(compassFields,topic)&&!answers.has(m.thread)&&
       text.trim().split(/\s+/u).length>=3&&!/^[¿?]|^no (?:se|sé)\b/i.test(text.trim())
@@ -140,7 +140,7 @@ export function relevantCompass(s,query,{overview=false,mode,index,records}={}){
   const terms=keywords(query)
   const topic=fold(query)
   const whole=/brujula|quien soy|quien quiero ser|mis valores|mis prioridades|coherencia personal|vision de vida/.test(topic)
-  const practical=/\b(?:decid\w*|considero|acept\w*|rechaz\w*|proyecto|propuesta|alternativas?|fines de semana|tiempo|horario|habitos?|objetivos?|sacrific\w*)\b/.test(topic)
+  const practical=/\b(?:decid\w*|considero|acept\w*|rechaz\w*|proyecto|propuesta|alternativas?|fines de semana|tiempo|horario|habitos?|sacrific\w*)\b/.test(topic)
   const guiding=new Set(['current','future','values','principles','priorities','limits','tradeoffs','essential'])
   if(mode&&!index)index=relationshipIndex(s)
   if(mode&&!records)records=compassRecords(s)
@@ -151,7 +151,7 @@ export function relevantCompass(s,query,{overview=false,mode,index,records}={}){
   }).map(row=>({row,score:2*[...keywords(row.text)].filter(w=>terms.has(w)).length+(guiding.has(row.field)?1:0)}))
     .filter(({row,score})=>whole||overview||score>=2||practical&&guiding.has(row.field))
     .sort((a,b)=>b.score-a.score||b.row.at-a.row.at)
-    .slice(0,whole||overview&&mode==='mirror'?17:practical||overview?8:5).map(item=>item.row)
+    .slice(0,whole?17:practical||overview?8:5).map(item=>item.row)
 }
 
 export function compassActivity(s,today=dayKey(Date.now())){
@@ -168,49 +168,7 @@ export function compassActivity(s,today=dayKey(Date.now())){
         kind,label,text:relato,at,day:dayKey(at),decision:d.id,related:decisionText(d)})
     }
   }
-  for(const g of s.goals||[]){
-    if(g.private||g.excluded)continue
-    for(const step of [g,...(g.steps||[])]){
-      const kind=step.kind===2?'Hábito registrado':'Objetivo o paso completado'
-      const entries=step.kind===2?Object.entries(step.days||{}).filter(([,value])=>value===true):[[step.done,true]]
-      for(const [day] of entries){
-        if(!day||day>today)continue
-        const at=Date.parse(day+'T12:00:00')
-        if(!Number.isFinite(at))continue
-        const label='Objetivos · '+g.title
-        result.push({key:'compass-evidence:goal:'+signature(JSON.stringify([g.created,g.title,step.created,step.title,day])),
-          label,kind,text:step.title,at,day,goal:g.title,related:goalText(g),dayOnly:true})
-      }
-    }
-  }
   return result.sort((a,b)=>b.at-a.at)
-}
-
-export function compassMirrorLines(s,chatLines,index=relationshipIndex(s),records=compassRecords(s)){
-  const superseded=new Set(Object.values(s.compass?.fields||{}).flatMap(rows=>rows.slice(0,-1)
-    .map(row=>records.get(row.from)?.m).filter(Boolean)))
-  const recent=chatLines.filter(row=>!superseded.has(s.messages[row.id]))
-  const {anchors,activity}=mirrorCompassEvidence(s,index,records)
-  if(!anchors.length)return recent
-  const protectedEvidence=new Set([...s.messages,...(s.mirror||[])].filter(m=>m.fromMirror).flatMap(m=>m.evidence||[]))
-  for(const row of resolutions(s))if(row.type!=='Contradicción real')
-    for(const ref of row.refs)for(const key of ref.evidence||[])protectedEvidence.add(key)
-  const extra=[...anchors,...activity.filter(row=>!protectedEvidence.has(row.key)).slice(0,18)]
-    .map((row,i)=>({...row,id:-i-1}))
-  return [...recent,...extra]
-}
-
-export function mirrorCompassEvidence(s,index=relationshipIndex(s),records=compassRecords(s)){
-  const anchors=relevantCompass(s,'',{overview:true,mode:'mirror',index,records})
-    .map(row=>({key:row.key,tipo:'Brújula confirmada',campo:row.label,fecha:dayKey(row.at),at:row.at,texto:row.text.slice(0,400)}))
-  const activity=anchors.length?compassActivity(s).filter(row=>!relationshipBlocked(index,row.related,'mirror'))
-    .map(row=>({key:row.key,tipo:row.kind,campo:row.label,fecha:row.day,at:row.at,diaCompleto:row.dayOnly,texto:row.text.slice(0,400)})):[]
-  return {anchors,activity}
-}
-
-export function canCompareCompass(lines){
-  const anchors=lines.filter(line=>line.tipo==='Brújula confirmada').length
-  return lines.filter(line=>line.id>=0).length>=2||anchors>0&&lines.length>anchors
 }
 
 export function reconcileCompass(s){
@@ -230,16 +188,14 @@ export function reconcileCompass(s){
   }
   const index=relationshipIndex(s)
   const keys=new Set([...currentCompass(s,records).map(row=>row.key),...compassActivity(s).map(row=>row.key)])
-  const {anchors,activity}=mirrorCompassEvidence(s,index,records)
-  const mirrorKeys=new Set([...anchors,...activity].map(row=>row.key))
   const affected=(m,mode)=>m?.dependencies?.some(key=>typeof key==='string'&&
     (key.startsWith('compass:')||key.startsWith('compass-evidence:'))&&
-    !(mode==='mirror'?mirrorKeys:keys).has(key))
+    !keys.has(key))
   if(affected(s.reflection)){delete s.reflection;changed=true}
   for(const d of s.decisions||[])if(affected(d.analysis)){delete d.analysis;changed=true}
-  for(const m of [...s.messages,...(s.mirror||[])]){
+  for(const m of s.messages){
     if(affected(m.feeling)){delete m.feeling;changed=true}
-    if(m.mine||!affected(m,m.fromMirror||s.mirror?.includes(m)?'mirror':undefined))continue
+    if(m.mine||!affected(m))continue
     m.text='Lectura retirada por un cambio en Mi brújula personal o en sus fuentes.'
     m.excluded=true
     delete m.ids

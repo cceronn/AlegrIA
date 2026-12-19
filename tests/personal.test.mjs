@@ -52,7 +52,7 @@ test('Cambio de credenciales, revocación, análisis aislado y eliminación',asy
   const response=await (await call('dialogue',meta,a)).json()
   assert.equal(response.text,'Te leo')
   assert.equal(JSON.parse(input).nombre,'Ana')
-  assert.deepEqual(JSON.parse(input).metas,[{title:'Leer',due:'2027-01-01'}])
+  assert.equal(JSON.parse(input).metas,undefined)
   assert.doesNotMatch(input,/personal/)
   assert.equal(response.mood.label,'alegre')
   assert.doesNotMatch(input,/privado/)
