@@ -1,5 +1,11 @@
 # Historial de AlegrIA
 
+## v0.27.1 · 2026-12-19
+
+- Centra la bandeja de notificaciones y adapta su tamaño a la pantalla.
+- Presenta cada aviso en una tarjeta de estilo iOS con fondo sólido, resumen, fecha y estado de lectura.
+- Permite recorrer todos los avisos y cerrar la bandeja con Escape o tocando fuera.
+
 ## v0.27.0 · 2026-12-19
 
 - Añade Configuración y traslada allí las preferencias, los controles de cuenta y la instalación.

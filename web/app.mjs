@@ -10,6 +10,7 @@ import {learn,profileUI} from './personal.mjs'
 import {defaults,sayGoodbye} from './initiative.mjs'
 import {dailyMood} from './mood.mjs'
 import {notificationDevice} from './notifications.mjs'
+import {notificationSummary} from './notification-summary.mjs'
 import {feedbackLabels} from './conversation.mjs'
 import {forgetAnalyses} from './decisions.mjs'
 import {preparePeople,relationshipIndex,invalidatePersonData} from './relationships.mjs'
@@ -396,15 +397,14 @@ function configureInitiative(){
   pauseStatus()
 }
 function openNotificationPanel(){
-  const panel=el('notifications'),rect=el('openNotifications').getBoundingClientRect()
-  panel.style.top=(rect.bottom+8)+'px'
-  panel.style.right=Math.max(12,window.innerWidth-rect.right)+'px'
-  panel.show()
+  el('notifications').showModal()
   drawNotifications()
 }
-document.addEventListener('click',event=>{
-  const panel=el('notifications')
-  if(panel.open&&!panel.contains(event.target)&&!el('openNotifications').contains(event.target))panel.close()
+el('notifications').addEventListener('click',event=>{
+  if(event.target!==event.currentTarget)return
+  const rect=event.currentTarget.getBoundingClientRect()
+  if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)
+    event.currentTarget.close()
 })
 function markNotifications(id){
   const messages=state.messages.filter(m=>m.notificationId&&(!id||m.notificationId===id)&&!m.notificationRead)
@@ -425,15 +425,28 @@ function drawNotifications(){
   if(!el('notifications').open)return
   const list=el('notificationList')
   list.replaceChildren()
-  for(const message of messages.slice(0,40)){
+  for(const message of messages){
     const button=document.createElement('button')
     button.type='button'
     button.className='notification-message'
     button.dataset.unread=String(!message.notificationRead)
+    const icon=document.createElement('span')
+    icon.className='notification-icon'
+    icon.setAttribute('aria-hidden','true')
+    icon.textContent='A'
+    const content=document.createElement('span')
+    content.className='notification-content'
+    const title=document.createElement('span')
+    title.className='notification-title'
+    title.textContent='AlegrIA'
+    const summary=document.createElement('span')
+    summary.className='notification-summary'
+    summary.textContent=notificationSummary(message.text)
     const date=document.createElement('small')
     date.textContent=new Date(message.at).toLocaleString('es-CO',{dateStyle:'medium',timeStyle:'short'})
     if(!message.notificationRead)date.append(' · Sin leer')
-    button.append(message.text,date)
+    content.append(title,summary,date)
+    button.append(icon,content)
     button.onclick=()=>{location.hash='notificacion-'+message.notificationId;followNotification()}
     list.append(button)
   }

@@ -1,6 +1,8 @@
 // Public functional history, grouped by feature release. Each entry lists all shipped patch numbers.
 export const releases = [
-  ['0.27', ['0.27.0'], 'Configuración reúne los controles de cuenta, las preferencias y la instalación. Se retiran Espejo y Objetivos. Evolución muestra el ánimo diario por colores y la campana abre una bandeja flotante.' ],
+  ['0.27', ['0.27.0', '0.27.1'], 'Configuración reúne los controles de cuenta, las preferencias y la instalación. Se retiran Espejo y Objetivos. Evolución muestra el ánimo diario por colores. La campana abre una bandeja centrada con tarjetas resumidas de fondo sólido.', {
+    '0.27.1': 'La bandeja se centra y se adapta a la pantalla. Cada aviso muestra un resumen, fecha y estado de lectura en una tarjeta de estilo iOS con fondo sólido. Se pueden recorrer todos los avisos y cerrar la bandeja con Escape o tocando fuera.'
+  }],
   ['0.26', ['0.26.0', '0.26.1', '0.26.2', '0.26.3'], '', {
     '0.26.3': 'El historial muestra cada parche y sus cambios. Las instrucciones del proyecto ahora exigen actualizar este historial en cada entrega.',
     '0.26.2': 'Mejora la detección de preguntas dirigidas y revisa las respuestas para evitar atribuir intenciones sin fundamento.',
