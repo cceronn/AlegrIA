@@ -1,4 +1,4 @@
-# AlegrIA · 0.29.0
+# AlegrIA · 0.29.1
 
 La paleta visual de AlegrIA combina azul tinta `#102B46`, celeste `#77CCF4` y fondo claro `#F3F8FC`. Los tonos secundarios de la interfaz se derivan de esos tres colores.
 
@@ -10,6 +10,12 @@ Abre [AlegrIA](https://alegria.cceronn.workers.dev/) y usa tu cuenta habitual. L
 - **Android.** Pulsa **Descargar para Android** en Configuración. Abre el APK descargado. Android puede pedirte autorizar la instalación desde el navegador o gestor de archivos que lo abre. Para actualizar, vuelve a descargarlo desde ese mismo enlace e instálalo sobre tu app. El APK requiere Android 8 o posterior.
 
 Inicio muestra la versión actual de AlegrIA. Configuración reúne la instalación para Android y PWA, los controles de cuenta, las preferencias y la privacidad. El registro técnico de cambios se mantiene en CHANGELOG.md y web/releases.mjs.
+
+### Diagnosticar errores de respuesta
+
+Después de publicar esta versión, si Chat muestra una referencia, abre **Cloudflare → Workers & Pages → alegria → Observability** y busca esa referencia en los registros. El evento `Fallo de respuesta de AlegrIA` indica la etapa `contexto`, `proveedor`, `formato` o `procesamiento`. En fallos del proveedor puede incluir una categoría y un código HTTP. El evento omite el texto del chat y las credenciales.
+
+Para observar una reproducción en tiempo real, desde la carpeta del proyecto ejecuta `npx wrangler tail` y vuelve a solicitar la respuesta. Un código 429 apunta a un límite del proveedor, 401 o 403 a autorización y 5xx a un fallo del servicio. Si aparece `formato`, revisa la salida estructurada del modelo. Los registros anteriores a esta versión pueden carecer de referencias.
 
 ### Publicar otra versión de Android
 

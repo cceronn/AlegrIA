@@ -2,13 +2,14 @@ import {signature,bogotaDay} from './web/insights.mjs'
 import {analyzeProfile} from './profile-analysis.mjs'
 import {profileRecords,validProfile,colombiaMidnight} from './web/profile-analysis.mjs'
 import {reviewedDialogue} from './dialogue-review.mjs'
+import {dialogueRunner,failureCategory} from './dialogue-diagnostics.mjs'
 import {insightPlan} from './web/insights.mjs'
 import {analyzeInsights} from './insights.mjs'
 import {resolutionPrompt,resolutionTypes} from './web/follow.mjs'
 import {analysisMode,contextualAI,providerTextAllowed,scope} from './context.mjs'
 import {Buffer} from 'node:buffer'
 import {decisionContext,analyzeDecision} from './web/decisions.mjs'
-import {randomBytes, createHash, pbkdf2Sync, timingSafeEqual} from 'node:crypto'
+import {randomBytes, randomUUID, createHash, pbkdf2Sync, timingSafeEqual} from 'node:crypto'
 import {relationshipIndex,relationshipBlocked,decisionText} from './web/relationships.mjs'
 import {compassRecords} from './web/compass.mjs'
 import {dialogueStyle} from './web/conversation.mjs'
@@ -356,9 +357,11 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
           latest?.slice(-8))?.map(m=>m.text)
       const reviewChat=dialogue&&!decisionChat&&!activeChat?.compassField
       const allowed=new Set(turn.filter(i=>s.messages[i].mine&&providerTextAllowed(s.messages[i].text)))
+      let stage='contexto'
+      const runDialogue=dialogueRunner(runModel,value=>{stage=value})
       const provider=dialogue?{
         run:(...args)=>once(JSON.stringify([name,path,version,analyzeNow]),()=>
-          reviewChat?reviewedDialogue(runModel,...args,allowed):runModel(...args))
+          reviewChat?reviewedDialogue(runDialogue,...args,allowed):runDialogue(...args))
       }:{run:runModel}
       const model=contextualAI(provider,s,JSON.stringify(query||[]),used,dependencies,path==='/api/decision'?decision:undefined,
         {index,mode,dialogue,turn:current||[],query:query?.flat().filter(Boolean).join(' ')||'',local,compassRecords:compassSources,
@@ -432,7 +435,14 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
           ? {label:parsed.mood.trim().slice(0,40),level:parsed.level,index:evidence.i} : null
         const resolution=!local&&resolutionTypes.includes(parsed.resolucion)?parsed.resolucion:undefined
         return result({text:fallback,...(replies.length?{replies}:{}),resolution,mood:local?null:mood,used,dependencies})
-      } catch(err) {return failed(err,'La IA no pudo responder ahora. Intenta de nuevo más tarde.')}
+      } catch(err) {
+        if(dialogue&&err!==quotaError){
+          const reference=randomUUID()
+          console.error('Fallo de respuesta de AlegrIA',JSON.stringify({reference,...failureCategory(err,stage)}))
+          return error('La IA no pudo responder ahora. Referencia: '+reference,503)
+        }
+        return failed(err,'La IA no pudo responder ahora. Intenta de nuevo más tarde.')
+      }
     }
     if (path === '/api/save') {
       if(body.state){

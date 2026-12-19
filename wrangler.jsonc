@@ -1,5 +1,6 @@
 {
   "name":"alegria",
+  "observability":{"enabled":true,"redact_query_string":true,"logs":{"enabled":true,"persist":true,"head_sampling_rate":1}},
   "vars":{"ALEGRIA_UNLIMITED_AI_USER":"carlos"},
   "main":"worker.mjs", "ai":{"binding":"AI"},
   "compatibility_date":"2026-12-10",
