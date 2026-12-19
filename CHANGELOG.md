@@ -1,5 +1,12 @@
 # Historial de AlegrIA
 
+## v0.29.0 · 2026-12-19
+
+- Organiza Personas en el perfil con fichas editables, búsqueda y referencias por aclarar.
+- Simplifica las fichas a nombre, apodo y tipo de relación.
+- Sugiere personas tras menciones repetidas o importancia explícita, con opciones para añadir, vincular o descartar.
+- Permite seleccionar varias personas o descartar una referencia.
+
 ## v0.28.1 · 2026-12-19
 
 - Permite obtener señales iniciales de personalidad, patrones y conocimiento con conversaciones breves.

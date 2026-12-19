@@ -233,3 +233,22 @@ body {padding-inline:max(5%,env(safe-area-inset-left)) max(5%,env(safe-area-inse
 #notifications .notification-actions {display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:12px 20px 16px;border-top:1px solid var(--line);flex:none}
 #notifications .notification-actions button {padding:6px 0;font-size:13px}
 @media(max-width:420px){.notification-header {padding:16px 14px 12px} #notificationList {padding:4px 10px 10px} .notification-message {padding:11px;gap:9px} #notifications .notification-actions {padding:10px 14px}}
+
+/* Personas */
+.peoplePanel > summary{font-weight:700}
+.peopleTabs{display:flex;gap:.4rem;flex-wrap:wrap;margin:.8rem 0}
+.peopleTabs button[aria-pressed="true"],.personCard[aria-pressed="true"]{background:var(--action);color:var(--paper)}
+.peopleContent{display:grid;gap:.75rem}
+.personList{display:grid;gap:.45rem}
+.personRow{display:flex;align-items:start;gap:.4rem}
+.personMenu{position:relative;flex-shrink:0}
+.personMenu summary{cursor:pointer;list-style:none;padding:.55rem .75rem;border:1px solid var(--line);border-radius:.8rem}
+.personMenu[open] button{display:block;margin:.25rem 0}
+.personCard{display:flex;align-items:center;gap:.75rem;text-align:left;width:100%;border:1px solid var(--line);border-radius:1rem;padding:.65rem}
+.personAvatar{display:grid;place-items:center;width:2.5rem;height:2.5rem;flex-shrink:0;border-radius:50%;background:#77ccf4;color:#102b46;font-weight:700}
+.personDetail,.personSuggestion{border:1px solid var(--line);border-radius:1rem;padding:.9rem;background:var(--paper);overflow-wrap:anywhere}
+.personSuggestion{margin:.6rem 0;color:var(--ink)}
+.personDetail label{display:block;padding:.35rem 0}
+.personDetail input[type="checkbox"]{width:auto}
+.personDetail button{margin:.25rem}
+.personSuggestion select{max-width:100%}

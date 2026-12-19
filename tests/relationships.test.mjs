@@ -7,7 +7,7 @@ import {evolutionEvidence} from '../web/evolution-data.mjs'
 import {initial,prepareChats,newChat,send,finish,dayKey} from '../web/chat.mjs'
 import {invitation} from '../web/initiative.mjs'
 import {preparePeople,relationshipIndex,setPerson,mergePeople,moveRelationshipSource,
-  forgetPerson,invalidatePersonData} from '../web/relationships.mjs'
+  forgetPerson,invalidatePersonData,personSuggestions,resolvePersonSuggestion,linkMultiplePeople,initializePeople} from '../web/relationships.mjs'
 
 const base=new Date(2026,11,16,9).getTime()
 function message(text,offset=0,extra={}){
@@ -193,4 +193,49 @@ test('la API pregunta ante una referencia ambigua y recupera el historial pertin
   await call('dialogue',{confirmed:true})
   assert.equal(inputs[1].data.contexto.personas,undefined)
   assert.doesNotMatch(JSON.stringify(inputs[1].data),/Irene|discutí|nos reímos/)
+})
+
+test('las sugerencias requieren menciones repetidas o importancia explícita y respetan descartes',()=>{
+  const s=state(message('Hablé con Ana.'))
+  preparePeople(s)
+  assert.equal(personSuggestions(s).length,0)
+  s.messages.push(message('Ana me llamó.',60000))
+  preparePeople(s)
+  let [suggestion]=personSuggestions(s)
+  assert.equal(suggestion.person.label,'Ana')
+  assert.equal(suggestion.count,2)
+  resolvePersonSuggestion(s,suggestion.person.id,'later',2)
+  assert.equal(personSuggestions(s).length,0)
+  s.messages.push(message('Discutí con Ana.',120000))
+  ;[suggestion]=personSuggestions(s)
+  assert.equal(suggestion.count,3)
+  resolvePersonSuggestion(s,suggestion.person.id,'never')
+  assert.equal(personSuggestions(s).length,0)
+  const important=state(message('Ana es muy importante para mí.'))
+  preparePeople(important)
+  assert.equal(personSuggestions(important)[0]?.person.label,'Ana')
+})
+
+test('una referencia puede vincular varias fichas sin atribuir el relato a una sola',()=>{
+  const m=message('Hablé con Ana y Luis.')
+  const s=state(m)
+  const ana=setPerson(s,{fields:{name:'Ana'}})
+  const luis=setPerson(s,{fields:{name:'Luis'}})
+  assert.ok(linkMultiplePeople(s,m,[ana,luis,ana]))
+  const index=relationshipIndex(s)
+  assert.deepEqual(index.sourcePeople.get(m).map(p=>p.id),[ana,luis])
+  assert.ok([...index.people.values()].every(p=>!p.timeline.some(row=>row.m===m)))
+  assert.equal(linkMultiplePeople(s,m,['missing']),false)
+})
+
+test('la migración conserva fichas anteriores y exige confirmar las nuevas',()=>{
+  const s=state(message('Mi hermana se llama Ana.'))
+  preparePeople(s)
+  const id=lookup(s,'Ana').id
+  assert.ok(initializePeople(s))
+  assert.equal(initializePeople(s),false)
+  assert.ok(relationshipIndex(s).people.get(id).config)
+  s.messages.push(message('Luis es importante para mí.',60000))
+  preparePeople(s)
+  assert.deepEqual(personSuggestions(s).map(x=>x.person.label),['Luis'])
 })

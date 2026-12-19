@@ -13,7 +13,7 @@ import {notificationDevice} from './notifications.mjs'
 import {notificationSummary} from './notification-summary.mjs'
 import {feedbackLabels} from './conversation.mjs'
 import {forgetAnalyses} from './decisions.mjs'
-import {preparePeople,relationshipIndex,invalidatePersonData} from './relationships.mjs'
+import {preparePeople,relationshipIndex,invalidatePersonData,personSuggestions,resolvePersonSuggestion,initializePeople} from './relationships.mjs'
 import {peopleUI} from './people-ui.mjs'
 import {compassActivity,compassDate,compassFields,currentCompass,reconcileCompass} from './compass.mjs'
 import {compassUI} from './compass-ui.mjs'
@@ -41,8 +41,10 @@ async function request(path,body={}) {
 function refresh() {
   setTimeout(reviewInsights,1200)
   if(preparePeople(state))change()
+  if(initializePeople(state))change()
   if(reconcileCompass(state))change()
   peopleIndex=relationshipIndex(state)
+  drawNotifications()
   drawMemory()
   if(!el('perfil').hidden&&el('peoplePanel').open)people?.draw()
   document.querySelectorAll('.username').forEach(node=>node.textContent=state.profile.nick||state.profile.full||name)
@@ -341,7 +343,7 @@ function drawList(){
 function rollover(){
   if(!state || state.activeDay===dayKey(Date.now()))return
   prepareDays(state)
-  change();render();refresh()
+  change();refresh();render()
 }
 const initiativeForm=el('initiativeForm')
 const initiativeZone=Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -408,15 +410,18 @@ el('notifications').addEventListener('click',event=>{
 })
 function markNotifications(id){
   const messages=state.messages.filter(m=>m.notificationId&&(!id||m.notificationId===id)&&!m.notificationRead)
-  if(messages.length){
+  const suggestions=id?[]:personSuggestions(state).filter(x=>!x.status.read)
+  if(messages.length||suggestions.length){
     for(const message of messages)message.notificationRead=true
+    for(const item of suggestions)resolvePersonSuggestion(state,item.person.id,'read')
     change()
   }
   drawNotifications()
 }
 function drawNotifications(){
   const messages=state.messages.filter(m=>m.notificationId&&!m.excluded).sort((a,b)=>b.notificationId-a.notificationId)
-  const unread=messages.filter(m=>!m.notificationRead).length
+  const suggestions=personSuggestions(state,relationshipIndex(state))
+  const unread=messages.filter(m=>!m.notificationRead).length+suggestions.filter(x=>!x.status.read).length
   const badge=el('unreadNotifications')
   badge.hidden=!unread
   badge.textContent=unread>99?'99+':unread
@@ -425,6 +430,7 @@ function drawNotifications(){
   if(!el('notifications').open)return
   const list=el('notificationList')
   list.replaceChildren()
+  for(const item of suggestions)list.append(personSuggestionCard(item,true))
   for(const message of messages){
     const button=document.createElement('button')
     button.type='button'
@@ -450,7 +456,41 @@ function drawNotifications(){
     button.onclick=()=>{location.hash='notificacion-'+message.notificationId;followNotification()}
     list.append(button)
   }
-  if(!messages.length)list.textContent='Todavía no tienes notificaciones.'
+  if(!messages.length&&!suggestions.length)list.textContent='Todavía no tienes notificaciones.'
+}
+function personSuggestionCard(item,inbox=false){
+  const card=document.createElement('section')
+  card.className='personSuggestion'
+  const title=document.createElement('strong')
+  title.textContent='¿Añadir a '+item.person.label+' a Personas importantes?'
+  card.append(title)
+  const buttons=document.createElement('div')
+  buttons.className='peopleActions'
+  for(const [label,fn] of [
+    ['Añadir',()=>{if(inbox)el('notifications').close();people.suggest(item.person.id);render();drawNotifications()}],
+    ['Ahora no',()=>{people.dismiss(item.person.id,'later');render();drawNotifications()}],
+    ['No volver a sugerir',()=>{people.dismiss(item.person.id,'never');render();drawNotifications()}]
+  ]){
+    const button=document.createElement('button')
+    button.type='button';button.textContent=label;button.onclick=fn
+    buttons.append(button)
+  }
+  const existing=[...relationshipIndex(state).people.values()].filter(p=>p.config&&p.fields.name&&p.id!==item.person.id)
+  if(existing.length){
+    const select=document.createElement('select')
+    select.setAttribute('aria-label','Vincular con una persona existente')
+    select.append(new Option('Vincular con persona existente…',''))
+    for(const p of existing)select.append(new Option(p.label,p.id))
+    select.onchange=()=>{
+      if(!select.value)return
+      if(inbox)el('notifications').close()
+      people.linkExisting(item.person.id,select.value)
+      render();drawNotifications()
+    }
+    buttons.append(select)
+  }
+  card.append(buttons)
+  return card
 }
 function followNotification(){
   const id=Number(location.hash.match(/^#notificacion-(\d+)$/)?.[1])
@@ -714,6 +754,7 @@ function fileButton(file){
 function render() {
   const log = el('history')
   log.replaceChildren()
+  const suggestions=personSuggestions(state,relationshipIndex(state))
   const evidenceByDay=new Map()
   state.messages.forEach((message, index) => {
     if(message.thread!==selected)return
@@ -767,6 +808,8 @@ function render() {
     if(!message.excluded)showCompassEvidence(bubble,message.evidence)
     row.append(bubble)
     row.append(cite)
+    for(const item of suggestions.filter(x=>x.person.timeline.some(entry=>entry.m===message)&&
+      message.at===x.at))row.append(personSuggestionCard(item))
     log.append(row)
   })
   drawList()
@@ -854,7 +897,7 @@ el('analyzeDecision').onclick=()=>answerChat(true)
 async function answerChat(analyzeNow=false){
   if(busy||attachment||state.quote!=null||(!analyzeNow&&!state.pending)||state.draft.trim())return
   if(!active(state)?.decisionMode&&state.pending===1&&state.messages.at(-1)?.thread===state.thread&&sayGoodbye(state)){
-    change();render();refresh();return
+    change();refresh();render();return
   }
   busy=true;update()
   const original=state.messages.at(-1),revision=state.revision
@@ -876,14 +919,14 @@ async function answerChat(analyzeNow=false){
   el('closeWithoutAI').hidden=true
   if(first)first.used=response.used
   for(const m of state.messages.slice(start))m.dependencies=response.dependencies
-  change();render();refresh()
+  change();refresh();render()
   if(!el('chat').hidden)input.focus()
 }
 el('closeWithoutAI').onclick=()=>{
   if(busy||!state.pending||state.draft.trim()||attachment||state.quote!=null)return
   finish(state,'')
   el('closeWithoutAI').hidden=true
-  change();render();refresh()
+  change();refresh();render()
 }
 el('clear').onclick = () => {
   if (!busy&&confirm('¿Borrar los chats de AlegrIA, los borradores y los datos y recuerdos extraídos del chat?')) {
@@ -1020,6 +1063,8 @@ function forgetRelationshipSources(messages){
     delete m.relEdits
     delete m.relOmit
     delete m.relAsked
+    delete m.relLinks
+    delete m.relReferenceDismissed
   }
 }
 function drawMemory(){
