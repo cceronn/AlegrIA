@@ -29,6 +29,13 @@ const error = (message,status) => result({message},status)
 export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, notificationOptions) {
   const exemptUser = unlimitedAiUser?.trim().toLowerCase()
   const answeringNow=new Set()
+  const profileQueue=new Map()
+  async function queueProfile(name,perform){
+    const previous=profileQueue.get(name)
+    const task=(async()=>{if(previous)await previous.catch(()=>{});return perform()})()
+    profileQueue.set(name,task)
+    try{return await task}finally{if(profileQueue.get(name)===task)profileQueue.delete(name)}
+  }
   async function once(key,perform){
     if(answeringNow.has(key))throw Error('Turno en curso')
     answeringNow.add(key)
@@ -51,7 +58,7 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
   run('CREATE TABLE IF NOT EXISTS files (owner TEXT, id TEXT, part INTEGER, data TEXT, staged INTEGER, PRIMARY KEY(owner,id,part))')
   const initiatives=initiativeService(run,notificationOptions)
   const quotaError=Error('Cuota de AlegrIA')
-  function invoke(name,now,model,payload){
+  function invoke(name,now,model,payload,withIdentity=true){
     if(name!==exemptUser){
       const today=Math.floor(now/86400000)
       run('DELETE FROM ai_usage WHERE day<?',today)
@@ -60,7 +67,7 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
     }
     const [system,...messages]=payload.messages
     return ai.run(model,{...payload,messages:[
-      {...system,content:identityPrompt+'\n\n'+system.content},...messages
+      {...system,content:withIdentity?identityPrompt+'\n\n'+system.content:system.content},...messages
     ]})
   }
 
@@ -76,17 +83,20 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
   function profileData(name,state){
     const data=JSON.parse(run('SELECT data FROM profile_reviews WHERE name=?',name)[0]?.data||'{}')
     const records=profileRecords(state).filter(r=>providerTextAllowed(r.text))
-    for(const key of ['traits','patterns','knowledge'])if(!validProfile(data[key],records))delete data[key]
+    for(const key of ['traits','patterns','knowledge']){
+      const saved=data[key]
+      if(!validProfile(saved,records)||saved.count>0&&!saved.items?.length&&!saved.degraded)delete data[key]
+    }
     return data
   }
   async function reviewProfile(name,mode,now,reset=false){
-    return once(JSON.stringify([name,'profile']),async()=>{
+    return queueProfile(name,async()=>{
       const user=run('SELECT chat,salt FROM users WHERE name=?',name)[0]
       if(!user?.chat)return {remaining:0,profile:{}}
       const state=JSON.parse(user.chat)
       const data=profileData(name,state)
       if(reset)delete data[mode]
-      const update=await analyzeProfile(mode,state,data[mode],invoke.bind(null,name,now))
+      const update=await analyzeProfile(mode,state,data[mode],ai?(model,payload)=>invoke(name,now,model,payload,false):async()=>{throw Error('IA no disponible')})
       const current=run('SELECT chat FROM users WHERE name=? AND salt=?',name,user.salt)[0]
       if(!current)throw Error('Cuenta actualizada')
       const latest=JSON.parse(current.chat)
@@ -276,9 +286,14 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
     }
     if(path==='/api/profile-analysis'){
       if(!['traits','patterns','knowledge'].includes(body.mode))return error('Análisis inválido.',400)
-      if(!ai)return error('La IA no está disponible.',503)
-      try{return result(await reviewProfile(name,body.mode,now,body.reset===true))}
-      catch(err){return err===quotaError?error('Límite diario de IA',429):error('Análisis pendiente. Intenta de nuevo.',503)}
+      try{
+        const stored=JSON.parse(run('SELECT data FROM profile_reviews WHERE name=?',name)[0]?.data||'{}')
+        return result(await reviewProfile(name,body.mode,now,body.reset===true||body.retry===true&&stored[body.mode]?.degraded===true))
+      }
+      catch(err){
+        console.warn('No se pudo guardar el análisis del perfil.',err?.name||'Error')
+        return error('El historial cambió o no se pudo guardar el análisis. Vuelve a intentarlo.',503)
+      }
     }
     if (path === '/api/insights' || path === '/api/dialogue' || path === '/api/reflection' || path === '/api/decision') {
       const s=withReview(name,chat)
@@ -452,7 +467,6 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
   }
   handle.scheduled=async now=>{
     await initiatives.scheduled(now)
-    if(!ai)return
     for(const user of run('SELECT name,chat FROM users WHERE chat IS NOT NULL')){
       try{
         const state=JSON.parse(user.chat)
@@ -466,6 +480,7 @@ export function createApi(run, derivePassword = derive, ai, unlimitedAiUser, not
         }
       }catch{ /* Se reintenta en el próximo cron. */ }
     }
+    if(!ai)return
     for(const {name} of run('SELECT name FROM reviews WHERE due<=? ORDER BY due LIMIT 20',now)){
       const user=run('SELECT * FROM users WHERE name=?',name)[0]
       if(!user?.chat)continue

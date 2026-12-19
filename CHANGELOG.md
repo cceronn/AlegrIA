@@ -1,5 +1,11 @@
 # Historial de AlegrIA
 
+## v0.28.1 · 2026-12-19
+
+- Permite obtener señales iniciales de personalidad, patrones y conocimiento con conversaciones breves.
+- Recupera los análisis con una lectura local cuando la IA falla o entrega resultados vacíos.
+- Serializa análisis simultáneos y muestra cuándo una lectura es provisional.
+
 ## v0.28.0 · 2026-12-19
 
 - Retira la tarjeta Tu evolución de Inicio y conserva el acceso a Evolución.

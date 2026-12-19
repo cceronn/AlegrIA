@@ -1,4 +1,4 @@
-# AlegrIA · 0.28.0
+# AlegrIA · 0.28.1
 
 La paleta visual de AlegrIA combina azul tinta `#102B46`, celeste `#77CCF4` y fondo claro `#F3F8FC`. Los tonos secundarios de la interfaz se derivan de esos tres colores.
 
@@ -50,6 +50,8 @@ Las lecturas de Evolución funcionan sin consumir cuota de IA. Si el proveedor f
 ## Inicio
 
 **Tu ánimo hoy** estima hasta tres emociones y muestra cómo cambian durante el día en Colombia. El calendario de Evolución usa esa misma lectura diaria y cinco colores. **Tu personalidad** ofrece un botón para recalcular los tres rasgos con mayor evidencia, con explicaciones desplegables y fuentes. Si falta evidencia muestra menos resultados. El ánimo se revisa cada cinco minutos cuando hay datos nuevos. Cloudflare comprueba las tareas pendientes cada cinco minutos. En local el servidor debe estar en ejecución. Los análisis usan la cuota de IA y pueden aplazarse si falla el servicio. Se excluyen chats privados, mensajes silenciados y fuentes restringidas para Evolución.
+
+Con pocos mensajes, los tres análisis pueden mostrar señales iniciales por confirmar. Si el proveedor falla o devuelve una lectura vacía, AlegrIA intenta extraer señales explícitas localmente. La lectura inicial indica su carácter provisional y se puede volver a analizar.
 
 En los debates, AlegrIA plantea su posición, responde a las objeciones y reserva las preguntas para aclaraciones indispensables. El chat revisa repeticiones, preguntas y extensión antes de mostrar la respuesta. Si detecta problemas, envía el borrador y las observaciones al modelo para una única revisión adicional por turno. Conserva la primera respuesta si la segunda falla o no reduce los problemas detectados. Si la persona reconsidera su postura, se siente poco escuchada o intenta entender su reacción, el chat adapta las instrucciones al nuevo enfoque. En esos casos y en debates, tras intentar una corrección puede omitir preguntas dirigidas como «¿No crees que podrías…?» si forman la última burbuja de una respuesta general o citada y queda texto terminado en punto o exclamación. Las conversaciones guiadas de decisiones y brújula mantienen su dinámica.
 

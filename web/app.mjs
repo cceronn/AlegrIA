@@ -1032,7 +1032,15 @@ function drawProfileAnalysis(){
     const opened=new Set([...box.querySelectorAll('details[open]')].map(d=>d.dataset.key))
     const items=state.profileAnalysis?.[mode]?.items||[]
     box.replaceChildren()
-    if(!items.length){box.textContent=empty;return}
+    if(!items.length){
+      box.textContent=state.profileAnalysis?.[mode]?'Todavía no hay señales suficientes en tus mensajes para proponer resultados.':empty
+      return
+    }
+    if(state.profileAnalysis?.[mode]?.degraded){
+      const status=document.createElement('small')
+      status.textContent='Lectura inicial basada en tus mensajes. Puedes volver a analizar para ampliarla.'
+      box.append(status)
+    }
     const groups=new Map()
     for(const item of items){
       let parent=box
@@ -1079,10 +1087,11 @@ async function runProfileAnalysis(mode,button){
   try{
     await save()
     if(dirty)throw Error('Guarda los cambios antes de analizar.')
-    let reset=mode==='traits'
+    let reset=mode==='traits',retry=true
     for(;;){
-      const result=await api('profile-analysis',{name,version,mode,reset})
+      const result=await api('profile-analysis',{name,version,mode,reset,retry})
       reset=false
+      retry=false
       state.profileAnalysis=result.profile
       drawProfileAnalysis()
       if(!result.remaining)break

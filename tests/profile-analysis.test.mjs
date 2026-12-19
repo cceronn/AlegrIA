@@ -37,6 +37,41 @@ test('Los lotes integran evidencia y descartan referencias inventadas',async()=>
   assert.equal(validProfile(second.saved,profileRecords(s)),null)
 })
 
+test('Una conversación breve produce lecturas tentativas aunque falle la IA',async()=>{
+  const s={messages:[message('He pensado en mi objetivo de estudiar y me cuesta mantener mi rutina.')]}
+  const fail=async()=>{throw Error('Proveedor no disponible')}
+  for(const mode of ['traits','patterns','knowledge']){
+    const result=await analyzeProfile(mode,s,null,fail)
+    assert.equal(result.saved.degraded,true)
+    assert.ok(result.saved.items.length>0,mode)
+    assert.ok(result.saved.items.every(item=>item.sources.length&&item.description))
+    if(mode!=='knowledge')assert.ok(result.saved.items.every(item=>item.certainty==='Baja'))
+  }
+  const empty=await analyzeProfile('traits',{messages:[message('Hola')]},null,fail)
+  assert.deepEqual(empty.saved.items,[])
+})
+
+test('La API ofrece resultados iniciales sin proveedor y serializa solicitudes simultáneas',async t=>{
+  const db=new DatabaseSync(':memory:')
+  t.after(()=>db.close())
+  const handle=createApi((sql,...args)=>db.prepare(sql).all(...args))
+  let cookie=''
+  const origin='https://test.example'
+  async function call(path,body={}){
+    const res=await handle(new Request(origin+'/api/'+path,{method:'POST',headers:{origin,cookie,'content-type':'application/json'},
+      body:JSON.stringify({name:'prueba',version:1,...body})}))
+    if(path==='register')cookie=res.headers.get('set-cookie')?.split(';')[0]||''
+    assert.equal(res.status,200,await res.clone().text())
+    return res.json()
+  }
+  await call('register',{password:'Prueba1234'})
+  await call('save',{version:0,state:{messages:[message('He pensado en mi objetivo de estudiar y me cuesta mantener mi rutina.')]}})
+  const results=await Promise.all(['traits','patterns','knowledge'].map(mode=>call('profile-analysis',{mode})))
+  assert.ok(results[0].profile.traits.items.length)
+  assert.ok(results[1].profile.patterns.items.length)
+  assert.ok(results[2].profile.knowledge.items.length)
+})
+
 test('Análisis manual y nocturno persisten por cuenta y se invalidan al corregir',async t=>{
   const db=new DatabaseSync(':memory:')
   t.after(()=>db.close())
